@@ -234,7 +234,7 @@ la qualità dello stream (per esempio "AAC (HLS) 129 kbps") e la percentuale del
 e il logo della stazione (Radio Capital); in ascolto il ■ rosso, la stella, la copertina (Franco Battiato, "Impressioni
 di Settembre", su Radio Capital via GEDI), la riga "AAC (HLS) 122 kbps" e il volume "70%". Tutto corretto.
 
-### 0.4.2
+### 0.4.2 (versione stabile 1.18.1, provata sul PC d'ufficio)
 Finestra In riproduzione **ridimensionabile**: copertina quadrata alta quanto la finestra (al massimo metà della
 larghezza), testi a destra con il titolo che prende lo spazio in più, comandi in basso; dimensione e posizione
 salvate in settings.json (`nowPlayingBounds`) e ripristinate se sono ancora su uno schermo collegato.

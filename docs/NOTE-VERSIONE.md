@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.18.1 (solo Windows, 0.4.2)
+- **Finestra In riproduzione ridimensionabile**: si ingrandisce (la copertina cresce con la finestra) e si rimpicciolisce
+  fino a una striscia con titolo, comandi e volume, comoda sui monitor piccoli; dimensione e posizione restano quelle
+  dell'ultima volta. Tasto destro sulla finestra: "Sempre in primo piano" e "Dimensione predefinita"
+- Loghi piccoli delle stazioni ingranditi in modo morbido invece che a blocchi; "Spenta" scritto una volta sola
+- La versione per Mac è la stessa della 1.18
+
 ### Novità della 1.18
 - **Telecomando dal telefono**: una pagina web servita da RadioTray sulla rete di casa, da aprire in Safari sull'iPhone
   (e da aggiungere alla schermata Home). Mostra brano, artista, copertina, stazione e qualità; pulsanti ⏮ ⏯ ⏭ ★,
