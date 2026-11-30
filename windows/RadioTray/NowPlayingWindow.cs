@@ -37,6 +37,9 @@ namespace RadioTray
         private Image _original;   // immagine ricevuta (la PictureBox mostra una copia ingrandita se è piccola)
 
         public static readonly Size DefaultClientSize = new Size(480, 256);
+        /// <summary>La più piccola: titolo, i quattro pulsanti e il volume.</summary>
+        public static readonly Size MinimumClientSize = new Size(260, 112);
+        private Font _titleBig, _titleSmall;
 
         /// <summary>Dimensione e posizione cambiate dall'utente (fine del trascinamento): da salvare.</summary>
         public event Action<Rectangle> BoundsSaved;
@@ -51,8 +54,9 @@ namespace RadioTray
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.Font;
             Font = SystemFonts.MessageBoxFont;
+            ClientSize = MinimumClientSize;
+            MinimumSize = Size;   // molto piccola: restano titolo, comandi e volume
             ClientSize = DefaultClientSize;
-            MinimumSize = Size;   // non più piccola di com'era la finestra fissa
             TopMost = onTop;
             _onTop.Checked = onTop;
             var area = Screen.PrimaryScreen.WorkingArea;
@@ -63,7 +67,9 @@ namespace RadioTray
                                        new Size(Math.Max(MinimumSize.Width, bounds.Value.Width), Math.Max(MinimumSize.Height, bounds.Value.Height)));
             }
 
-            _title.Font = new Font(Font.FontFamily, Font.Size + 3, FontStyle.Bold);
+            _titleBig = new Font(Font.FontFamily, Font.Size + 3, FontStyle.Bold);
+            _titleSmall = new Font(Font.FontFamily, Font.Size + 1, FontStyle.Bold);
+            _title.Font = _titleBig;
             _artist.Font = new Font(Font.FontFamily, Font.Size + 1);
             _star.Text = StarEmpty;
             _prev.Text = PrevGlyph;
@@ -91,6 +97,22 @@ namespace RadioTray
             };
             _onTop.CheckedChanged += (s, e) => { TopMost = _onTop.Checked; OnTopChanged?.Invoke(_onTop.Checked); };
             Resize += (s, e) => { LayoutControls(); RefreshPicture(); };
+            // tasto destro sulla finestra: le opzioni che da piccola non trovano posto
+            var menu = new ContextMenuStrip();
+            var onTopItem = new ToolStripMenuItem("Sempre in primo piano");
+            onTopItem.Click += (s, e) => _onTop.Checked = !_onTop.Checked;
+            var reset = new ToolStripMenuItem("Dimensione predefinita");
+            reset.Click += (s, e) =>
+            {
+                WindowState = FormWindowState.Normal;
+                ClientSize = DefaultClientSize;
+                BoundsSaved?.Invoke(Bounds);
+            };
+            menu.Items.Add(onTopItem);
+            menu.Items.Add(reset);
+            menu.Opening += (s, e) => onTopItem.Checked = _onTop.Checked;
+            ContextMenuStrip = menu;
+            foreach (Control control in Controls) if (control is Label || control is PictureBox) control.ContextMenuStrip = menu;
             ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds); };
             LayoutControls();
         }
@@ -107,40 +129,66 @@ namespace RadioTray
         }
 
         /// <summary>
-        /// Copertina quadrata a sinistra, alta quanto la finestra (al massimo metà della larghezza);
-        /// a destra i testi in alto e i comandi in basso.
+        /// Copertina quadrata a sinistra, alta quanto la finestra (al massimo metà della larghezza), a destra i testi
+        /// in alto e i comandi in basso. Rimpicciolendo la finestra si stringono i margini e spariscono, nell'ordine,
+        /// "Sempre in primo piano" (resta nel menu del tasto destro), qualità, stazione, artista e copertina.
         /// </summary>
         private void LayoutControls()
         {
-            const int m = 16;
             var c = ClientSize;
             if (c.Width <= 0 || c.Height <= 0) return;   // finestra ridotta a icona
-            int side = Math.Max(120, Math.Min(c.Height - 2 * m, (c.Width - 3 * m) / 2));
-            _picture.SetBounds(m, m, side, side);
-            int x = m + side + m, w = Math.Max(120, c.Width - x - m);
+            bool small = c.Height < 200;
+            int m = small ? 8 : 16;
+            _title.Font = small ? _titleSmall : _titleBig;
+
+            // copertina: solo se a destra restano almeno 200 pixel per testi e comandi
+            int side = Math.Min(c.Height - 2 * m, (c.Width - 3 * m) / 2);
+            bool picture = side >= 64 && c.Width - side - 3 * m >= 200;
+            _picture.Visible = picture;
+            if (picture) _picture.SetBounds(m, m, side, side);
+            int x = picture ? m + side + m : m;
+            int w = Math.Max(100, c.Width - x - m);
 
             // comandi, dal basso
-            int onTopY = c.Height - m - 22;
-            _onTop.Location = new Point(x, onTopY);
-            int volumeY = onTopY - 32;
-            _volumeLabel.Location = new Point(x, volumeY + 6);
-            _volumeText.SetBounds(x + w - 44, volumeY + 2, 44, 22);
-            _volume.SetBounds(x + 56, volumeY, Math.Max(60, w - 56 - 50), 28);
-            int buttonW = Math.Max(44, Math.Min(72, (w - 3 * 6) / 4)), buttonY = volumeY - 42;
+            int y = c.Height - m;
+            bool onTop = c.Height >= 200;
+            _onTop.Visible = onTop;
+            if (onTop)
+            {
+                y -= 22;
+                _onTop.Location = new Point(x, y);
+                y -= 8;
+            }
+            y -= 28;
+            bool volumeLabel = w >= 200;
+            _volumeLabel.Visible = volumeLabel;
+            _volumeLabel.Location = new Point(x, y + 6);
+            int vx = volumeLabel ? x + 56 : x - 4;
+            _volumeText.SetBounds(x + w - 40, y + 2, 40, 22);
+            _volume.SetBounds(vx, y, Math.Max(60, x + w - 44 - vx), 28);
+            int buttonH = small ? 28 : 32;
+            y -= buttonH + (small ? 6 : 10);
+            int buttonW = Math.Max(40, Math.Min(72, (w - 3 * 6) / 4));
             int bx = x;
             foreach (var b in new[] { _star, _prev, _toggle, _next })
             {
-                b.SetBounds(bx, buttonY, buttonW, 32);
+                b.SetBounds(bx, y, buttonW, buttonH);
                 bx += buttonW + 6;
             }
 
-            // testi, dall'alto: il titolo prende lo spazio che avanza (due o più righe)
-            int qualityY = buttonY - 8 - 20, stationY = qualityY - 20, artistY = stationY - 26;
-            int titleH = Math.Max(24, artistY - m);
-            _title.SetBounds(x, m, w, titleH);
-            _artist.SetBounds(x, artistY, w, 24);
-            _station.SetBounds(x, stationY, w, 20);
-            _quality.SetBounds(x, qualityY, w, 20);
+            // testi, dall'alto: titolo (una riga almeno, di più se c'è spazio), poi artista, stazione e qualità finché c'è posto
+            int bottom = y - (small ? 4 : 8);
+            int titleLine = _title.Font.Height + 2;
+            int space = bottom - m - titleLine;
+            bool artist = space >= 22, station = space >= 22 + 20, quality = space >= 22 + 20 + 20;
+            _artist.Visible = artist;
+            _station.Visible = station;
+            _quality.Visible = quality;
+            int ty = bottom;
+            if (quality) { ty -= 20; _quality.SetBounds(x, ty, w, 20); }
+            if (station) { ty -= 20; _station.SetBounds(x, ty, w, 20); }
+            if (artist) { ty -= 22; _artist.SetBounds(x, ty, w, 22); }
+            _title.SetBounds(x, m, w, Math.Max(titleLine, ty - m));
         }
 
         /// <param name="active">accesa (anche mentre si collega)</param>

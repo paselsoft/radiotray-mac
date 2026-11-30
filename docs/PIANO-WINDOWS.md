@@ -240,6 +240,10 @@ larghezza), testi a destra con il titolo che prende lo spazio in più, comandi i
 salvate in settings.json (`nowPlayingBounds`) e ripristinate se sono ancora su uno schermo collegato.
 I loghi piccoli di Radio Browser (48–96 pixel) si ingrandiscono con un filtro bicubico invece che a blocchi.
 Da spenta "Spenta" compare una volta sola (nel titolo).
+Dopo la prova sul monitor dell'ufficio (HP EliteDisplay E201, 1600×900): la finestra si può anche **rimpicciolire**
+fino a circa 260×112 (prima non andava sotto la misura iniziale). Da piccola si stringono margini e titolo e
+spariscono, nell'ordine, "Sempre in primo piano" (resta nel menu del tasto destro, con "Dimensione predefinita"),
+qualità, stazione, artista e, se stretta, la copertina.
 
 ## Limiti noti
 
