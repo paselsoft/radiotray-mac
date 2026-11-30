@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -22,6 +23,7 @@ namespace RadioTray
         public bool HotKeys = true;
         public bool NowPlayingVisible;
         public bool NowPlayingOnTop;
+        public Rectangle? NowPlayingBounds;   // dimensione e posizione della finestra In riproduzione
         public bool AlarmEnabled;
         public int AlarmMinutes = 7 * 60 + 30;
         public int AlarmDays = Alarm.Weekdays;
@@ -52,6 +54,11 @@ namespace RadioTray
                 s.HotKeys = Bool("hotKeys", true);
                 s.NowPlayingVisible = Bool("nowPlayingVisible", false);
                 s.NowPlayingOnTop = Bool("nowPlayingOnTop", false);
+                if (d.TryGetValue("nowPlayingBounds", out var nb) && nb is List<object> nl && nl.Count == 4 && nl.All(o => o is double))
+                {
+                    var n = nl.Cast<double>().Select(v => (int)v).ToArray();
+                    if (n[2] > 0 && n[3] > 0) s.NowPlayingBounds = new Rectangle(n[0], n[1], n[2], n[3]);
+                }
                 s.AlarmEnabled = Bool("alarmEnabled", false);
                 s.AlarmMinutes = Math.Max(0, Math.Min(24 * 60 - 1, Int("alarmMinutes", s.AlarmMinutes)));
                 s.AlarmDays = Int("alarmDays", s.AlarmDays) & Alarm.EveryDay;
@@ -82,6 +89,9 @@ namespace RadioTray
                 ["hotKeys"] = HotKeys,
                 ["nowPlayingVisible"] = NowPlayingVisible,
                 ["nowPlayingOnTop"] = NowPlayingOnTop,
+                ["nowPlayingBounds"] = NowPlayingBounds.HasValue
+                    ? new List<object> { NowPlayingBounds.Value.X, NowPlayingBounds.Value.Y, NowPlayingBounds.Value.Width, NowPlayingBounds.Value.Height }
+                    : null,
                 ["alarmEnabled"] = AlarmEnabled,
                 ["alarmMinutes"] = AlarmMinutes,
                 ["alarmDays"] = AlarmDays,

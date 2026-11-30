@@ -31,6 +31,8 @@ Uso
 - Finestra In riproduzione: copertina dell'album (dal catalogo pubblico di Apple, o quella ufficiale di
   RDS, Deejay, Capital e m2o), oppure il logo della stazione; titolo, artista, ★, accendi/spegni,
   stazione precedente/successiva, volume, "Sempre in primo piano". Se la lasci aperta, si riapre all'avvio.
+  Si può ingrandire trascinando i bordi (la copertina cresce con la finestra): dimensione e posizione
+  restano quelle dell'ultima volta.
 - Scorciatoie da tastiera, in qualsiasi programma: Ctrl+Alt+P accendi/spegni, Ctrl+Alt+F aggiungi ai
   preferiti, Ctrl+Alt+→ / ← stazione successiva/precedente, Ctrl+Alt+↑ / ↓ volume; anche i tasti
   multimediali della tastiera (⏯ ⏭ ⏮ ⏹). Si disattivano da Preferenze.

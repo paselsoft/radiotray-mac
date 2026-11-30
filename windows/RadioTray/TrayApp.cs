@@ -754,13 +754,21 @@ namespace RadioTray
         {
             if (_nowPlaying == null || _nowPlaying.IsDisposed)
             {
-                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop);
+                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, _settings.NowPlayingBounds);
+                _nowPlaying.BoundsSaved += b => { _settings.NowPlayingBounds = b; _settings.Save(); };
                 _nowPlaying.Favorite += () => { if (!_track.IsEmpty) AddFavorite(_track.Title, _track.Artist, _station); UpdateNowPlaying(); };
                 _nowPlaying.Toggle += TogglePlay;
                 _nowPlaying.Previous += () => Step(-1);
                 _nowPlaying.Next += () => Step(+1);
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
+                _nowPlaying.FormClosing += (s, e) =>
+                {
+                    // anche chiudendo (o uscendo) si ricorda dove era e quanto era grande
+                    var w = (NowPlayingWindow)s;
+                    _settings.NowPlayingBounds = w.WindowState == FormWindowState.Normal ? w.Bounds : w.RestoreBounds;
+                    _settings.Save();
+                };
                 _nowPlaying.FormClosed += (s, e) =>
                 {
                     if (!_quitting) { _settings.NowPlayingVisible = false; _settings.Save(); }

@@ -33,51 +33,53 @@ namespace RadioTray
         public event Action<int> VolumeChanged;
         public event Action<bool> OnTopChanged;
 
-        public NowPlayingWindow(bool onTop)
+        private readonly Label _volumeLabel = new Label { Text = "Volume", AutoSize = true };
+        private Image _original;   // immagine ricevuta (la PictureBox mostra una copia ingrandita se è piccola)
+
+        public static readonly Size DefaultClientSize = new Size(480, 256);
+
+        /// <summary>Dimensione e posizione cambiate dall'utente (fine del trascinamento): da salvare.</summary>
+        public event Action<Rectangle> BoundsSaved;
+
+        /// <param name="bounds">dimensione e posizione salvate l'ultima volta, oppure null</param>
+        public NowPlayingWindow(bool onTop, Rectangle? bounds)
         {
             Text = "In riproduzione - RadioTray";
             Icon = Icons.App;
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.Font;
             Font = SystemFonts.MessageBoxFont;
-            ClientSize = new Size(470, 236);
+            ClientSize = DefaultClientSize;
+            MinimumSize = Size;   // non più piccola di com'era la finestra fissa
             TopMost = onTop;
             _onTop.Checked = onTop;
             var area = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(area.Right - Width - 16, area.Bottom - Height - 16);
+            if (bounds.HasValue && IsVisibleOnSomeScreen(bounds.Value))
+            {
+                Bounds = new Rectangle(bounds.Value.Location,
+                                       new Size(Math.Max(MinimumSize.Width, bounds.Value.Width), Math.Max(MinimumSize.Height, bounds.Value.Height)));
+            }
 
-            _picture.Location = new Point(16, 16);
-            int x = 212, w = ClientSize.Width - x - 16;
-            _title.SetBounds(x, 16, w, 44);
             _title.Font = new Font(Font.FontFamily, Font.Size + 3, FontStyle.Bold);
-            _artist.SetBounds(x, 62, w, 24);
             _artist.Font = new Font(Font.FontFamily, Font.Size + 1);
-            _station.SetBounds(x, 88, w, 20);
-            _quality.SetBounds(x, 108, w, 20);
             _star.Text = StarEmpty;
             _prev.Text = PrevGlyph;
             _toggle.Text = PlayGlyph;
             _next.Text = NextGlyph;
-            int bx = x;
             foreach (var b in new[] { _star, _prev, _toggle, _next })
             {
-                b.Location = new Point(bx, 134);
                 b.Font = Mdl2 ? new Font("Segoe MDL2 Assets", 12f) : new Font("Segoe UI Symbol", 12f);
-                bx += 50;
                 Controls.Add(b);
             }
-            var volLabel = new Label { Text = "Volume", AutoSize = true, Location = new Point(x, 180) };
-            _volume.Location = new Point(x + 56, 174);
-            _volumeText.SetBounds(x + 200, 176, 44, 22);
-            _onTop.Location = new Point(x, 206);
             _tips.SetToolTip(_star, "Aggiungi ai brani preferiti (Ctrl+Alt+F)");
             _tips.SetToolTip(_toggle, "Accendi / spegni (Ctrl+Alt+P)");
             _tips.SetToolTip(_prev, "Stazione precedente (Ctrl+Alt+←)");
             _tips.SetToolTip(_next, "Stazione successiva (Ctrl+Alt+→)");
 
-            Controls.AddRange(new Control[] { _picture, _title, _artist, _station, _quality, volLabel, _volume, _volumeText, _onTop });
+            Controls.AddRange(new Control[] { _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop });
             _star.Click += (s, e) => Favorite?.Invoke();
             _toggle.Click += (s, e) => Toggle?.Invoke();
             _prev.Click += (s, e) => Previous?.Invoke();
@@ -88,6 +90,57 @@ namespace RadioTray
                 if (!_updating) VolumeChanged?.Invoke(_volume.Value);
             };
             _onTop.CheckedChanged += (s, e) => { TopMost = _onTop.Checked; OnTopChanged?.Invoke(_onTop.Checked); };
+            Resize += (s, e) => { LayoutControls(); RefreshPicture(); };
+            ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds); };
+            LayoutControls();
+        }
+
+        /// <summary>Almeno un pezzo della finestra (100×50) su uno degli schermi collegati adesso.</summary>
+        private static bool IsVisibleOnSomeScreen(Rectangle r)
+        {
+            foreach (var screen in Screen.AllScreens)
+            {
+                var visible = Rectangle.Intersect(screen.WorkingArea, r);
+                if (visible.Width >= 100 && visible.Height >= 50) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Copertina quadrata a sinistra, alta quanto la finestra (al massimo metà della larghezza);
+        /// a destra i testi in alto e i comandi in basso.
+        /// </summary>
+        private void LayoutControls()
+        {
+            const int m = 16;
+            var c = ClientSize;
+            if (c.Width <= 0 || c.Height <= 0) return;   // finestra ridotta a icona
+            int side = Math.Max(120, Math.Min(c.Height - 2 * m, (c.Width - 3 * m) / 2));
+            _picture.SetBounds(m, m, side, side);
+            int x = m + side + m, w = Math.Max(120, c.Width - x - m);
+
+            // comandi, dal basso
+            int onTopY = c.Height - m - 22;
+            _onTop.Location = new Point(x, onTopY);
+            int volumeY = onTopY - 32;
+            _volumeLabel.Location = new Point(x, volumeY + 6);
+            _volumeText.SetBounds(x + w - 44, volumeY + 2, 44, 22);
+            _volume.SetBounds(x + 56, volumeY, Math.Max(60, w - 56 - 50), 28);
+            int buttonW = Math.Max(44, Math.Min(72, (w - 3 * 6) / 4)), buttonY = volumeY - 42;
+            int bx = x;
+            foreach (var b in new[] { _star, _prev, _toggle, _next })
+            {
+                b.SetBounds(bx, buttonY, buttonW, 32);
+                bx += buttonW + 6;
+            }
+
+            // testi, dall'alto: il titolo prende lo spazio che avanza (due o più righe)
+            int qualityY = buttonY - 8 - 20, stationY = qualityY - 20, artistY = stationY - 26;
+            int titleH = Math.Max(24, artistY - m);
+            _title.SetBounds(x, m, w, titleH);
+            _artist.SetBounds(x, artistY, w, 24);
+            _station.SetBounds(x, stationY, w, 20);
+            _quality.SetBounds(x, qualityY, w, 20);
         }
 
         /// <param name="active">accesa (anche mentre si collega)</param>
@@ -97,7 +150,7 @@ namespace RadioTray
             _updating = true;
             _title.Text = string.IsNullOrEmpty(title) ? (playing ? "In riproduzione" : state) : title;
             _artist.Text = artist ?? "";
-            _station.Text = station == null ? "" : station + (playing ? "" : " — " + state);
+            _station.Text = station ?? "";   // lo stato (Spenta, Connessione…) è già nel titolo
             _quality.Text = playing && !string.IsNullOrEmpty(format) ? format : "";
             _star.Enabled = playing && !string.IsNullOrEmpty(title);
             _star.Text = favorite ? StarFull : StarEmpty;
@@ -114,9 +167,48 @@ namespace RadioTray
 
         public void SetImage(Image image)
         {
+            if (_original != null && !ReferenceEquals(_original, image)) _original.Dispose();
+            _original = image;
+            RefreshPicture();
+        }
+
+        /// <summary>
+        /// I loghi piccoli (spesso 48–96 pixel) ingranditi dalla PictureBox escono a blocchi: si prepara una copia
+        /// della misura del riquadro con un ingrandimento morbido (bicubico).
+        /// </summary>
+        private void RefreshPicture()
+        {
             var old = _picture.Image;
-            _picture.Image = image;
-            if (old != null && !ReferenceEquals(old, image)) old.Dispose();
+            Image shown = _original;
+            int side = Math.Min(_picture.Width, _picture.Height);
+            if (_original != null && side > 0 && Math.Max(_original.Width, _original.Height) < side)
+            {
+                double f = (double)side / Math.Max(_original.Width, _original.Height);
+                var big = new Bitmap(Math.Max(1, (int)(_original.Width * f)), Math.Max(1, (int)(_original.Height * f)));
+                using (var g = Graphics.FromImage(big))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+                    g.DrawImage(_original, new Rectangle(0, 0, big.Width, big.Height));
+                }
+                shown = big;
+            }
+            _picture.Image = shown;
+            if (old != null && !ReferenceEquals(old, shown) && !ReferenceEquals(old, _original)) old.Dispose();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                var shown = _picture.Image;
+                _picture.Image = null;
+                if (shown != null && !ReferenceEquals(shown, _original)) shown.Dispose();
+                _original?.Dispose();
+                _original = null;
+            }
+            base.Dispose(disposing);
         }
     }
 }
