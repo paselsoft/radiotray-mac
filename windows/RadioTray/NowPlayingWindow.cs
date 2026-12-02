@@ -34,6 +34,8 @@ namespace RadioTray
         public event Action<bool> OnTopChanged;
 
         private readonly Label _volumeLabel = new Label { Text = "Volume", AutoSize = true };
+        private readonly Panel _band = new Panel { Height = 5 };   // striscia del colore del mese, in alto
+        private MonthSkin _skin;   // null = classica (colori di Windows)
         private Image _original;   // immagine ricevuta (la PictureBox mostra una copia ingrandita se è piccola)
 
         public static readonly Size DefaultClientSize = new Size(480, 256);
@@ -85,7 +87,8 @@ namespace RadioTray
             _tips.SetToolTip(_prev, "Stazione precedente (Ctrl+Alt+←)");
             _tips.SetToolTip(_next, "Stazione successiva (Ctrl+Alt+→)");
 
-            Controls.AddRange(new Control[] { _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop });
+            Controls.AddRange(new Control[] { _band, _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop });
+            _band.Visible = false;
             _star.Click += (s, e) => Favorite?.Invoke();
             _toggle.Click += (s, e) => Toggle?.Invoke();
             _prev.Click += (s, e) => Previous?.Invoke();
@@ -145,6 +148,7 @@ namespace RadioTray
             int side = Math.Min(c.Height - 2 * m, (c.Width - 3 * m) / 2);
             bool picture = side >= 64 && c.Width - side - 3 * m >= 200;
             _picture.Visible = picture;
+            _band.SetBounds(0, 0, c.Width, small ? 4 : 5);
             if (picture) _picture.SetBounds(m, m, side, side);
             int x = picture ? m + side + m : m;
             int w = Math.Max(100, c.Width - x - m);
@@ -202,15 +206,58 @@ namespace RadioTray
             _quality.Text = playing && !string.IsNullOrEmpty(format) ? format : "";
             _star.Enabled = playing && !string.IsNullOrEmpty(title);
             _star.Text = favorite ? StarFull : StarEmpty;
-            _star.ForeColor = favorite ? Color.DarkOrange : SystemColors.ControlText;
+            _star.ForeColor = favorite ? (_skin != null ? Hex(_skin.Star) : Color.DarkOrange) : (_skin != null ? Hex(_skin.ButtonText) : SystemColors.ControlText);
             _toggle.Text = active ? StopGlyph : PlayGlyph;
-            _toggle.ForeColor = active ? Color.Firebrick : Color.ForestGreen;
+            _toggle.ForeColor = _skin != null ? Hex(_skin.AccentText) : (active ? Color.Firebrick : Color.ForestGreen);
             _tips.SetToolTip(_toggle, (active ? "Spegni" : "Accendi") + " (Ctrl+Alt+P)");
             _tips.SetToolTip(_star, favorite ? "Già nei brani preferiti" : "Aggiungi ai brani preferiti (Ctrl+Alt+F)");
             int v = Math.Max(0, Math.Min(100, volume));
             if (_volume.Value != v) _volume.Value = v;
             _volumeText.Text = v + "%";
             _updating = false;
+        }
+
+        private static Color Hex(string hex)
+        {
+            var (r, g, b) = MonthSkin.Rgb(hex);
+            return Color.FromArgb(r, g, b);
+        }
+
+        /// <summary>Colori del mese (null = classica, i colori di Windows). Il testo resta sempre leggibile.</summary>
+        public void ApplySkin(MonthSkin skin)
+        {
+            _skin = skin;
+            bool on = skin != null;
+            Color bg = on ? Hex(skin.Background) : SystemColors.Control;
+            Color text = on ? Hex(skin.Text) : SystemColors.ControlText;
+            Color muted = on ? Hex(skin.Muted) : SystemColors.GrayText;
+            BackColor = bg;
+            _band.Visible = on;
+            if (on) _band.BackColor = Hex(skin.Bar);
+            _picture.BackColor = on ? Hex(skin.Cover) : SystemColors.ControlLight;
+            foreach (var l in new[] { _title, _artist, _volumeLabel, _volumeText }) { l.ForeColor = text; l.BackColor = bg; }
+            foreach (var l in new[] { _station, _quality }) { l.ForeColor = muted; l.BackColor = bg; }
+            _onTop.ForeColor = text;
+            _onTop.BackColor = bg;
+            _volume.BackColor = bg;
+            foreach (var b in new[] { _star, _prev, _toggle, _next })
+            {
+                if (!on)
+                {
+                    b.FlatStyle = FlatStyle.Standard;
+                    b.UseVisualStyleBackColor = true;
+                    b.ForeColor = SystemColors.ControlText;
+                    continue;
+                }
+                bool main = b == _toggle;
+                b.FlatStyle = FlatStyle.Flat;
+                b.BackColor = Hex(main ? skin.Accent : skin.Button);
+                b.ForeColor = Hex(main ? skin.AccentText : skin.ButtonText);
+                b.FlatAppearance.BorderColor = Hex(main ? skin.Accent : skin.ButtonBorder);
+                b.FlatAppearance.BorderSize = 1;
+            }
+            Text = on ? $"In riproduzione - RadioTray · {skin.Name}" : "In riproduzione - RadioTray";
+            Invalidate(true);
         }
 
         public void SetImage(Image image)

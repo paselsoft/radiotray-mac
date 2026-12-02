@@ -38,6 +38,7 @@
 #import "RTTrackInfo.h"
 #import "RTRemote.h"
 #import "RTRemoteController.h"
+#import "RTSkin.h"
 
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
@@ -89,7 +90,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *outputItem;
 @property (nonatomic, strong) NSMenuItem *scheduleItem;
 @property (nonatomic, strong) NSMenuItem *nowPlayingItem;
-@property (nonatomic, strong) RTRemoteController *remote;          // telecomando dal telefono
+@property (nonatomic, strong) RTRemoteController *remote;
+@property (nonatomic) NSInteger skinMonth;                         // mese della skin applicata alla finestra          // telecomando dal telefono
 @property (nonatomic, strong, nullable) NSMenuItem *remoteItem;
 @property (nonatomic, copy, nullable) NSString *remoteMenuAddress;  // indirizzo per cui è fatto il sottomenu
 @property (nonatomic, strong, nullable) RTNowPlayingWindowController *nowPlayingWindow;
@@ -578,6 +580,19 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     report.tag = 20;
     report.toolTip = @"Come chiede l'archivio: aiuta a ordinare le stazioni per popolarità. Si manda solo l'indirizzo della stazione, una volta al giorno.";
     [self addItem:@"Azzera le stazioni più ascoltate" action:@selector(resetListening:) to:prefsMenu];
+    NSMenuItem *skinItem = [[NSMenuItem alloc] initWithTitle:@"Aspetto della finestra In riproduzione" action:NULL keyEquivalent:@""];
+    NSMenu *skinMenu = [[NSMenu alloc] initWithTitle:@"Aspetto"];
+    skinMenu.autoenablesItems = NO;
+    [self addItem:@"Skin del mese (automatica)" action:@selector(skinChosen:) to:skinMenu].representedObject = @"auto";
+    [self addItem:@"Classica (colori di macOS)" action:@selector(skinChosen:) to:skinMenu].representedObject = @"classic";
+    [skinMenu addItem:[NSMenuItem separatorItem]];
+    for (RTSkin *k in [RTSkin allSkins]) {
+        NSMenuItem *m = [self addItem:[NSString stringWithFormat:@"Sempre %@ (%@)", k.name, k.theme] action:@selector(skinChosen:) to:skinMenu];
+        m.representedObject = [NSString stringWithFormat:@"%ld", (long)k.month];
+    }
+    skinItem.submenu = skinMenu;
+    skinItem.tag = 26;
+    [prefsMenu addItem:skinItem];
     NSMenuItem *remote = [self addItem:@"Telecomando dal telefono" action:@selector(toggleRemote:) to:prefsMenu];
     remote.tag = 25;
     remote.toolTip = @"Una pagina web da aprire sull'iPhone (Safari) nella rete di casa: brano, comandi, volume e stazioni";
@@ -886,6 +901,15 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [prefs itemWithTag:20].state = self.settings.reportListening ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:19].state = self.settings.nowPlayingAtLaunch ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:25].state = self.remote.running ? NSControlStateValueOn : NSControlStateValueOff;
+    NSString *skin = self.settings.nowPlayingSkin;
+    for (NSMenuItem *m in [prefs itemWithTag:26].submenu.itemArray) {
+        if (!m.representedObject) continue;
+        m.state = [m.representedObject isEqual:skin] ? NSControlStateValueOn : NSControlStateValueOff;
+        if ([m.representedObject isEqual:@"auto"]) {
+            RTSkin *now = [RTSkin skinForSetting:@"auto" date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+            m.title = [NSString stringWithFormat:@"Skin del mese (automatica: ora %@)", now.name];
+        }
+    }
     [self updateRemoteMenu];
 
     // radiosveglia
@@ -1903,6 +1927,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         else self.settings.lastBackup = now;
     }
 
+    // la skin del mese cambia da sola il primo del mese
+    NSInteger month = [[NSCalendar currentCalendar] component:NSCalendarUnitMonth fromDate:now];
+    if (self.nowPlayingWindow && month != self.skinMonth) [self applyNowPlayingSkin];
+
     [self checkPrograms:now];
     [self updateCurrentShow];
 
@@ -1919,6 +1947,23 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 {
     self.settings.listeningSeconds = @{};
     [self buildMenu];
+    [self refresh];
+}
+
+#pragma mark - Skin della finestra In riproduzione
+
+- (void)applyNowPlayingSkin
+{
+    NSDate *now = [NSDate date];
+    self.skinMonth = [[NSCalendar currentCalendar] component:NSCalendarUnitMonth fromDate:now];
+    [self.nowPlayingWindow applySkin:[RTSkin skinForSetting:self.settings.nowPlayingSkin date:now calendar:[NSCalendar currentCalendar]]];
+    [self updateNowPlaying];
+}
+
+- (void)skinChosen:(NSMenuItem *)sender
+{
+    self.settings.nowPlayingSkin = sender.representedObject ?: @"auto";
+    if (self.nowPlayingWindow) [self applyNowPlayingSkin];
     [self refresh];
 }
 
@@ -2110,6 +2155,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     if (!self.nowPlayingWindow) {
         self.nowPlayingWindow = [[RTNowPlayingWindowController alloc] initFloating:self.settings.nowPlayingFloating];
         self.nowPlayingWindow.delegate = self;
+        [self applyNowPlayingSkin];
     }
     [self.nowPlayingWindow setOpensAtLaunch:self.settings.nowPlayingAtLaunch];
     self.settings.nowPlayingVisible = YES;

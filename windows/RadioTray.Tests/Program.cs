@@ -748,6 +748,30 @@ static class Program
         Eq(Alarm.DescribeMinutes(450), "07:30");
     }
 
+
+    static void TestMonthSkins()
+    {
+        Eq(MonthSkin.All.Length, 12);
+        for (int i = 0; i < 12; i++)
+        {
+            var k = MonthSkin.All[i];
+            Eq(k.Month, i + 1);
+            // testi leggibili: almeno 4,5:1 (anche le righe secondarie e il testo dei pulsanti)
+            Check(MonthSkin.Contrast(k.Text, k.Background) >= 4.5, $"{k.Name}: testo");
+            Check(MonthSkin.Contrast(k.Muted, k.Background) >= 4.5, $"{k.Name}: righe secondarie");
+            Check(MonthSkin.Contrast(k.AccentText, k.Accent) >= 4.5, $"{k.Name}: pulsante principale");
+            Check(MonthSkin.Contrast(k.ButtonText, k.Button) >= 4.5, $"{k.Name}: pulsanti");
+            Check(MonthSkin.Contrast(k.Star, k.Button) >= 3.0, $"{k.Name}: stella");
+        }
+        Eq(MonthSkin.For("auto", new DateTime(2026, 12, 2)).Name, "Dicembre");
+        Eq(MonthSkin.For(null, new DateTime(2027, 1, 31)).Name, "Gennaio");
+        Eq(MonthSkin.For("classic", new DateTime(2026, 12, 2)), null);
+        Eq(MonthSkin.For("4", new DateTime(2026, 12, 2)).Name, "Aprile");
+        Eq(MonthSkin.For("13", new DateTime(2026, 7, 2)).Name, "Luglio");   // valore sbagliato: quella del mese
+        Check(MonthSkin.All[11].Dark && !MonthSkin.All[0].Dark);
+        Eq(Math.Round(MonthSkin.Contrast("#000000", "#FFFFFF"), 1), 21.0);
+    }
+
     static int Main(string[] args)
     {
         TestJson();
@@ -771,6 +795,7 @@ static class Program
         TestBookmarksDocument();
         TestArtwork();
         TestAlarm();
+        TestMonthSkins();
         foreach (var path in args) TestBundled(path);
         Console.WriteLine($"{checks} controlli, {failures} falliti");
         return failures == 0 ? 0 : 1;

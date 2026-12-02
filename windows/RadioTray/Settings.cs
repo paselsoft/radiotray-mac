@@ -23,7 +23,8 @@ namespace RadioTray
         public bool HotKeys = true;
         public bool NowPlayingVisible;
         public bool NowPlayingOnTop;
-        public Rectangle? NowPlayingBounds;   // dimensione e posizione della finestra In riproduzione
+        public Rectangle? NowPlayingBounds;
+        public string Skin = "auto";          // "auto" = skin del mese, "classic", "1"…"12" = mese fisso   // dimensione e posizione della finestra In riproduzione
         public bool AlarmEnabled;
         public int AlarmMinutes = 7 * 60 + 30;
         public int AlarmDays = Alarm.Weekdays;
@@ -54,6 +55,7 @@ namespace RadioTray
                 s.HotKeys = Bool("hotKeys", true);
                 s.NowPlayingVisible = Bool("nowPlayingVisible", false);
                 s.NowPlayingOnTop = Bool("nowPlayingOnTop", false);
+                s.Skin = Str("skin") ?? "auto";
                 if (d.TryGetValue("nowPlayingBounds", out var nb) && nb is List<object> nl && nl.Count == 4 && nl.All(o => o is double))
                 {
                     var n = nl.Cast<double>().Select(v => (int)v).ToArray();
@@ -89,6 +91,7 @@ namespace RadioTray
                 ["hotKeys"] = HotKeys,
                 ["nowPlayingVisible"] = NowPlayingVisible,
                 ["nowPlayingOnTop"] = NowPlayingOnTop,
+                ["skin"] = Skin,
                 ["nowPlayingBounds"] = NowPlayingBounds.HasValue
                     ? new List<object> { NowPlayingBounds.Value.X, NowPlayingBounds.Value.Y, NowPlayingBounds.Value.Width, NowPlayingBounds.Value.Height }
                     : null,

@@ -52,6 +52,7 @@ namespace RadioTray
         private bool _sleepFading;
         private int _fadeTarget = -1;         // volume crescente della sveglia: volume da raggiungere
         private DateTime _lastAlarmCheck;
+        private int _skinMonth;               // mese della skin applicata: a mezzanotte del primo si cambia
 
         public TrayApp()
         {
@@ -516,6 +517,7 @@ namespace RadioTray
             prefs.DropDownItems.Add(Item("Modifica stazioni…", ShowStationEditor));
             prefs.DropDownItems.Add(Item("Ricarica stazioni", () => LoadBookmarks(true)));
             prefs.DropDownItems.Add(Item("Apri la cartella di RadioTray", () => OpenFolder(AppPaths.Folder)));
+            prefs.DropDownItems.Add(SkinMenu());
             var backup = new ToolStripMenuItem("Backup");
             backup.DropDownItems.Add(Item("Esporta backup…", ExportBackup));
             backup.DropDownItems.Add(Item("Importa backup (anche dal Mac)…", ImportBackup));
@@ -740,6 +742,34 @@ namespace RadioTray
 
         #region In riproduzione, scorciatoie, timer, sveglia
 
+        /// <summary>Preferenze ▸ Aspetto della finestra In riproduzione: skin del mese, classica o un mese fisso.</summary>
+        private ToolStripMenuItem SkinMenu()
+        {
+            var menu = new ToolStripMenuItem("Aspetto della finestra In riproduzione");
+            void Choose(string value)
+            {
+                _settings.Skin = value;
+                _settings.Save();
+                if (_nowPlaying != null && !_nowPlaying.IsDisposed) _nowPlaying.ApplySkin(MonthSkin.For(value, DateTime.Now));
+            }
+            var current = MonthSkin.All[DateTime.Now.Month - 1];
+            var auto = Item($"Skin del mese (automatica: ora {current.Name})", () => Choose("auto"));
+            auto.Checked = _settings.Skin == "auto" || string.IsNullOrEmpty(_settings.Skin);
+            var classic = Item("Classica (grigio di Windows)", () => Choose("classic"));
+            classic.Checked = _settings.Skin == "classic";
+            menu.DropDownItems.Add(auto);
+            menu.DropDownItems.Add(classic);
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var k in MonthSkin.All)
+            {
+                string value = k.Month.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var item = Item($"Sempre {k.Name} ({k.Theme})", () => Choose(value));
+                item.Checked = _settings.Skin == value;
+                menu.DropDownItems.Add(item);
+            }
+            return menu;
+        }
+
         private void ToggleNowPlaying()
         {
             if (_nowPlaying != null && !_nowPlaying.IsDisposed && _nowPlaying.Visible)
@@ -756,6 +786,8 @@ namespace RadioTray
             {
                 _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, _settings.NowPlayingBounds);
                 _nowPlaying.BoundsSaved += b => { _settings.NowPlayingBounds = b; _settings.Save(); };
+                _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, DateTime.Now));
+                _skinMonth = DateTime.Now.Month;
                 _nowPlaying.Favorite += () => { if (!_track.IsEmpty) AddFavorite(_track.Title, _track.Artist, _station); UpdateNowPlaying(); };
                 _nowPlaying.Toggle += TogglePlay;
                 _nowPlaying.Previous += () => Step(-1);
@@ -944,6 +976,11 @@ namespace RadioTray
                 _player.Volume = v;
                 if (v >= _fadeTarget) _fadeTarget = -1;
                 UpdateNowPlaying();
+            }
+            if (now.Month != _skinMonth && _nowPlaying != null && !_nowPlaying.IsDisposed)
+            {
+                _skinMonth = now.Month;
+                _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, now));
             }
             if ((now - _lastAlarmCheck).TotalSeconds >= 15)
             {

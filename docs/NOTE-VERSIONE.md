@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.19 (Mac e Windows 0.5.0)
+- **Skin del mese** per la finestra In riproduzione: dodici colorazioni, una per mese (gennaio ghiaccio, febbraio rosa,
+  marzo germogli, aprile glicine, maggio ginestra, giugno cielo, luglio corallo, agosto sabbia, settembre uva,
+  ottobre zucca, novembre nebbia, dicembre abete in tema scuro), che cambiano da sole il primo del mese.
+  Ogni testo ha un contrasto di almeno 4,5:1 con il suo sfondo, quindi resta sempre leggibile
+- Preferenze ▸ Aspetto della finestra In riproduzione: skin del mese (predefinita), classica, oppure un mese fisso
+
 ### Novità della 1.18.1 (solo Windows, 0.4.2)
 - **Finestra In riproduzione ridimensionabile**: si ingrandisce (la copertina cresce con la finestra) e si rimpicciolisce
   fino a una striscia con titolo, comandi e volume, comoda sui monitor piccoli; dimensione e posizione restano quelle

@@ -15,6 +15,10 @@
 @property (nonatomic, strong) NSTextField *volumeValue;
 @property (nonatomic, strong) NSButton *floatingBox;
 @property (nonatomic, strong) NSButton *atLaunchBox;
+@property (nonatomic, strong) NSView *band;                 // striscia del colore del mese, in alto
+@property (nonatomic, strong) NSTextField *volumeIcon;
+@property (nonatomic, strong, nullable) RTSkin *skin;      // nil = classica
+@property (nonatomic) BOOL lastPlaying;
 @end
 
 @implementation RTNowPlayingWindowController
@@ -119,6 +123,7 @@ static NSString *const kOriginKey = @"now-playing-origin";
 
     NSTextField *vol = [self label:[NSFont systemFontOfSize:11] frame:NSMakeRect(x, 30, 30, 16) color:[NSColor secondaryLabelColor]];
     vol.stringValue = @"🔈";
+    self.volumeIcon = vol;
     self.volumeSlider = [NSSlider sliderWithValue:80 minValue:0 maxValue:100 target:self action:@selector(volumeChanged:)];
     self.volumeSlider.controlSize = NSControlSizeSmall;
     self.volumeSlider.continuous = YES;
@@ -143,6 +148,64 @@ static NSString *const kOriginKey = @"now-playing-origin";
     CGFloat bx = NSMaxX(self.floatingBox.frame) + 12;
     self.atLaunchBox.frame = NSMakeRect(bx, 6, MAX(40, x + w - bx), 18);
     [content addSubview:self.atLaunchBox];
+
+    self.band = [[NSView alloc] initWithFrame:NSMakeRect(0, NSHeight(content.bounds) - 4, NSWidth(content.bounds), 4)];
+    self.band.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
+    self.band.wantsLayer = YES;
+    self.band.hidden = YES;
+    [content addSubview:self.band];
+}
+
+static NSColor *RTColor(NSString *hex)
+{
+    CGFloat r, g, b;
+    [RTSkin components:hex red:&r green:&g blue:&b];
+    return [NSColor colorWithSRGBRed:r green:g blue:b alpha:1];
+}
+
+/// Titolo di un pulsante o di una casella nel colore indicato (le caselle di 10.13 non hanno un colore del testo).
+static void RTSetTitleColor(NSButton *button, NSColor *color)
+{
+    NSMutableDictionary *attrs = [NSMutableDictionary dictionary];
+    attrs[NSFontAttributeName] = button.font;
+    if (color) attrs[NSForegroundColorAttributeName] = color;
+    NSMutableParagraphStyle *p = [NSMutableParagraphStyle new];
+    p.alignment = button.alignment;
+    attrs[NSParagraphStyleAttributeName] = p;
+    button.attributedTitle = [[NSAttributedString alloc] initWithString:button.title attributes:attrs];
+}
+
+- (void)applySkin:(RTSkin *)skin
+{
+    self.skin = skin;
+    NSWindow *w = self.window;
+    BOOL on = skin != nil;
+    // la barra del titolo prende il colore della finestra; dicembre è scuro: testo del titolo e controlli chiari
+    w.titlebarAppearsTransparent = on;
+    w.backgroundColor = on ? RTColor(skin.background) : [NSColor windowBackgroundColor];
+    w.appearance = on && skin.dark ? [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark]
+                                   : (on ? [NSAppearance appearanceNamed:NSAppearanceNameAqua] : nil);
+    w.title = on ? [NSString stringWithFormat:@"In riproduzione · %@", skin.name] : @"In riproduzione";
+    self.band.hidden = !on;
+    if (on) self.band.layer.backgroundColor = RTColor(skin.bar).CGColor;
+
+    NSColor *text = on ? RTColor(skin.text) : [NSColor labelColor];
+    NSColor *muted = on ? RTColor(skin.muted) : [NSColor secondaryLabelColor];
+    self.titleLabel.textColor = text;
+    self.artistLabel.textColor = text;
+    self.stationLabel.textColor = muted;
+    self.volumeValue.textColor = muted;
+    self.volumeIcon.textColor = muted;
+    RTSetTitleColor(self.floatingBox, on ? text : nil);
+    RTSetTitleColor(self.atLaunchBox, on ? text : nil);
+    // pulsante accendi/spegni nel colore del mese
+    self.playButton.bezelColor = on ? RTColor(skin.accent) : nil;
+    [self restylePlayButton];
+}
+
+- (void)restylePlayButton
+{
+    RTSetTitleColor(self.playButton, self.skin ? RTColor(self.skin.accentText) : nil);
 }
 
 - (void)setFloating:(BOOL)floating
@@ -171,10 +234,13 @@ static NSString *const kOriginKey = @"now-playing-origin";
     self.stationLabel.stringValue = [bits componentsJoinedByString:@" · "];
     self.artworkView.image = artwork ?: [self placeholder:playing];
     self.playButton.title = active ? @"❚❚" : @"▶︎";
+    [self restylePlayButton];
+    self.lastPlaying = playing;
     self.playButton.toolTip = active ? @"Spegni" : @"Accendi";
     self.previousButton.enabled = hasPrevious;
     self.nextButton.enabled = hasNext;
     self.favoriteButton.title = favorite ? @"★" : @"☆";
+    if (self.skin && favorite) RTSetTitleColor(self.favoriteButton, RTColor(self.skin.star));
     self.favoriteButton.enabled = canFavorite && !favorite;
     self.lyricsButton.enabled = canFavorite;
     self.favoriteButton.toolTip = favorite ? @"Già nei brani preferiti" : @"Aggiungi ai brani preferiti (⌃⌥F)";
@@ -187,7 +253,7 @@ static NSString *const kOriginKey = @"now-playing-origin";
 {
     NSImage *radio = RTStatusIconImage(playing ? RTStatusIconOn : RTStatusIconOff);
     return [NSImage imageWithSize:NSMakeSize(142, 142) flipped:NO drawingHandler:^BOOL(NSRect rect) {
-        [[NSColor colorWithCalibratedWhite:0.5 alpha:0.12] setFill];
+        [(self.skin ? RTColor(self.skin.cover) : [NSColor colorWithCalibratedWhite:0.5 alpha:0.12]) setFill];
         NSRectFill(rect);
         NSRect r = NSInsetRect(rect, 40, 40);
         [radio drawInRect:r fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:0.35];

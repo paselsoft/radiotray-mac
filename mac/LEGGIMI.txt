@@ -22,6 +22,8 @@ Uso
   Il pulsante si vede sempre se in Preferenze di Sistema > Notifiche > RadioTray scegli
   "Avvisi"; con "Banner" compare solo passando sopra la notifica con il puntatore.
 - Ascoltati di recente: gli ultimi 20 brani (ne ricorda 50); un clic lo aggiunge ai preferiti.
+- Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura). Preferenze ▸
+  Aspetto della finestra In riproduzione: skin del mese, classica (colori di macOS) o un mese fisso.
 - Telecomando dal telefono (Preferenze ▸ Telecomando dal telefono): nel menu compare la voce
   "Telecomando dal telefono" con un codice QR. Inquadralo con la fotocamera dell'iPhone, apri la pagina
   in Safari e aggiungila alla schermata Home (Condividi ▸ Aggiungi alla schermata Home). Dalla pagina:

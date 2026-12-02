@@ -24,6 +24,7 @@
 #import "../src/RTFFmpegOutput.h"
 #import "../src/RTArtistWatcher.h"
 #import "../src/RTRemote.h"
+#import "../src/RTSkin.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -828,6 +829,32 @@ static void testRemote(void)
     CHECK_EQ([RTBackup exportableSettings:@{ @"remote-control": @YES }][@"remote-control"], @YES);
 }
 
+static void testSkins(void)
+{
+    NSArray<RTSkin *> *all = [RTSkin allSkins];
+    CHECK(all.count == 12);
+    for (RTSkin *k in all) {
+        // testi sempre leggibili: almeno 4,5:1
+        CHECK([RTSkin contrastBetween:k.text and:k.background] >= 4.5);
+        CHECK([RTSkin contrastBetween:k.muted and:k.background] >= 4.5);
+        CHECK([RTSkin contrastBetween:k.accentText and:k.accent] >= 4.5);
+        CHECK([RTSkin contrastBetween:k.buttonText and:k.button] >= 4.5);
+    }
+    CHECK_EQ(all[0].name, @"Gennaio");
+    CHECK(all[11].dark && !all[0].dark);
+    NSCalendar *cal = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+    cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    NSDate *dec = [NSDate dateWithTimeIntervalSince1970:1796200000];   // 2026-12-02
+    CHECK_EQ([RTSkin skinForSetting:@"auto" date:dec calendar:cal].name, @"Dicembre");
+    CHECK_EQ([RTSkin skinForSetting:nil date:dec calendar:cal].name, @"Dicembre");
+    CHECK([RTSkin skinForSetting:@"classic" date:dec calendar:cal] == nil);
+    CHECK_EQ([RTSkin skinForSetting:@"4" date:dec calendar:cal].name, @"Aprile");
+    CHECK_EQ([RTSkin skinForSetting:@"13" date:dec calendar:cal].name, @"Dicembre");
+    CHECK([RTSkin contrastBetween:@"#000000" and:@"#FFFFFF"] > 20.9);
+    // stessi colori della versione Windows
+    CHECK_EQ(all[6].accent, @"#C24A28");
+}
+
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
@@ -851,6 +878,7 @@ int main(int argc, const char *argv[])
         testAlarmAndArtwork();
         testBackup();
         testRemote();
+        testSkins();
         // 1.4.1: formato "Titolo * Artista * codice" e scambio
         {
             RTTrackInfo *t = [RTTrackInfo infoWithStreamTitle:@"Tusa * Karol G, Nicki Minaj * 11712" split:YES];

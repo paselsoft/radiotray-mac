@@ -53,6 +53,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **18. Skin del mese** per la finestra In riproduzione (Mac e Windows) — in preparazione per la 1.19
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee

@@ -47,6 +47,7 @@ static NSString *const kResumeAfterPause = @"resume-after-pause";
 static NSString *const kICloudBackup = @"icloud-backup";
 static NSString *const kLastBackup = @"last-backup";
 static NSString *const kRemoteControl = @"remote-control";
+static NSString *const kNowPlayingSkin = @"now-playing-skin";
 static NSString *const kRemoteToken = @"remote-token";
 
 @implementation RTSettings
@@ -188,6 +189,9 @@ static NSString *const kRemoteToken = @"remote-token";
 - (void)setPauseOnHeadphones:(BOOL)v { [self.d setBool:v forKey:kPauseOnHeadphones]; }
 - (BOOL)resumeAfterPause { return [self.d boolForKey:kResumeAfterPause]; }
 - (void)setResumeAfterPause:(BOOL)v { [self.d setBool:v forKey:kResumeAfterPause]; }
+- (NSString *)nowPlayingSkin { return [self.d stringForKey:kNowPlayingSkin] ?: @"auto"; }
+- (void)setNowPlayingSkin:(NSString *)v { [self.d setObject:v forKey:kNowPlayingSkin]; }
+
 - (BOOL)remoteControl { return [self.d boolForKey:kRemoteControl]; }
 - (void)setRemoteControl:(BOOL)v { [self.d setBool:v forKey:kRemoteControl]; }
 

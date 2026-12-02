@@ -1,6 +1,7 @@
 // Finestra "In riproduzione": copertina grande, titolo, artista, stazione, formato,
 // pulsanti ◀︎ ⏯ ▶︎ ★ e volume. Può restare sempre in primo piano.
 #import <Cocoa/Cocoa.h>
+#import "RTSkin.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -20,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak, nullable) id<RTNowPlayingDelegate> delegate;
 - (instancetype)initFloating:(BOOL)floating;
 - (void)showWithoutActivating;
+/// Colori del mese (nil = classica, i colori di macOS).
+- (void)applySkin:(nullable RTSkin *)skin;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
 - (void)updateTitle:(NSString *)title artist:(nullable NSString *)artist station:(nullable NSString *)station
