@@ -245,7 +245,7 @@ fino a circa 260×112 (prima non andava sotto la misura iniziale). Da piccola si
 spariscono, nell'ordine, "Sempre in primo piano" (resta nel menu del tasto destro, con "Dimensione predefinita"),
 qualità, stazione, artista e, se stretta, la copertina.
 
-### 0.6.0: funzioni del Mac per l'ufficio
+### 0.6.0: funzioni del Mac per l'ufficio (versione stabile 1.19.1, provata sul PC d'ufficio)
 - **Avviso di nuova versione** (`UpdateCheck` nella logica comune, testato): `api.github.com/…/releases/latest`
   attraverso il proxy, versione Windows letta dal nome dello `.zip`; al massimo una volta al giorno (primo controllo un
   minuto dopo l'avvio), notifica cliccabile che apre la pagina della release; "Controlla gli aggiornamenti ora".
