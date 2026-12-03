@@ -22,6 +22,8 @@ Uso
   Il pulsante si vede sempre se in Preferenze di Sistema > Notifiche > RadioTray scegli
   "Avvisi"; con "Banner" compare solo passando sopra la notifica con il puntatore.
 - Ascoltati di recente: gli ultimi 20 brani (ne ricorda 50); un clic lo aggiunge ai preferiti.
+- Radio 24 non manda né titoli né il nome del programma: RadioTray ha il suo palinsesto già pronto e mostra
+  il programma in onda con il conduttore. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
 - Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura). Preferenze ▸
   Aspetto della finestra In riproduzione: skin del mese, classica (colori di macOS) o un mese fisso.
 - Telecomando dal telefono (Preferenze ▸ Telecomando dal telefono): nel menu compare la voce

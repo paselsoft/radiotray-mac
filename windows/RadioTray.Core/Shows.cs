@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace RadioTray
+{
+    /// <summary>Un programma radio: nome, conduttore, giorni (lunedì = bit 0 … domenica = bit 6) e fasce orarie.</summary>
+    public sealed class Show
+    {
+        public string Name = "";
+        public string Host = "";      // "Giuseppe Cruciani" (si mostra "con …")
+        public string Group = "";     // stazione dell'elenco (palinsesto personale)
+        public string Station = "";
+        public int Days = Alarm.Weekdays;
+        public string Slots = "";     // "12:15-13:00, 23:10-24:00"
+        public string Image;          // foto (percorso), facoltativa
+        public bool BuiltIn;          // dal palinsesto già pronto (palinsesti.json), non personale
+
+        /// <summary>"con Giuseppe Cruciani", oppure "in onda adesso" (come sul Mac).</summary>
+        public string Subtitle => Host.Length > 0 ? "con " + Host : "in onda adesso";
+
+        public Show Clone() => (Show)MemberwiseClone();
+    }
+
+    /// <summary>
+    /// Palinsesto personale (gli stessi dati della versione per Mac, src/RTShows.m) e palinsesti già pronti delle radio che
+    /// non mandano titoli né nome del programma (resources/palinsesti.json), riconosciute dall'indirizzo dello stream.
+    /// </summary>
+    public static class Shows
+    {
+        private static int Minutes(string hhmm)
+        {
+            var p = hhmm.Trim().Split(':', '.');
+            if (p.Length != 2) return -1;
+            string h = p[0], m = p[1];
+            if (h.Length == 0 || h.Length > 2 || m.Length != 2 || !h.All(char.IsDigit) || !m.All(char.IsDigit)) return -1;
+            int hours = int.Parse(h, CultureInfo.InvariantCulture), minutes = int.Parse(m, CultureInfo.InvariantCulture);
+            if (minutes > 59 || hours > 24 || (hours == 24 && minutes > 0)) return -1;
+            return hours * 60 + minutes;
+        }
+
+        /// <summary>"12:15-13:00, 23:10-24:00" → [(735, 780), (1390, 1440)] in minuti dalla mezzanotte; null se non valido.</summary>
+        public static List<(int start, int end)> SlotsFromString(string text)
+        {
+            var output = new List<(int, int)>();
+            foreach (var part in (text ?? "").Split(',', ';'))
+            {
+                string t = part.Trim();
+                if (t.Length == 0) continue;
+                var range = t.Split('-', '–');
+                if (range.Length != 2) return null;
+                int a = Minutes(range[0]), b = Minutes(range[1]);
+                if (a < 0 || b < 0 || a == b || a >= 1440) return null;
+                output.Add((a, b));
+            }
+            return output.Count > 0 ? output : null;
+        }
+
+        /// <summary>La fascia in onda adesso (minuti di fine compresi), oppure null.</summary>
+        public static int? EndIfOnAir(Show show, DateTime now)
+        {
+            var slots = SlotsFromString(show.Slots);
+            if (slots == null) return null;
+            int minute = now.Hour * 60 + now.Minute;
+            int today = Alarm.DayBit(now), yesterday = Alarm.DayBit(now.AddDays(-1));
+            foreach (var (a, b) in slots)
+            {
+                if (a < b)
+                {
+                    if ((show.Days & today) != 0 && minute >= a && minute < b) return b;
+                }
+                else if (((show.Days & today) != 0 && minute >= a) || ((show.Days & yesterday) != 0 && minute < b))
+                {
+                    return b;   // passa la mezzanotte: la sera del giorno scelto e le prime ore del giorno dopo
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Il programma del palinsesto personale in onda su quella stazione, oppure null.</summary>
+        public static Show OnAir(IEnumerable<Show> shows, string group, string station, DateTime now) =>
+            shows.FirstOrDefault(s => s.Group == group && s.Station == station && EndIfOnAir(s, now).HasValue);
+
+        /// <summary>Il programma in onda in un palinsesto già pronto (senza guardare la stazione), oppure null.</summary>
+        public static Show OnAir(IEnumerable<Show> shows, DateTime now) => shows.FirstOrDefault(s => EndIfOnAir(s, now).HasValue);
+
+        public sealed class Radio
+        {
+            public string Name;
+            public List<string> Match = new List<string>();
+            public string Source;
+            public string Updated;
+            public List<Show> Shows = new List<Show>();
+        }
+
+        private static string Str(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) && v is string s ? s.Trim() : "";
+
+        private static int Int(Dictionary<string, object> d, string k, int fallback) => d.TryGetValue(k, out var v) && v is double n ? (int)n : fallback;
+
+        public static Show ShowFromJson(Dictionary<string, object> d) => new Show
+        {
+            Name = Str(d, "name"),
+            Host = Str(d, "host"),
+            Group = Str(d, "group"),
+            Station = Str(d, "station"),
+            Days = Int(d, "days", Alarm.Weekdays) & Alarm.EveryDay,
+            Slots = Str(d, "slots"),
+            Image = Str(d, "image").Length > 0 ? Str(d, "image") : null,
+        };
+
+        /// <summary>Nel formato della versione per Mac (impostazione "shows").</summary>
+        public static Dictionary<string, object> ShowToJson(Show s)
+        {
+            var d = new Dictionary<string, object>
+            {
+                ["name"] = s.Name, ["host"] = s.Host, ["group"] = s.Group, ["station"] = s.Station, ["days"] = s.Days, ["slots"] = s.Slots,
+            };
+            if (!string.IsNullOrEmpty(s.Image)) d["image"] = s.Image;
+            return d;
+        }
+
+        public static List<Show> ShowsFromJson(object value) =>
+            value is List<object> l
+                ? l.OfType<Dictionary<string, object>>().Select(ShowFromJson).Where(s => s.Name.Length > 0 && SlotsFromString(s.Slots) != null).ToList()
+                : new List<Show>();
+
+        /// <summary>Il file palinsesti.json; elenco vuoto se non è valido.</summary>
+        public static List<Radio> ParseBuiltIn(string json)
+        {
+            var radios = new List<Radio>();
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return radios; }
+            if (root == null || !(root.TryGetValue("radios", out var r) && r is List<object> list)) return radios;
+            foreach (var d in list.OfType<Dictionary<string, object>>())
+            {
+                var radio = new Radio { Name = Str(d, "name"), Source = Str(d, "source"), Updated = Str(d, "updated") };
+                if (d.TryGetValue("match", out var m) && m is List<object> ml)
+                    radio.Match = ml.OfType<string>().Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length >= 4).ToList();
+                radio.Shows = ShowsFromJson(d.TryGetValue("shows", out var s) ? s : null);
+                foreach (var show in radio.Shows) show.BuiltIn = true;
+                if (radio.Match.Count > 0) radios.Add(radio);
+            }
+            return radios;
+        }
+
+        /// <summary>La radio del palinsesto già pronto a cui appartiene quell'indirizzo, oppure null.</summary>
+        public static Radio RadioForUrl(IEnumerable<Radio> radios, string url)
+        {
+            string u = (url ?? "").ToLowerInvariant();
+            return u.Length == 0 ? null : radios.FirstOrDefault(r => r.Match.Any(m => u.Contains(m)));
+        }
+
+        /// <summary>"Lu–Ve 18:30-21:00" per gli elenchi.</summary>
+        public static string Describe(Show s) => $"{Alarm.DescribeDays(s.Days)} {s.Slots}";
+    }
+}

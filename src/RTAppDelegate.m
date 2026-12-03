@@ -2068,6 +2068,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSString *station = self.currentStation ?: (self.adhocStation.name ?: @"");
     NSString *title = showTrack ? (self.track.title.length ? self.track.title : self.track.artist) : @"";
     NSString *artist = showTrack && self.track.title.length ? self.track.artist : @"";
+    if (playing && !showTrack && self.currentShow) {   // programma del palinsesto in onda
+        title = self.currentShow[@"name"] ?: @"";
+        artist = [self.currentShow[@"host"] length] ? [@"con " stringByAppendingString:self.currentShow[@"host"]] : @"in onda adesso";
+    }
     BOOL hasCover = [self remoteCoverImage] != nil;
     // cambia quando cambia l'immagine da mostrare: la pagina allora la ricarica
     NSString *coverKey = [NSString stringWithFormat:@"%lx", (unsigned long)[NSString stringWithFormat:@"%@|%@|%@|%d|%d|%d", title, artist, station,
@@ -2831,6 +2835,19 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     if (self.currentGroup && self.currentStation) {
         show = [RTShows showOnAir:self.settings.shows group:self.currentGroup station:self.currentStation
                              date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+    }
+    if (!show) {
+        // radio che non mandano né titoli né programma (Radio 24): il palinsesto già pronto, dall'indirizzo
+        static NSData *schedules;
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{
+            NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
+            schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
+        });
+        NSString *url = self.currentGroup && self.currentStation
+            ? [self.bookmarks stationNamed:self.currentStation inGroup:self.currentGroup].url : self.adhocStation.url;
+        NSArray *builtIn = url ? [RTShows builtInShowsForURL:url schedules:schedules] : nil;
+        if (builtIn.count) show = [RTShows showOnAir:builtIn date:[NSDate date] calendar:[NSCalendar currentCalendar]];
     }
     if ((show == nil && self.currentShow == nil) || [show isEqualToDictionary:self.currentShow ?: @{}]) return;
     self.currentShow = show;

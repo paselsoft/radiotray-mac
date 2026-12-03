@@ -1103,6 +1103,17 @@ int main(int argc, const char *argv[])
             CHECK([RTShows showOnAir:shows group:@"Radio italiane" station:@"Radio 24" date:at(16, 13, 0) calendar:cal] == nil);
             CHECK([RTShows showOnAir:shows group:@"Radio italiane" station:@"Radio 24" date:at(21, 12, 30) calendar:cal] == nil);   // sabato
             CHECK([RTShows showOnAir:shows group:@"Radio italiane" station:@"RMC" date:at(16, 12, 30) calendar:cal] == nil);
+            // palinsesti già pronti (palinsesti.json), riconosciuti dall'indirizzo dello stream
+            NSData *sched = D(@"{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\",\"ilsole24ore-radio\"],"
+                              "\"shows\":[{\"name\":\"La Zanzara\",\"host\":\"Giuseppe Cruciani\",\"days\":31,\"slots\":\"18:30-21:00\"}]}]}");
+            NSArray *built = [RTShows builtInShowsForURL:@"http://shoutcast.radio24.it:8000/listen.pls" schedules:sched];
+            CHECK(built.count == 1);
+            CHECK_EQ(built[0][@"builtIn"], @YES);
+            CHECK_EQ([RTShows showOnAir:built date:at(16, 19, 0) calendar:cal][@"name"], @"La Zanzara");
+            CHECK([RTShows showOnAir:built date:at(21, 19, 0) calendar:cal] == nil);   // sabato
+            CHECK([RTShows builtInShowsForURL:@"https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist.m3u8" schedules:sched].count == 1);
+            CHECK([RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:sched] == nil);
+            CHECK([RTShows builtInShowsForURL:@"http://x/radio24" schedules:nil] == nil);
             CHECK_EQ([RTShows showOnAir:shows group:@"Radio italiane" station:@"Radio 24" date:at(21, 0, 30) calendar:cal][@"name"], @"Notte");  // venerdì notte
         }
         // 1.16.0: motore ffmpeg per Ogg, Opus e FLAC

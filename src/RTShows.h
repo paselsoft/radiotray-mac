@@ -13,6 +13,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// anche nelle prime ore del giorno dopo); nil se nessuno.
 + (nullable NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows group:(NSString *)group station:(NSString *)station
                                 date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// Il programma in onda in un palinsesto già pronto, senza guardare la stazione (vedi palinsesti.json); nil se nessuno.
++ (nullable NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// Dal file palinsesti.json: i programmi della radio a cui appartiene quell'indirizzo (riconosciuta da una parte
+/// dell'indirizzo, "match"), ognuno con @"builtIn": @YES; nil se l'indirizzo non è di nessuna di quelle radio.
++ (nullable NSArray<NSDictionary *> *)builtInShowsForURL:(NSString *)url schedules:(nullable NSData *)json;
 @end
 
 NS_ASSUME_NONNULL_END

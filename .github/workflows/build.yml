@@ -107,7 +107,7 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - name: Test della logica comune (stazioni, playlist, titoli, ICY, proxy)
-        run: dotnet run --project windows/RadioTray.Tests -c Release -- resources/bookmarks.json resources/stazioni-italiane.json
+        run: dotnet run --project windows/RadioTray.Tests -c Release -- resources/bookmarks.json resources/stazioni-italiane.json resources/palinsesti.json
       - name: Compilazione (.NET Framework 4.8)
         run: dotnet build windows/RadioTray/RadioTray.csproj -c Release
       - name: Prova di avvio (facoltativa)

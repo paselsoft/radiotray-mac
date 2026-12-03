@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <Product>RadioTray</Product>
     <Company>RadioTray</Company>
     <Description>Radio via Internet nell'area di notifica</Description>
@@ -34,6 +34,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\resources\bookmarks.json" LogicalName="bookmarks.json" />
+    <EmbeddedResource Include="..\..\resources\palinsesti.json" LogicalName="palinsesti.json" />
     <EmbeddedResource Include="RadioTray.ico" LogicalName="RadioTray.ico" />
   </ItemGroup>
 </Project>

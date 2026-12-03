@@ -41,13 +41,49 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
 + (NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows group:(NSString *)group station:(NSString *)station
                        date:(NSDate *)date calendar:(NSCalendar *)calendar
 {
+    NSMutableArray *mine = [NSMutableArray array];
+    for (NSDictionary *show in shows) {
+        if ([show isKindOfClass:[NSDictionary class]] && [show[@"group"] isEqual:group] && [show[@"station"] isEqual:station]) [mine addObject:show];
+    }
+    return [self showOnAir:mine date:date calendar:calendar];
+}
+
++ (NSArray<NSDictionary *> *)builtInShowsForURL:(NSString *)url schedules:(NSData *)json
+{
+    NSString *u = url.lowercaseString;
+    if (!u.length || !json) return nil;
+    id root = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+    NSArray *radios = [root isKindOfClass:[NSDictionary class]] ? root[@"radios"] : nil;
+    if (![radios isKindOfClass:[NSArray class]]) return nil;
+    for (NSDictionary *radio in radios) {
+        if (![radio isKindOfClass:[NSDictionary class]] || ![radio[@"match"] isKindOfClass:[NSArray class]]) continue;
+        BOOL hit = NO;
+        for (id m in radio[@"match"]) {
+            NSString *part = [m isKindOfClass:[NSString class]] ? [m lowercaseString] : @"";
+            if (part.length >= 4 && [u containsString:part]) hit = YES;
+        }
+        if (!hit) continue;
+        NSMutableArray *out = [NSMutableArray array];
+        for (NSDictionary *show in [radio[@"shows"] isKindOfClass:[NSArray class]] ? radio[@"shows"] : @[]) {
+            if (![show isKindOfClass:[NSDictionary class]] || ![show[@"name"] isKindOfClass:[NSString class]]) continue;
+            NSMutableDictionary *m = [show mutableCopy];
+            m[@"builtIn"] = @YES;
+            m[@"station"] = radio[@"name"] ?: @"";
+            [out addObject:m];
+        }
+        return out;
+    }
+    return nil;
+}
+
++ (NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar
+{
     NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:date];
     NSInteger now = c.hour * 60 + c.minute;
     NSUInteger today = RTDayBit(date, calendar);
     NSUInteger yesterday = RTDayBit([date dateByAddingTimeInterval:-24 * 3600], calendar);
     for (NSDictionary *show in shows) {
         if (![show isKindOfClass:[NSDictionary class]]) continue;
-        if (![show[@"group"] isEqual:group] || ![show[@"station"] isEqual:station]) continue;
         NSUInteger days = [show[@"days"] unsignedIntegerValue];
         NSArray *slots = [show[@"slots"] isKindOfClass:[NSString class]] ? [self slotsFromString:show[@"slots"]] : nil;
         for (NSArray<NSNumber *> *slot in slots) {

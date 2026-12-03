@@ -1,0 +1,13 @@
+{
+   "version": 1,
+   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo.",
+   "radios": [
+      {
+         "name": "Radio 24",
+         "match": ["radio24", "ilsole24ore-radio"],
+         "source": "https://www.radio24.ilsole24ore.com/palinsesto",
+         "updated": "",
+         "shows": []
+      }
+   ]
+}

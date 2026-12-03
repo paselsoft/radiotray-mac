@@ -31,7 +31,8 @@ namespace RadioTray
         public Dictionary<string, int> StationVolumes = new Dictionary<string, int>();   // chiave come le altre impostazioni per stazione
         public string OutputDevice;               // nome dell'uscita audio; null = predefinita di Windows
         public bool PauseOnLock = true;           // spegni quando si blocca il PC (Win+L)
-        public bool ResumeAfterUnlock = true;     // e riaccendi allo sblocco          // "auto" = skin del mese, "classic", "1"…"12" = mese fisso   // dimensione e posizione della finestra In riproduzione
+        public bool ResumeAfterUnlock = true;     // e riaccendi allo sblocco
+        public List<Show> Shows = new List<Show>();   // palinsesto personale (formato del Mac)          // "auto" = skin del mese, "classic", "1"…"12" = mese fisso   // dimensione e posizione della finestra In riproduzione
         public bool AlarmEnabled;
         public int AlarmMinutes = 7 * 60 + 30;
         public int AlarmDays = Alarm.Weekdays;
@@ -71,6 +72,7 @@ namespace RadioTray
                 s.OutputDevice = Str("outputDevice");
                 s.PauseOnLock = Bool("pauseOnLock", true);
                 s.ResumeAfterUnlock = Bool("resumeAfterUnlock", true);
+                s.Shows = RadioTray.Shows.ShowsFromJson(d.TryGetValue("shows", out var shows) ? shows : null);
                 if (d.TryGetValue("nowPlayingBounds", out var nb) && nb is List<object> nl && nl.Count == 4 && nl.All(o => o is double))
                 {
                     var n = nl.Cast<double>().Select(v => (int)v).ToArray();
@@ -114,6 +116,7 @@ namespace RadioTray
                 ["outputDevice"] = OutputDevice,
                 ["pauseOnLock"] = PauseOnLock,
                 ["resumeAfterUnlock"] = ResumeAfterUnlock,
+                ["shows"] = Shows.Select(RadioTray.Shows.ShowToJson).Cast<object>().ToList(),
                 ["nowPlayingBounds"] = NowPlayingBounds.HasValue
                     ? new List<object> { NowPlayingBounds.Value.X, NowPlayingBounds.Value.Y, NowPlayingBounds.Value.Width, NowPlayingBounds.Value.Height }
                     : null,

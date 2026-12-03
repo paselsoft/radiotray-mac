@@ -803,6 +803,68 @@ static class Program
         Check(UpdateCheck.IsDue(now.AddDays(2), now));   // orologio tornato indietro
     }
 
+
+    static void TestShows()
+    {
+        var slots = Shows.SlotsFromString("12:15-13:00, 23:10-24:00");
+        Eq(slots.Count, 2);
+        Eq(slots[0].start, 735);
+        Eq(slots[1].end, 1440);
+        Check(Shows.SlotsFromString("12:15") == null);
+        Check(Shows.SlotsFromString("25:00-26:00") == null);
+        Check(Shows.SlotsFromString("") == null);
+        Check(Shows.SlotsFromString("10:00-10:00") == null);
+        Check(Shows.SlotsFromString("9.30–10.00") != null);
+
+        // come i test del Mac: lunedì 16 novembre 2026 (in questi test lunedì = 16)
+        DateTime At(int day, int h, int m) => new DateTime(2026, 11, day, h, m, 0);
+        var list = new List<Show>
+        {
+            new Show { Name = "Melog", Host = "Gianluca Nicoletti", Group = "Radio italiane", Station = "Radio 24", Days = Alarm.Weekdays, Slots = "12:15-13:00, 23:10-01:00" },
+        };
+        Eq(Shows.OnAir(list, "Radio italiane", "Radio 24", At(16, 12, 30))?.Name, "Melog");
+        Eq(Shows.OnAir(list, "Radio italiane", "Radio 24", At(16, 23, 15))?.Name, "Melog");
+        Eq(Shows.OnAir(list, "Radio italiane", "Radio 24", At(17, 0, 30))?.Name, "Melog");      // dopo mezzanotte, martedì
+        Check(Shows.OnAir(list, "Radio italiane", "Radio 24", At(16, 13, 0)) == null);
+        Check(Shows.OnAir(list, "Radio italiane", "Radio 24", At(21, 12, 30)) == null);   // sabato
+        Check(Shows.OnAir(list, "Radio italiane", "RMC", At(16, 12, 30)) == null);
+        Eq(Shows.EndIfOnAir(list[0], At(16, 12, 30)), 780);
+        Eq(list[0].Subtitle, "con Gianluca Nicoletti");
+        Eq(new Show().Subtitle, "in onda adesso");
+        Eq(Shows.Describe(list[0]), "Lu–Ve 12:15-13:00, 23:10-01:00");
+
+        // formato del Mac (impostazione "shows") andata e ritorno
+        var json = Json.Write(list.Select(Shows.ShowToJson).Cast<object>().ToList());
+        var back = Shows.ShowsFromJson(Json.Parse(json));
+        Eq(back.Count, 1);
+        Eq(back[0].Host, "Gianluca Nicoletti");
+        Eq(back[0].Days, Alarm.Weekdays);
+        Eq(Shows.ShowsFromJson(Json.Parse("[{\"name\":\"X\",\"slots\":\"pippo\"},{\"name\":\"\",\"slots\":\"10:00-11:00\"}]")).Count, 0);
+
+        // palinsesti già pronti: riconosciuti dall'indirizzo dello stream
+        var radios = Shows.ParseBuiltIn("{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\",\"ilsole24ore-radio\",\"x\"]," +
+                                        "\"shows\":[{\"name\":\"La Zanzara\",\"host\":\"Giuseppe Cruciani\",\"days\":31,\"slots\":\"18:30-21:00\"}]}]}");
+        Eq(radios.Count, 1);
+        Eq(radios[0].Match.Count, 2);   // "x" troppo corto: si scarta
+        Eq(Shows.RadioForUrl(radios, "http://shoutcast.radio24.it:8000/listen.pls")?.Name, "Radio 24");
+        Eq(Shows.RadioForUrl(radios, "https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist.m3u8")?.Name, "Radio 24");
+        Check(Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/Radio105.mp3") == null);
+        var z = Shows.OnAir(radios[0].Shows, At(16, 19, 0));
+        Eq(z?.Name, "La Zanzara");
+        Check(z.BuiltIn);
+        Check(Shows.OnAir(radios[0].Shows, At(21, 19, 0)) == null);   // sabato
+        Eq(Shows.ParseBuiltIn("<html>").Count, 0);
+    }
+
+    static void TestBundledSchedules(string path)
+    {
+        var radios = Shows.ParseBuiltIn(File.ReadAllText(path));
+        Check(radios.Count >= 1, "palinsesti.json");
+        Check(radios.Any(r => r.Name == "Radio 24"));
+        foreach (var r in radios) foreach (var s in r.Shows) Check(Shows.SlotsFromString(s.Slots) != null, $"{r.Name}: {s.Name}");
+        Console.WriteLine($"palinsesti.json: {radios.Count} radio, {radios.Sum(r => r.Shows.Count)} programmi");
+    }
+
     static int Main(string[] args)
     {
         TestJson();
@@ -828,7 +890,12 @@ static class Program
         TestAlarm();
         TestMonthSkins();
         TestUpdateCheck();
-        foreach (var path in args) TestBundled(path);
+        TestShows();
+        foreach (var path in args)
+        {
+            if (path.EndsWith("palinsesti.json")) TestBundledSchedules(path);
+            else TestBundled(path);
+        }
         Console.WriteLine($"{checks} controlli, {failures} falliti");
         return failures == 0 ? 0 : 1;
     }

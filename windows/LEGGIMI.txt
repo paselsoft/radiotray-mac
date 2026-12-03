@@ -1,4 +1,4 @@
-RadioTray per Windows 10 (versione 0.6.0)
+RadioTray per Windows 10 (versione 0.7.0)
 =====================================================
 
 Installazione (senza permessi di amministratore)
@@ -48,6 +48,9 @@ Uso
   preferiti, Ctrl+Alt+→ / ← stazione successiva/precedente, Ctrl+Alt+↑ / ↓ volume; anche i tasti
   multimediali della tastiera (⏯ ⏭ ⏮ ⏹). Si disattivano da Preferenze.
 - Timer di spegnimento: 15 minuti… 2 ore; nell'ultimo mezzo minuto il volume cala piano.
+- Palinsesto personale…: i programmi che segui (nome, conduttore, stazione, giorni, orari, foto). Quando vanno in
+  onda li vedi al posto di "In riproduzione", nel menu e nella finestra. Per Radio 24, che non manda né titoli né
+  programma, c'è già il palinsesto pronto; il tuo ha la precedenza. Va anche nel backup, insieme al Mac.
 - Radiosveglia…: ora, giorni, stazione e volume crescente. Il PC deve essere acceso con RadioTray avviato.
 - Preferenze > Avvia RadioTray con Windows (solo per il tuo utente, senza permessi di amministratore).
 - Preferenze > Modifica stazioni…: gruppi e stazioni in un elenco; a destra nome, indirizzo e notifiche.

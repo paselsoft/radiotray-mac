@@ -55,7 +55,10 @@ namespace RadioTray
         private int _skinMonth;
         private bool _pausedByLock;           // spenta perché il PC è stato bloccato: si riaccende allo sblocco
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
-        private bool _checkingUpdates;               // mese della skin applicata: a mezzanotte del primo si cambia
+        private bool _checkingUpdates;
+        private ShowsWindow _showsWindow;
+        private Show _currentShow;            // programma in onda (palinsesto personale o già pronto), se non c'è un brano
+        private static readonly List<Shows.Radio> BuiltInSchedules = LoadBuiltInSchedules();               // mese della skin applicata: a mezzanotte del primo si cambia
 
         public TrayApp()
         {
@@ -210,6 +213,7 @@ namespace RadioTray
             _track = TrackInfo.Create(null, null);
             _officialCover = null;
             _trackCover = null;
+            _currentShow = null;
             Log.Write($"Accendo «{_station}» ({_url})");
             ApplyStationVolume();
             _pausedByLock = false;
@@ -354,7 +358,8 @@ namespace RadioTray
                     text = $"Connessione a {_station}…";
                     break;
                 case PlayerState.Playing:
-                    text = _track.IsEmpty ? _station : _station + "\n" + _track.Title + (_track.Artist.Length > 0 ? " - " + _track.Artist : "");
+                    text = !_track.IsEmpty ? _station + "\n" + _track.Title + (_track.Artist.Length > 0 ? " - " + _track.Artist : "")
+                         : _currentShow != null ? _station + "\n" + _currentShow.Name : _station;
                     break;
                 default:
                     text = "RadioTray (spenta)";
@@ -411,6 +416,13 @@ namespace RadioTray
                     FillTrackMenu(artistItem, favorite);
                     _menu.Items.Add(artistItem);
                 }
+                _menu.Items.Add(new ToolStripSeparator());
+            }
+
+            if (state == PlayerState.Playing && _track.IsEmpty && _currentShow != null)
+            {
+                _menu.Items.Add(Item("🎙 " + Escape(Truncate(_currentShow.Name)), ShowShows));
+                _menu.Items.Add(Item("    " + Escape(Truncate(_currentShow.Subtitle)), ShowShows));
                 _menu.Items.Add(new ToolStripSeparator());
             }
 
@@ -480,6 +492,7 @@ namespace RadioTray
             var alarmItem = Item(alarm, ConfigureAlarm);
             alarmItem.Checked = _settings.AlarmEnabled;
             _menu.Items.Add(alarmItem);
+            _menu.Items.Add(Item("Palinsesto personale…", ShowShows));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(Item("Cerca stazioni…", ShowSearch));
             _menu.Items.Add(Item("Apri indirizzo…", OpenUrl));
@@ -853,6 +866,12 @@ namespace RadioTray
             var state = _player.State;
             string stateText = state == PlayerState.Connecting ? "Connessione…" : state == PlayerState.Playing ? "In riproduzione" : "Spenta";
             bool favorite = !_track.IsEmpty && _favorites.Find(_track.Title, _track.Artist) != null;
+            bool showOnAir = state == PlayerState.Playing && _track.IsEmpty && _currentShow != null;
+            if (showOnAir)
+            {
+                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _station, _player.Format, stateText, true, true, false, _player.Volume);
+                return;
+            }
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
                              _station, _player.Format, stateText, state == PlayerState.Playing, state != PlayerState.Stopped, favorite, _player.Volume);
         }
@@ -866,11 +885,16 @@ namespace RadioTray
             _imageCts = cts;
             var track = _track;
             string official = _trackCover, station = _station, url = _url, image = _image;
+            string showImage = track.IsEmpty ? _currentShow?.Image : null;
             bool playing = _player.State != PlayerState.Stopped;
             Task.Run(async () =>
             {
                 byte[] data = null;
                 if (playing && !track.IsEmpty) data = await ImageCache.CoverAsync(track.Title, track.Artist, official, cts.Token).ConfigureAwait(false);
+                if (data == null && !string.IsNullOrEmpty(showImage))
+                {
+                    try { if (File.Exists(showImage)) data = File.ReadAllBytes(showImage); } catch (Exception) { }
+                }
                 if (data == null && url != null) data = await ImageCache.LogoAsync(station, url, image, cts.Token).ConfigureAwait(false);
                 return data;
             }, cts.Token).ContinueWith(t =>
@@ -1016,6 +1040,7 @@ namespace RadioTray
                 _skinMonth = now.Month;
                 _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, now));
             }
+            UpdateCurrentShow(now);
             if (now.Second == 0 && now.Minute % 30 == 0) CheckForUpdates(false);   // ogni mezz'ora si guarda se è passato un giorno
             if ((now - _lastAlarmCheck).TotalSeconds >= 15)
             {
@@ -1204,6 +1229,65 @@ namespace RadioTray
 
         #endregion
 
+        #region Palinsesto
+
+        private static List<Shows.Radio> LoadBuiltInSchedules()
+        {
+            try
+            {
+                using (var s = typeof(TrayApp).Assembly.GetManifestResourceStream("palinsesti.json"))
+                using (var r = new StreamReader(s, Encoding.UTF8))
+                    return Shows.ParseBuiltIn(r.ReadToEnd());
+            }
+            catch (Exception e)
+            {
+                Log.Write("Palinsesti già pronti non leggibili: " + e.Message);
+                return new List<Shows.Radio>();
+            }
+        }
+
+        /// <summary>
+        /// Il programma in onda sulla stazione che suona: prima il palinsesto personale, poi quello già pronto
+        /// della radio (Radio 24), riconosciuta dall'indirizzo.
+        /// </summary>
+        private void UpdateCurrentShow(DateTime now)
+        {
+            Show show = null;
+            if (_player.State != PlayerState.Stopped)
+            {
+                if (!_openedUrl && _group != null) show = Shows.OnAir(_settings.Shows, _group, _station, now);
+                if (show == null)
+                {
+                    var radio = Shows.RadioForUrl(BuiltInSchedules, _url);
+                    if (radio != null) show = Shows.OnAir(radio.Shows, now);
+                }
+            }
+            if (ReferenceEquals(show, _currentShow) || (show != null && _currentShow != null && show.Name == _currentShow.Name &&
+                                                        show.Station == _currentShow.Station && show.Image == _currentShow.Image)) return;
+            _currentShow = show;
+            if (show != null) Log.Write($"In onda: {show.Name}" + (show.BuiltIn ? " (palinsesto già pronto)" : ""));
+            UpdateTooltip();
+            RefreshImage();
+        }
+
+        private void ShowShows()
+        {
+            if (_showsWindow != null && !_showsWindow.IsDisposed) { Ui.Bring(_showsWindow); return; }
+            string note = BuiltInSchedules.Count > 0
+                ? "Per " + string.Join(", ", BuiltInSchedules.Select(r => r.Name)) + " c'è già il palinsesto pronto: quello personale ha la precedenza."
+                : "";
+            _showsWindow = new ShowsWindow(_settings.Shows, () => AllStations().Select(x => (x.group.Name, x.station.Name)).ToList(), shows =>
+            {
+                _settings.Shows = shows;
+                _settings.Save();
+                _currentShow = null;
+                UpdateCurrentShow(DateTime.Now);
+            }, note);
+            Ui.Bring(_showsWindow);
+        }
+
+        #endregion
+
         #region Backup
 
         private Backup CurrentBackup()
@@ -1229,6 +1313,7 @@ namespace RadioTray
             b.Settings[Backup.KeySwapped] = _settings.SwappedStations.Cast<object>().ToList();
             b.Settings[Backup.KeyIgnored] = _settings.IgnoredTitleStations.Cast<object>().ToList();
             b.Settings["hot-keys"] = _settings.HotKeys;
+            b.Settings["shows"] = _settings.Shows.Select(Shows.ShowToJson).Cast<object>().ToList();
             b.Settings["alarm-enabled"] = _settings.AlarmEnabled;
             b.Settings["alarm-minutes"] = _settings.AlarmMinutes;
             b.Settings["alarm-days"] = _settings.AlarmDays;
@@ -1317,11 +1402,22 @@ namespace RadioTray
             int history = _history.Merge(b.History);
             while (_history.Tracks.Count > HistoryLimit) _history.Remove(new[] { _history.Tracks[0] });
             if (history > 0) SaveHistory();
+            int shows = 0;
+            if (b.Settings.TryGetValue("shows", out var showsValue))
+            {
+                foreach (var sh in Shows.ShowsFromJson(showsValue))
+                {
+                    if (_settings.Shows.Any(x => x.Name == sh.Name && x.Group == sh.Group && x.Station == sh.Station)) continue;
+                    if (!string.IsNullOrEmpty(sh.Image) && !File.Exists(sh.Image)) sh.Image = null;   // foto rimasta sull'altro computer
+                    _settings.Shows.Add(sh);
+                    shows++;
+                }
+            }
             foreach (var k in b.SettingStrings(Backup.KeySwapped)) if (!_settings.SwappedStations.Contains(k)) _settings.SwappedStations.Add(k);
             foreach (var k in b.SettingStrings(Backup.KeyIgnored)) if (!_settings.IgnoredTitleStations.Contains(k)) _settings.IgnoredTitleStations.Add(k);
             _settings.Save();
-            Log.Write($"Backup importato da {path}: {stations} stazioni, {favorites} preferiti, {history} ascoltati");
-            MessageBox.Show($"Importati: {stations} stazioni nuove, {favorites} brani preferiti nuovi, {history} ascoltati di recente.",
+            Log.Write($"Backup importato da {path}: {stations} stazioni, {favorites} preferiti, {history} ascoltati, {shows} programmi");
+            MessageBox.Show($"Importati: {stations} stazioni nuove, {favorites} brani preferiti nuovi, {history} ascoltati di recente, {shows} programmi del palinsesto.",
                             "Importa backup", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

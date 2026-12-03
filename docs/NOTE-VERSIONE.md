@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.20 (Mac e Windows 0.7.0)
+- **Programma in onda su Radio 24**: Radio 24 non manda né titoli né nome del programma; RadioTray ha il suo palinsesto
+  già pronto (file palinsesti.json, riconosce la radio dall'indirizzo dello stream) e mostra il programma con il
+  conduttore al posto di "In riproduzione", nel menu, nella finestra In riproduzione e nel telecomando dal telefono
+- **Palinsesto personale anche su Windows** (stesso formato del Mac, anche nel backup): i programmi che segui, con
+  giorni, orari e foto. Ha la precedenza sul palinsesto già pronto
+
 ### Novità della 1.19.1 (solo Windows, 0.6.0)
 - **Avviso di nuova versione**: una volta al giorno (attraverso il proxy) RadioTray guarda se su GitHub c'è una versione
   più nuova e lo dice con una notifica; un clic apre la pagina per scaricarla. C'è anche "Controlla gli aggiornamenti ora"

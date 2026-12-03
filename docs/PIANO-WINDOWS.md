@@ -257,6 +257,15 @@ qualità, stazione, artista e, se stretta, la copertina.
 - **Pausa automatica**: `SystemEvents.SessionSwitch` (blocco e sblocco della sessione, Win+L); allo sblocco riparte
   solo se era stata spenta dal blocco.
 
+### 0.7.0: palinsesti
+- **Palinsesto personale** (`Shows` nella logica comune, gli stessi dati e le stesse regole di `src/RTShows.m`: giorni a
+  bit, fasce che passano la mezzanotte, impostazione `shows`, anche nel backup), finestra `ShowsWindow`.
+- **Palinsesti già pronti** in `resources/palinsesti.json` (incorporato nell'exe, copiato nel bundle del Mac): per le radio
+  che non mandano né titoli né programma, riconosciute da una parte dell'indirizzo (`match`). Primo: Radio 24 (lo stream
+  non ha metadati e il palinsesto del sito arriva da un servizio interno, non pubblico, quindi va trascritto a mano).
+- Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
+  descrizione dell'icona, finestra In riproduzione (con la foto, se c'è), telecomando del Mac.
+
 ## Limiti noti
 
 - Il codice Windows non si può provare qui né sul Mac: la prova vera è sul PC d'ufficio, come per
