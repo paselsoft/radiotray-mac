@@ -74,8 +74,14 @@
             {
                "name": "Effetto giorno",
                "host": "Alessio Maurizi",
-               "days": 26,
+               "days": 18,
                "slots": "13:00-13:45"
+            },
+            {
+               "name": "Effetto giorno",
+               "host": "Alessio Maurizi",
+               "days": 8,
+               "slots": "13:00-14:00"
             },
             {
                "name": "Effetto giorno",
@@ -98,7 +104,7 @@
             {
                "name": "Effetto Mondo",
                "host": "Giulia Crivelli",
-               "days": 30,
+               "days": 22,
                "slots": "13:45-14:00"
             },
             {
@@ -522,7 +528,7 @@
                "slots": "00:00-06:00"
             }
          ],
-         "note": "Settimana tipo di dicembre 2026, da fonti non ufficiali (MyRadioOnline, Radiomusik) raccolte con Gemini e controllate a mano: la fine di ogni programma è l'inizio del successivo. Da verificare sul sito ufficiale e da aggiornare quando cambia la stagione."
+         "note": "Settimana tipo di dicembre 2026, da fonti non ufficiali (MyRadioOnline, Radiomusik) raccolte con Gemini e controllate a mano: la fine di ogni programma è l'inizio del successivo. Il giovedì è verificato sul sito ufficiale (3 dicembre 2026); gli altri giorni sono da verificare. Da aggiornare quando cambia la stagione."
       }
    ]
 }
