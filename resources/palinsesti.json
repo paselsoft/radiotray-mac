@@ -4,10 +4,525 @@
    "radios": [
       {
          "name": "Radio 24",
-         "match": ["radio24", "ilsole24ore-radio"],
+         "match": [
+            "radio24",
+            "ilsole24ore-radio"
+         ],
          "source": "https://www.radio24.ilsole24ore.com/palinsesto",
-         "updated": "",
-         "shows": []
+         "updated": "2026-12",
+         "shows": [
+            {
+               "name": "GR · Giornale Radio",
+               "host": "",
+               "days": 31,
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 11:00-11:05, 12:00-12:10, 15:00-15:05, 16:00-16:05, 17:00-17:05, 22:00-22:05, 23:00-23:05"
+            },
+            {
+               "name": "Obiettivo salute risveglio",
+               "host": "Nicoletta Carbone",
+               "days": 31,
+               "slots": "06:10-06:30"
+            },
+            {
+               "name": "24 Mattino",
+               "host": "Simone Spetia",
+               "days": 31,
+               "slots": "06:30-07:00"
+            },
+            {
+               "name": "24 Mattino – Rassegna stampa",
+               "host": "Simone Spetia",
+               "days": 31,
+               "slots": "07:10-08:00"
+            },
+            {
+               "name": "24 Mattino – Le interviste",
+               "host": "Simone Spetia",
+               "days": 31,
+               "slots": "08:10-09:00"
+            },
+            {
+               "name": "Uno, nessuno, 100Milan",
+               "host": "Alessandro Milan e Leonardo Manera",
+               "days": 31,
+               "slots": "09:05-11:00"
+            },
+            {
+               "name": "Due di denari",
+               "host": "Debora Rosciani e Mauro Meazza",
+               "days": 31,
+               "slots": "11:05-12:00"
+            },
+            {
+               "name": "Obiettivo Salute",
+               "host": "Nicoletta Carbone",
+               "days": 31,
+               "slots": "12:10-12:15"
+            },
+            {
+               "name": "Melog",
+               "host": "Gianluca Nicoletti",
+               "days": 31,
+               "slots": "12:15-13:00"
+            },
+            {
+               "name": "Effetto giorno",
+               "host": "Alessio Maurizi",
+               "days": 1,
+               "slots": "13:00-13:30"
+            },
+            {
+               "name": "Effetto giorno",
+               "host": "Alessio Maurizi",
+               "days": 26,
+               "slots": "13:00-13:45"
+            },
+            {
+               "name": "Effetto giorno",
+               "host": "Alessio Maurizi",
+               "days": 4,
+               "slots": "13:00-13:10"
+            },
+            {
+               "name": "Radiotube – L'intervista",
+               "host": "Marta Cagnola",
+               "days": 4,
+               "slots": "13:10-13:45"
+            },
+            {
+               "name": "Effetto Mondo",
+               "host": "Giulia Crivelli",
+               "days": 1,
+               "slots": "13:30-13:45"
+            },
+            {
+               "name": "Effetto Mondo",
+               "host": "Giulia Crivelli",
+               "days": 30,
+               "slots": "13:45-14:00"
+            },
+            {
+               "name": "#Autotrasporti",
+               "host": "Andrea Ferro",
+               "days": 1,
+               "slots": "13:45-14:00"
+            },
+            {
+               "name": "Tutti convocati",
+               "host": "Carlo Genta, Pierluigi Pardo e Giovanni Capuano",
+               "days": 31,
+               "slots": "14:00-15:00"
+            },
+            {
+               "name": "Matteo Caccia racconta",
+               "host": "Matteo Caccia",
+               "days": 31,
+               "slots": "15:05-16:00"
+            },
+            {
+               "name": "Nessun luogo è lontano",
+               "host": "Giampaolo Musumeci",
+               "days": 31,
+               "slots": "16:05-17:00"
+            },
+            {
+               "name": "Focus economia",
+               "host": "Sebastiano Barisoni",
+               "days": 31,
+               "slots": "17:05-18:30"
+            },
+            {
+               "name": "La Zanzara",
+               "host": "Giuseppe Cruciani e David Parenzo",
+               "days": 31,
+               "slots": "18:30-20:45"
+            },
+            {
+               "name": "Smart City",
+               "host": "Maurizio Melis",
+               "days": 15,
+               "slots": "20:45-20:50"
+            },
+            {
+               "name": "Smart Car",
+               "host": "Massimo De Donato",
+               "days": 15,
+               "slots": "20:50-21:00"
+            },
+            {
+               "name": "Radio Next",
+               "host": "Pepe Moder",
+               "days": 16,
+               "slots": "20:45-21:00"
+            },
+            {
+               "name": "Effetto notte",
+               "host": "Roberta Giordano",
+               "days": 31,
+               "slots": "21:00-22:00"
+            },
+            {
+               "name": "Focus economia (replica)",
+               "host": "Sebastiano Barisoni",
+               "days": 15,
+               "slots": "22:05-23:00"
+            },
+            {
+               "name": "Focus economia (replica)",
+               "host": "Sebastiano Barisoni",
+               "days": 16,
+               "slots": "22:05-22:45"
+            },
+            {
+               "name": "2024",
+               "host": "Enrico Pagliarini",
+               "days": 16,
+               "slots": "22:45-23:00"
+            },
+            {
+               "name": "Obiettivo Salute (replica)",
+               "host": "Nicoletta Carbone",
+               "days": 31,
+               "slots": "23:05-23:10"
+            },
+            {
+               "name": "Melog (replica)",
+               "host": "Gianluca Nicoletti",
+               "days": 31,
+               "slots": "23:10-24:00"
+            },
+            {
+               "name": "GR · Giornale Radio",
+               "host": "",
+               "days": 32,
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:15, 10:00-10:05, 11:00-11:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 18:00-18:05, 19:00-19:10, 20:00-20:05, 21:00-21:05, 23:00-23:05"
+            },
+            {
+               "name": "Rassegna Stampa Europa",
+               "host": "Giulia Crivelli",
+               "days": 32,
+               "slots": "06:10-06:30"
+            },
+            {
+               "name": "Il cacciatore di libri",
+               "host": "Alessandra Tedesco",
+               "days": 32,
+               "slots": "06:30-07:00, 15:30-16:00"
+            },
+            {
+               "name": "L'Economia delle Piccole Cose",
+               "host": "Anna Migliorati",
+               "days": 32,
+               "slots": "07:10-07:30"
+            },
+            {
+               "name": "Rassegna Stampa Weekend",
+               "host": "Laura Bettini e Giulia Crivelli",
+               "days": 32,
+               "slots": "07:30-08:00"
+            },
+            {
+               "name": "Reportage",
+               "host": "",
+               "days": 32,
+               "slots": "08:15-08:30, 13:30-14:00"
+            },
+            {
+               "name": "Immagini",
+               "host": "Valentina Furlanetto e Riccardo Barlaam",
+               "days": 32,
+               "slots": "08:30-10:00"
+            },
+            {
+               "name": "Si può fare",
+               "host": "Laura Bettini",
+               "days": 32,
+               "slots": "10:05-11:00"
+            },
+            {
+               "name": "In campo con Pardo",
+               "host": "Pierluigi Pardo",
+               "days": 32,
+               "slots": "11:30-12:00"
+            },
+            {
+               "name": "Obiettivo salute – Weekend",
+               "host": "Nicoletta Carbone",
+               "days": 32,
+               "slots": "12:10-12:30"
+            },
+            {
+               "name": "Nessun luogo è lontano",
+               "host": "Giampaolo Musumeci",
+               "days": 32,
+               "slots": "12:30-13:00"
+            },
+            {
+               "name": "Container",
+               "host": "Massimo De Donato",
+               "days": 32,
+               "slots": "13:10-13:30"
+            },
+            {
+               "name": "Generazioni Mobili",
+               "host": "Sergio Nava",
+               "days": 32,
+               "slots": "14:00-14:15"
+            },
+            {
+               "name": "Cartellone",
+               "host": "Elisabetta Fiorito",
+               "days": 32,
+               "slots": "14:15-14:30"
+            },
+            {
+               "name": "English bit",
+               "host": "Giulia Crivelli",
+               "days": 32,
+               "slots": "14:30-14:35"
+            },
+            {
+               "name": "Non mi capisci",
+               "host": "Federico Taddia e Matteo Bussola",
+               "days": 32,
+               "slots": "14:35-15:30"
+            },
+            {
+               "name": "Radiotube – Social Village",
+               "host": "Marta Cagnola",
+               "days": 32,
+               "slots": "16:05-17:00"
+            },
+            {
+               "name": "Radiotube – Social network",
+               "host": "Marta Cagnola",
+               "days": 32,
+               "slots": "17:05-18:00"
+            },
+            {
+               "name": "La rosa purpurea",
+               "host": "Franco Dassisti",
+               "days": 32,
+               "slots": "18:05-19:00"
+            },
+            {
+               "name": "Leoni per Agnelli",
+               "host": "Manuel Agnelli",
+               "days": 32,
+               "slots": "19:10-20:00"
+            },
+            {
+               "name": "Radio Up&Down",
+               "host": "Paolo Ruffini e Federico Parlanti",
+               "days": 32,
+               "slots": "20:05-21:00"
+            },
+            {
+               "name": "OffTopic",
+               "host": "Riccardo Poli e Beppe Salmetti",
+               "days": 32,
+               "slots": "21:05-21:30"
+            },
+            {
+               "name": "Ultrapop",
+               "host": "Francesco Adinolfi",
+               "days": 32,
+               "slots": "21:30-22:30"
+            },
+            {
+               "name": "TikTokers",
+               "host": "Marta Cagnola",
+               "days": 32,
+               "slots": "22:30-23:00"
+            },
+            {
+               "name": "Non mi capisci (replica)",
+               "host": "Federico Taddia e Matteo Bussola",
+               "days": 32,
+               "slots": "23:05-23:45"
+            },
+            {
+               "name": "A conti fatti. La storia e la memoria dell'economia",
+               "host": "Dino Pesole",
+               "days": 32,
+               "slots": "23:45-24:00"
+            },
+            {
+               "name": "GR · Giornale Radio",
+               "host": "",
+               "days": 64,
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 10:00-10:05, 11:00-11:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 19:00-19:10, 20:00-20:05, 22:00-22:05, 23:00-23:05"
+            },
+            {
+               "name": "Un libro tira l'altro",
+               "host": "Salvatore Carrubba",
+               "days": 64,
+               "slots": "06:10-06:30, 22:30-23:00"
+            },
+            {
+               "name": "Personal best",
+               "host": "Ivana Di Martino e Silvio Lorenzi",
+               "days": 64,
+               "slots": "06:30-07:00"
+            },
+            {
+               "name": "Radiotube – L'intervista",
+               "host": "Marta Cagnola",
+               "days": 64,
+               "slots": "07:10-07:15"
+            },
+            {
+               "name": "Rassegna Stampa Weekend",
+               "host": "Laura Bettini e Giulia Crivelli",
+               "days": 64,
+               "slots": "07:15-08:00"
+            },
+            {
+               "name": "Secondo me",
+               "host": "",
+               "days": 64,
+               "slots": "08:10-08:15"
+            },
+            {
+               "name": "Reportage",
+               "host": "",
+               "days": 64,
+               "slots": "08:15-08:30"
+            },
+            {
+               "name": "Il caffè della domenica",
+               "host": "Maria Latella",
+               "days": 64,
+               "slots": "08:30-09:00"
+            },
+            {
+               "name": "Si può fare",
+               "host": "Laura Bettini",
+               "days": 64,
+               "slots": "09:05-10:00"
+            },
+            {
+               "name": "That's America",
+               "host": "Alessandro Milan e Andrew Spannaus",
+               "days": 64,
+               "slots": "10:05-10:30"
+            },
+            {
+               "name": "Madre terra",
+               "host": "Rosanna Magnano",
+               "days": 64,
+               "slots": "10:30-11:00"
+            },
+            {
+               "name": "Nessuna è perfetta",
+               "host": "Maria Latella",
+               "days": 64,
+               "slots": "11:05-11:30"
+            },
+            {
+               "name": "Europa Europa",
+               "host": "Gigi Donelli",
+               "days": 64,
+               "slots": "11:30-12:00"
+            },
+            {
+               "name": "Obiettivo salute in tavola",
+               "host": "Nicoletta Carbone",
+               "days": 64,
+               "slots": "12:10-13:00"
+            },
+            {
+               "name": "Oltretevere",
+               "host": "Caterina Caramelli",
+               "days": 64,
+               "slots": "13:10-13:15"
+            },
+            {
+               "name": "Voci d'impresa",
+               "host": "Anna Marino e Alessandra Scaglioni",
+               "days": 64,
+               "slots": "13:15-13:30"
+            },
+            {
+               "name": "Shift, il futuro della mobilità",
+               "host": "Massimo De Donato",
+               "days": 64,
+               "slots": "13:30-14:00"
+            },
+            {
+               "name": "2024",
+               "host": "Enrico Pagliarini",
+               "days": 64,
+               "slots": "14:00-15:00"
+            },
+            {
+               "name": "Grand tour",
+               "host": "Valeria De Rosa, Alessandra Schepisi e Silvio Lorenzi",
+               "days": 64,
+               "slots": "15:00-16:00"
+            },
+            {
+               "name": "OffTopic",
+               "host": "Riccardo Poli e Beppe Salmetti",
+               "days": 64,
+               "slots": "16:05-16:30"
+            },
+            {
+               "name": "Olympia",
+               "host": "Dario Ricci",
+               "days": 64,
+               "slots": "16:30-17:00"
+            },
+            {
+               "name": "Tutti convocati",
+               "host": "Carlo Genta, Pierluigi Pardo e Giovanni Capuano",
+               "days": 64,
+               "slots": "17:05-19:00"
+            },
+            {
+               "name": "Leoni per Agnelli",
+               "host": "Manuel Agnelli",
+               "days": 64,
+               "slots": "19:10-20:00"
+            },
+            {
+               "name": "TikTokers",
+               "host": "Marta Cagnola",
+               "days": 64,
+               "slots": "20:05-20:30"
+            },
+            {
+               "name": "Immagini",
+               "host": "Valentina Furlanetto e Riccardo Barlaam",
+               "days": 64,
+               "slots": "20:30-21:30"
+            },
+            {
+               "name": "Musica Maestro",
+               "host": "Armando Torno",
+               "days": 64,
+               "slots": "21:30-22:00"
+            },
+            {
+               "name": "Essere e avere",
+               "host": "Marialuisa Pezzali",
+               "days": 64,
+               "slots": "22:05-22:30"
+            },
+            {
+               "name": "Radio Up&Down",
+               "host": "Paolo Ruffini e Federico Parlanti",
+               "days": 64,
+               "slots": "23:05-24:00"
+            },
+            {
+               "name": "Le repliche di Radio 24",
+               "host": "",
+               "days": 127,
+               "slots": "00:00-06:00"
+            }
+         ],
+         "note": "Settimana tipo di dicembre 2026, da fonti non ufficiali (MyRadioOnline, Radiomusik) raccolte con Gemini e controllate a mano: la fine di ogni programma è l'inizio del successivo. Da verificare sul sito ufficiale e da aggiornare quando cambia la stagione."
       }
    ]
 }
