@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.19.1 (solo Windows, 0.6.0)
+- **Avviso di nuova versione**: una volta al giorno (attraverso il proxy) RadioTray guarda se su GitHub c'è una versione
+  più nuova e lo dice con una notifica; un clic apre la pagina per scaricarla. C'è anche "Controlla gli aggiornamenti ora"
+- **Volume ricordato per ogni stazione** e **uscita audio dal menu** (altoparlanti, cuffie USB…), come sul Mac
+- **Pausa automatica**: con il PC bloccato (Win+L) la radio si spegne e allo sblocco si riaccende
+- La versione per Mac è la stessa della 1.19
+
 ### Novità della 1.19 (Mac e Windows 0.5.0)
 - **Skin del mese** per la finestra In riproduzione: dodici colorazioni, una per mese (gennaio ghiaccio, febbraio rosa,
   marzo germogli, aprile glicine, maggio ginestra, giugno cielo, luglio corallo, agosto sabbia, settembre uva,

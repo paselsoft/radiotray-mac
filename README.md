@@ -41,6 +41,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.18.0 | telecomando dal telefono: pagina web sulla rete di casa con brano, comandi, volume, stazioni e recenti | fatta (provata sull'iMac) |
 | 1.18.1 | Windows 0.4.2: finestra In riproduzione ridimensionabile (anche piccola), dimensione ricordata, loghi più morbidi | fatta (provata sul PC d'ufficio) |
 | 1.19.0 | skin del mese per la finestra In riproduzione (Mac e Windows 0.5.0) | fatta (provata sull'iMac e sul PC d'ufficio) |
+| 1.19.1 | Windows 0.6.0: avviso di nuova versione, volume per stazione, uscita audio dal menu, pausa con il PC bloccato | in preparazione |
 
 ## Scaricare
 

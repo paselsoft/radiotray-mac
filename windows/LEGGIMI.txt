@@ -1,4 +1,4 @@
-RadioTray per Windows 10 (versione 0.5.0)
+RadioTray per Windows 10 (versione 0.6.0)
 =====================================================
 
 Installazione (senza permessi di amministratore)
@@ -13,7 +13,14 @@ Non serve installare altro: .NET Framework 4.8 è già in Windows 10.
 Uso
 - Clic (sinistro o destro) sull'icona: si apre il menu. Scegli una stazione da un gruppo.
 - "Accendi" / "Spegni": riprende o ferma l'ultima stazione. Clic con la rotellina sull'icona: lo stesso.
-- Volume: il cursore nel menu.
+- Volume: il cursore nel menu. RadioTray ricorda il volume di ogni stazione: quello che scegli per una radio
+  torna ogni volta che la riascolti (si toglie da Preferenze > Ricorda il volume di ogni stazione).
+- Uscita audio (nel menu, sotto il volume): altoparlanti, cuffie USB o altro, senza aprire le impostazioni
+  audio di Windows. Se la radio è accesa riparte subito sull'uscita scelta.
+- Pausa automatica: quando blocchi il PC (Win+L) la radio si spegne e allo sblocco si riaccende
+  (Preferenze > Pausa automatica).
+- Avviso di nuova versione: una volta al giorno RadioTray guarda su GitHub se c'è una versione più nuova e lo
+  dice con una notifica (un clic apre la pagina per scaricarla). Preferenze > Controlla gli aggiornamenti ora.
 - Titolo e artista in cima al menu: si apre un sottomenu con "★ Aggiungi ai brani preferiti",
   "Copia titolo e artista" e "Cerca su YouTube". Una ★ prima del titolo indica che è già tra i preferiti.
 - Notifica del cambio di brano: un clic sulla notifica aggiunge il brano ai preferiti.

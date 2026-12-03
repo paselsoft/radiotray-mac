@@ -245,6 +245,18 @@ fino a circa 260×112 (prima non andava sotto la misura iniziale). Da piccola si
 spariscono, nell'ordine, "Sempre in primo piano" (resta nel menu del tasto destro, con "Dimensione predefinita"),
 qualità, stazione, artista e, se stretta, la copertina.
 
+### 0.6.0: funzioni del Mac per l'ufficio
+- **Avviso di nuova versione** (`UpdateCheck` nella logica comune, testato): `api.github.com/…/releases/latest`
+  attraverso il proxy, versione Windows letta dal nome dello `.zip`; al massimo una volta al giorno (primo controllo un
+  minuto dopo l'avvio), notifica cliccabile che apre la pagina della release; "Controlla gli aggiornamenti ora".
+- **Volume per stazione** (chiave `gruppo\nstazione` come sul Mac, `stationVolumes` in settings.json): si salva quando
+  l'utente cambia volume e torna a ogni accensione; non durante il volume crescente della sveglia, che sale fino al
+  volume della stazione.
+- **Uscita audio** dal menu: dispositivi letti con `waveOutGetDevCaps` (winmm), salvati per nome; se la radio suona
+  riparte sull'uscita scelta; un'uscita scollegata torna a quella predefinita.
+- **Pausa automatica**: `SystemEvents.SessionSwitch` (blocco e sblocco della sessione, Win+L); allo sblocco riparte
+  solo se era stata spenta dal blocco.
+
 ## Limiti noti
 
 - Il codice Windows non si può provare qui né sul Mac: la prova vera è sul PC d'ufficio, come per

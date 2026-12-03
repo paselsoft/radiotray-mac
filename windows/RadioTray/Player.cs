@@ -44,6 +44,52 @@ namespace RadioTray
 
         public Player(SynchronizationContext ui) { _ui = ui; }
 
+        /// <summary>Uscita audio: numero del dispositivo waveOut, -1 = quella predefinita di Windows. Vale dalla prossima accensione.</summary>
+        public int OutputDevice { get; set; } = -1;
+
+        /// <summary>Le uscite audio del PC (nome e numero).</summary>
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private struct WaveOutCaps
+        {
+            public ushort Mid, Pid;
+            public uint DriverVersion;
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string Name;
+            public uint Formats;
+            public ushort Channels, Reserved;
+            public uint Support;
+        }
+
+        [System.Runtime.InteropServices.DllImport("winmm.dll")]
+        private static extern int waveOutGetNumDevs();
+
+        [System.Runtime.InteropServices.DllImport("winmm.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "waveOutGetDevCapsW")]
+        private static extern int waveOutGetDevCaps(UIntPtr device, out WaveOutCaps caps, int size);
+
+        private static int DeviceCount
+        {
+            get { try { return waveOutGetNumDevs(); } catch (Exception) { return 0; } }
+        }
+
+        public static List<(int number, string name)> OutputDevices()
+        {
+            var list = new List<(int, string)>();
+            try
+            {
+                int n = waveOutGetNumDevs();
+                for (int i = 0; i < n; i++)
+                {
+                    if (waveOutGetDevCaps((UIntPtr)(uint)i, out var caps, System.Runtime.InteropServices.Marshal.SizeOf(typeof(WaveOutCaps))) == 0)
+                        list.Add((i, caps.Name));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Write("Uscite audio non leggibili: " + e.Message);
+            }
+            return list;
+        }
+
         public int Volume
         {
             get => _volume;
@@ -358,7 +404,9 @@ namespace RadioTray
                 }
 
                 var volume = new VolumeSampleProvider(buffered.ToSampleProvider()) { Volume = _volume / 100f };
-                output = new WaveOutEvent { DesiredLatency = 300, NumberOfBuffers = 3 };
+                int device = OutputDevice;
+                if (device >= DeviceCount) device = -1;   // scollegata nel frattempo: quella predefinita
+                output = new WaveOutEvent { DesiredLatency = 300, NumberOfBuffers = 3, DeviceNumber = device };
                 output.Init(new SampleToWaveProvider16(volume));
                 output.Play();
                 Post(generation, () => _volumeProvider = volume);

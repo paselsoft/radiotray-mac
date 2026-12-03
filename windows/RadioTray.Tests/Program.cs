@@ -772,6 +772,37 @@ static class Program
         Eq(Math.Round(MonthSkin.Contrast("#000000", "#FFFFFF"), 1), 21.0);
     }
 
+
+    static void TestUpdateCheck()
+    {
+        string json = "{\"tag_name\":\"v1.19.0\",\"html_url\":\"https://github.com/paselsoft/radiotray-mac/releases/tag/v1.19.0\",\"draft\":false,\"prerelease\":false," +
+                      "\"assets\":[{\"name\":\"RadioTray-1.19.0.dmg\",\"browser_download_url\":\"https://github.com/x/RadioTray-1.19.0.dmg\"}," +
+                      "{\"name\":\"RadioTray-Windows-0.5.0.zip\",\"browser_download_url\":\"https://github.com/x/RadioTray-Windows-0.5.0.zip\"}]}";
+        var r = UpdateCheck.Parse(json);
+        Check(r != null);
+        Eq(r.WindowsVersion, "0.5.0");
+        Eq(r.Tag, "v1.19.0");
+        Eq(r.DownloadUrl, "https://github.com/x/RadioTray-Windows-0.5.0.zip");
+        Check(UpdateCheck.Parse(json.Replace("RadioTray-Windows-0.5.0.zip\",", "Altro.zip\",")) == null);   // niente .zip per Windows
+        Check(UpdateCheck.Parse(json.Replace("\"prerelease\":false", "\"prerelease\":true")) == null);
+        Check(UpdateCheck.Parse("<html>") == null);
+        Check(UpdateCheck.Parse(json.Replace("https://github.com/x/RadioTray-Windows", "http://github.com/x/RadioTray-Windows")) == null);
+
+        Check(UpdateCheck.IsNewer("0.6.0", "0.5.0"));
+        Check(UpdateCheck.IsNewer("0.10.0", "0.9.2"));
+        Check(UpdateCheck.IsNewer("1.0", "0.9.9"));
+        Check(!UpdateCheck.IsNewer("0.5.0", "0.5.0"));
+        Check(!UpdateCheck.IsNewer("0.5.0", "0.5.0+e174d42"));
+        Check(!UpdateCheck.IsNewer("0.4.2", "0.5.0"));
+        Check(UpdateCheck.IsNewer("0.5.1", "0.5"));
+
+        var now = new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc);
+        Check(UpdateCheck.IsDue(null, now));
+        Check(!UpdateCheck.IsDue(now.AddHours(-3), now));
+        Check(UpdateCheck.IsDue(now.AddHours(-25), now));
+        Check(UpdateCheck.IsDue(now.AddDays(2), now));   // orologio tornato indietro
+    }
+
     static int Main(string[] args)
     {
         TestJson();
@@ -796,6 +827,7 @@ static class Program
         TestArtwork();
         TestAlarm();
         TestMonthSkins();
+        TestUpdateCheck();
         foreach (var path in args) TestBundled(path);
         Console.WriteLine($"{checks} controlli, {failures} falliti");
         return failures == 0 ? 0 : 1;

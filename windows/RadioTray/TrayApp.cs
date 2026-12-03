@@ -52,7 +52,10 @@ namespace RadioTray
         private bool _sleepFading;
         private int _fadeTarget = -1;         // volume crescente della sveglia: volume da raggiungere
         private DateTime _lastAlarmCheck;
-        private int _skinMonth;               // mese della skin applicata: a mezzanotte del primo si cambia
+        private int _skinMonth;
+        private bool _pausedByLock;           // spenta perché il PC è stato bloccato: si riaccende allo sblocco
+        private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
+        private bool _checkingUpdates;               // mese della skin applicata: a mezzanotte del primo si cambia
 
         public TrayApp()
         {
@@ -93,6 +96,12 @@ namespace RadioTray
             if (_settings.NowPlayingVisible) ShowNowPlaying();
             _clock.Tick += (s, e) => Tick();
             _clock.Start();
+            _player.OutputDevice = OutputDeviceNumber(_settings.OutputDevice);
+            Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+            // avviso di nuova versione: un minuto dopo l'avvio, poi una volta al giorno (dal timer)
+            var firstCheck = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
+            firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); };
+            firstCheck.Start();
             Task.Run(() => Log.Write($"Proxy per Internet: {Net.ProxyFor(new Uri("https://ice1.somafm.com/")) ?? "nessuno (connessione diretta)"}"));
         }
 
@@ -202,6 +211,8 @@ namespace RadioTray
             _officialCover = null;
             _trackCover = null;
             Log.Write($"Accendo «{_station}» ({_url})");
+            ApplyStationVolume();
+            _pausedByLock = false;
             _player.Play(_url, _direct, _mirrors);
             string service = OnAir.ServiceUrl(_url);
             if (service != null) _onAir.Start(service);
@@ -212,6 +223,7 @@ namespace RadioTray
         private void Stop()
         {
             Log.Write("Spengo");
+            _pausedByLock = false;
             _player.Stop();
             _track = TrackInfo.Create(null, null);
             UpdateTooltip();
@@ -329,6 +341,7 @@ namespace RadioTray
         {
             if (!force && !_settings.Notifications) return;
             _balloonTrack = null;
+            _balloonUrl = null;
             _icon.ShowBalloonTip(5000, TrackInfo.Truncate(title, 63), TrackInfo.Truncate(string.IsNullOrEmpty(text) ? " " : text, 250), icon);
         }
 
@@ -437,6 +450,7 @@ namespace RadioTray
             }
 
             AddVolume();
+            _menu.Items.Add(OutputMenu());
             _menu.Items.Add(new ToolStripSeparator());
 
             // stazioni: i gruppi come sottomenu, poi le stazioni del gruppo "root"
@@ -518,6 +532,22 @@ namespace RadioTray
             prefs.DropDownItems.Add(Item("Ricarica stazioni", () => LoadBookmarks(true)));
             prefs.DropDownItems.Add(Item("Apri la cartella di RadioTray", () => OpenFolder(AppPaths.Folder)));
             prefs.DropDownItems.Add(SkinMenu());
+            var volumes = Item("Ricorda il volume di ogni stazione", () => { _settings.StationVolumesEnabled = !_settings.StationVolumesEnabled; _settings.Save(); });
+            volumes.Checked = _settings.StationVolumesEnabled;
+            volumes.ToolTipText = "Le radio non hanno tutte lo stesso volume: quello che scegli per una stazione torna ogni volta che la ascolti";
+            prefs.DropDownItems.Add(volumes);
+            var pause = new ToolStripMenuItem("Pausa automatica");
+            var onLock = Item("Spegni quando blocchi il PC (Win+L)", () => { _settings.PauseOnLock = !_settings.PauseOnLock; _settings.Save(); });
+            onLock.Checked = _settings.PauseOnLock;
+            var resume = Item("Riaccendi quando lo sblocchi", () => { _settings.ResumeAfterUnlock = !_settings.ResumeAfterUnlock; _settings.Save(); }, _settings.PauseOnLock);
+            resume.Checked = _settings.ResumeAfterUnlock;
+            pause.DropDownItems.Add(onLock);
+            pause.DropDownItems.Add(resume);
+            prefs.DropDownItems.Add(pause);
+            var updates = Item("Avvisami quando c'è una nuova versione", () => { _settings.CheckUpdates = !_settings.CheckUpdates; _settings.Save(); });
+            updates.Checked = _settings.CheckUpdates;
+            prefs.DropDownItems.Add(updates);
+            prefs.DropDownItems.Add(Item(_checkingUpdates ? "Controllo in corso…" : "Controlla gli aggiornamenti ora", () => CheckForUpdates(true), !_checkingUpdates));
             var backup = new ToolStripMenuItem("Backup");
             backup.DropDownItems.Add(Item("Esporta backup…", ExportBackup));
             backup.DropDownItems.Add(Item("Importa backup (anche dal Mac)…", ImportBackup));
@@ -593,8 +623,11 @@ namespace RadioTray
         private void OnBalloonClicked()
         {
             var t = _balloonTrack;
+            string url = _balloonUrl;
             _balloonTrack = null;
-            if (t != null) AddFavorite(t.Title, t.Artist, _station);
+            _balloonUrl = null;
+            if (url != null) Ui.OpenInBrowser(url);
+            else if (t != null) AddFavorite(t.Title, t.Artist, _station);
             else ShowMenu();
         }
 
@@ -854,6 +887,7 @@ namespace RadioTray
             _fadeTarget = -1;
             _player.Volume = volume;
             _settings.Volume = volume;
+            if (_settings.StationVolumesEnabled && StationKey != null) _settings.StationVolumes[StationKey] = volume;
             UpdateNowPlaying();
             if (announce) Notify($"Volume {volume}%", _station ?? " ", ToolTipIcon.None, force: true);
         }
@@ -982,6 +1016,7 @@ namespace RadioTray
                 _skinMonth = now.Month;
                 _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, now));
             }
+            if (now.Second == 0 && now.Minute % 30 == 0) CheckForUpdates(false);   // ogni mezz'ora si guarda se è passato un giorno
             if ((now - _lastAlarmCheck).TotalSeconds >= 15)
             {
                 _lastAlarmCheck = now;
@@ -1004,10 +1039,12 @@ namespace RadioTray
                 return;
             }
             Log.Write($"Radiosveglia: accendo «{st.Name}»");
+            int target = _settings.Volume;
+            if (_settings.StationVolumesEnabled && _settings.StationVolumes.TryGetValue(_settings.AlarmGroup + "\n" + st.Name, out int sv)) target = sv;
             if (_settings.AlarmFadeIn)
             {
-                _player.Volume = Math.Max(1, _settings.Volume / 10);
-                _fadeTarget = _settings.Volume;
+                _player.Volume = Math.Max(1, target / 10);
+                _fadeTarget = target;
             }
             PlayStation(_settings.AlarmGroup, st);
             Notify("⏰ Radiosveglia", $"Buongiorno! {st.Name}", ToolTipIcon.Info, force: true);
@@ -1045,6 +1082,124 @@ namespace RadioTray
                        (next.HasValue ? $"\nProssima: {next.Value:dddd d MMMM, HH:mm}" : ""), ToolTipIcon.Info, force: true);
             }
             else Notify("Radiosveglia disattivata", " ", ToolTipIcon.Info, force: true);
+        }
+
+        #endregion
+
+        #region Volume per stazione, uscita audio, pausa automatica, aggiornamenti
+
+        /// <summary>Il volume ricordato per la stazione che sta per partire (non durante il volume crescente della sveglia).</summary>
+        private void ApplyStationVolume()
+        {
+            if (!_settings.StationVolumesEnabled || _fadeTarget >= 0 || StationKey == null) return;
+            if (!_settings.StationVolumes.TryGetValue(StationKey, out int v) || v == _settings.Volume) return;
+            _player.Volume = v;
+            _settings.Volume = v;
+            UpdateNowPlaying();
+        }
+
+        private static int OutputDeviceNumber(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return -1;
+            foreach (var (number, n) in Player.OutputDevices()) if (n == name) return number;
+            Log.Write($"Uscita audio «{name}» non collegata: uso quella predefinita");
+            return -1;
+        }
+
+        private ToolStripMenuItem OutputMenu()
+        {
+            var menu = new ToolStripMenuItem("Uscita audio");
+            var devices = Player.OutputDevices();
+            bool found = devices.Any(d => d.name == _settings.OutputDevice);
+            void Choose(string name)
+            {
+                _settings.OutputDevice = name;
+                _settings.Save();
+                _player.OutputDevice = OutputDeviceNumber(name);
+                Log.Write("Uscita audio: " + (name ?? "predefinita di Windows"));
+                if (_player.State != PlayerState.Stopped) Play();   // la radio riparte sull'uscita scelta
+            }
+            var standard = Item("Predefinita di Windows", () => Choose(null));
+            standard.Checked = !found;
+            menu.DropDownItems.Add(standard);
+            if (devices.Count > 0) menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var (_, name) in devices)
+            {
+                string n = name;
+                var item = Item(Escape(n), () => Choose(n));
+                item.Checked = found && n == _settings.OutputDevice;
+                menu.DropDownItems.Add(item);
+            }
+            return menu;
+        }
+
+        /// <summary>Win+L: la radio si spegne; allo sblocco si riaccende (se era accesa e l'opzione è attiva).</summary>
+        private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+        {
+            _ui.Post(_ =>
+            {
+                if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock)
+                {
+                    if (!_settings.PauseOnLock || _player.State == PlayerState.Stopped) return;
+                    Log.Write("PC bloccato: spengo la radio");
+                    Stop();
+                    _pausedByLock = true;
+                }
+                else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock)
+                {
+                    if (!_pausedByLock) return;
+                    _pausedByLock = false;
+                    if (!_settings.ResumeAfterUnlock || _url == null) return;
+                    Log.Write("PC sbloccato: riaccendo la radio");
+                    Play();
+                }
+            }, null);
+        }
+
+        /// <summary>Guarda su GitHub (attraverso il proxy) se c'è una versione per Windows più nuova.</summary>
+        private void CheckForUpdates(bool manual)
+        {
+            if (_checkingUpdates) return;
+            if (!manual)
+            {
+                if (!_settings.CheckUpdates) return;
+                DateTime? last = string.IsNullOrEmpty(_settings.LastUpdateCheck) ? (DateTime?)null : FavoriteTracks.ParseDate(_settings.LastUpdateCheck);
+                if (!UpdateCheck.IsDue(last, DateTime.UtcNow)) return;
+            }
+            _checkingUpdates = true;
+            string current = Application.ProductVersion.Split('+')[0];
+            Task.Run(async () =>
+            {
+                using (var r = await Net.GetHeadersAsync(new Uri(UpdateCheck.LatestReleaseUrl), false, TimeSpan.FromSeconds(15), CancellationToken.None).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) throw new NetException($"GitHub risponde HTTP {(int)r.StatusCode}");
+                    return UpdateCheck.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
+                }
+            }).ContinueWith(t =>
+            {
+                _checkingUpdates = false;
+                if (t.IsFaulted)
+                {
+                    string why = t.Exception?.GetBaseException().Message;
+                    Log.Write("Controllo degli aggiornamenti non riuscito: " + why);
+                    if (manual) Notify("Controllo degli aggiornamenti non riuscito", why, ToolTipIcon.Warning, force: true);
+                    return;
+                }
+                _settings.LastUpdateCheck = FavoriteTracks.FormatDate(DateTime.UtcNow);
+                _settings.Save();
+                var release = t.Result;
+                if (release != null && UpdateCheck.IsNewer(release.WindowsVersion, current))
+                {
+                    Log.Write($"Nuova versione disponibile: {release.WindowsVersion} ({release.PageUrl})");
+                    Notify($"È disponibile RadioTray {release.WindowsVersion}",
+                           $"Hai la {current}. Clic qui per aprire la pagina e scaricare lo .zip.", ToolTipIcon.Info, force: true);
+                    _balloonUrl = release.PageUrl ?? release.DownloadUrl;
+                }
+                else if (manual)
+                {
+                    Notify("RadioTray è aggiornato", $"Hai l'ultima versione per Windows ({current}).", ToolTipIcon.Info, force: true);
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         #endregion
@@ -1375,6 +1530,7 @@ namespace RadioTray
                 _onAir.Dispose();
                 _clock.Dispose();
                 _hotKeys?.Dispose();
+                Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
                 _imageCts?.Cancel();
                 _player.Dispose();
                 _icon.Dispose();
