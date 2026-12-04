@@ -48,6 +48,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **12. Telecomando dal telefono**: pagina web sulla rete di casa, con codice QR e codice di sicurezza (1.18)
 - [x] **18. Skin del mese** per la finestra In riproduzione, una colorazione per mese, su Mac e Windows (1.19)
 - [x] **19. Programma in onda su Radio 24** (palinsesto già pronto) e palinsesto personale su Windows (1.20)
+- [x] Copertina del programma in onda su Radio 24, dal suo podcast (1.20.1)
 
 ## Da fare
 
