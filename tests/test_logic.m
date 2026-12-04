@@ -603,6 +603,24 @@ static void testHistoryAndUpdates(void)
     CHECK([RTUpdateChecker releaseFromJSON:D(@"{\"tag_name\":\"v2\",\"html_url\":\"u\",\"prerelease\":true}")] == nil);
     CHECK([RTUpdateChecker releaseFromJSON:D(@"{\"message\":\"Not Found\"}")] == nil);
     CHECK([RTUpdateChecker releaseFromJSON:D(@"[]")] == nil);
+    CHECK(r[@"dmg"] == nil);
+    NSString *hex = @"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    NSDictionary *r2 = [RTUpdateChecker releaseFromJSON:D(@"{\"tag_name\":\"v1.23.0\",\"html_url\":\"https://github.com/x\",\"assets\":["
+        "{\"name\":\"RadioTray-Windows-0.10.0.zip\",\"browser_download_url\":\"https://github.com/w.zip\",\"digest\":\"sha256:00\"},"
+        "{\"name\":\"RadioTray-1.23.0.dmg\",\"size\":3,\"browser_download_url\":\"https://github.com/m.dmg\","
+        "\"digest\":\"sha256:BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\"}]}")];
+    CHECK_EQ(r2[@"dmg"], @"https://github.com/m.dmg");
+    CHECK_EQ(r2[@"sha256"], hex);
+    CHECK([r2[@"size"] longLongValue] == 3);
+    NSDictionary *r3 = [RTUpdateChecker releaseFromJSON:D(@"{\"tag_name\":\"v1.23.0\",\"html_url\":\"u\",\"assets\":["
+        "{\"name\":\"RadioTray-1.23.0.dmg\",\"browser_download_url\":\"https://github.com/m.dmg\"}]}")];
+    CHECK(r3 != nil && r3[@"dmg"] == nil);   // senza impronta non si installa
+    CHECK([RTUpdateChecker sha256FromDigest:@"sha1:abc"] == nil);
+    CHECK([RTUpdateChecker sha256FromDigest:nil] == nil);
+    NSString *tmp = [NSTemporaryDirectory() stringByAppendingPathComponent:@"rt-sha-test.txt"];
+    [@"abc" writeToFile:tmp atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    CHECK_EQ([RTUpdateChecker sha256OfFileAtPath:tmp], hex);
+    [[NSFileManager defaultManager] removeItemAtPath:tmp error:NULL];
 }
 
 static NSDate *Day(NSInteger y, NSInteger m, NSInteger d, NSInteger h, NSInteger min, NSCalendar *cal)

@@ -55,6 +55,8 @@ namespace RadioTray
         private int _skinMonth;
         private bool _pausedByLock;           // spenta perché il PC è stato bloccato: si riaccende allo sblocco
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
+        private UpdateCheck.Release _balloonRelease;   // notifica di nuova versione: un clic la installa
+        private bool _installing;
         private bool _checkingUpdates;
         private ShowsWindow _showsWindow;
         private string _serviceProgram;       // programma in onda dal servizio della radio (Rai, Radio Italia), se c'è
@@ -108,6 +110,16 @@ namespace RadioTray
             var firstCheck = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
             firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); };
             firstCheck.Start();
+            if (Program.JustUpdated)
+            {
+                var updated = new System.Windows.Forms.Timer { Interval = 2000 };
+                updated.Tick += (s, e) =>
+                {
+                    updated.Stop(); updated.Dispose();
+                    Notify("RadioTray è stato aggiornato", $"Ora hai la versione {Application.ProductVersion.Split('+')[0]}.", ToolTipIcon.Info, force: true);
+                };
+                updated.Start();
+            }
             Task.Run(() => Log.Write($"Proxy per Internet: {Net.ProxyFor(new Uri("https://ice1.somafm.com/")) ?? "nessuno (connessione diretta)"}"));
         }
 
@@ -370,6 +382,7 @@ namespace RadioTray
             if (!force && !_settings.Notifications) return;
             _balloonTrack = null;
             _balloonUrl = null;
+            _balloonRelease = null;
             _icon.ShowBalloonTip(5000, TrackInfo.Truncate(title, 63), TrackInfo.Truncate(string.IsNullOrEmpty(text) ? " " : text, 250), icon);
         }
 
@@ -584,7 +597,11 @@ namespace RadioTray
             var updates = Item("Avvisami quando c'è una nuova versione", () => { _settings.CheckUpdates = !_settings.CheckUpdates; _settings.Save(); });
             updates.Checked = _settings.CheckUpdates;
             prefs.DropDownItems.Add(updates);
-            prefs.DropDownItems.Add(Item(_checkingUpdates ? "Controllo in corso…" : "Controlla gli aggiornamenti ora", () => CheckForUpdates(true), !_checkingUpdates));
+            var install = Item("Installa gli aggiornamenti dall'app", () => { _settings.InstallUpdates = !_settings.InstallUpdates; _settings.Save(); });
+            install.Checked = _settings.InstallUpdates;
+            prefs.DropDownItems.Add(install);
+            prefs.DropDownItems.Add(Item(_installing ? "Aggiornamento in corso…" : _checkingUpdates ? "Controllo in corso…" : "Controlla gli aggiornamenti ora",
+                                         () => CheckForUpdates(true), !_checkingUpdates && !_installing));
             var backup = new ToolStripMenuItem("Backup");
             backup.DropDownItems.Add(Item("Esporta backup…", ExportBackup));
             backup.DropDownItems.Add(Item("Importa backup (anche dal Mac)…", ImportBackup));
@@ -661,9 +678,12 @@ namespace RadioTray
         {
             var t = _balloonTrack;
             string url = _balloonUrl;
+            var release = _balloonRelease;
             _balloonTrack = null;
             _balloonUrl = null;
-            if (url != null) Ui.OpenInBrowser(url);
+            _balloonRelease = null;
+            if (release != null) OfferUpdate(release);
+            else if (url != null) Ui.OpenInBrowser(url);
             else if (t != null) AddFavorite(t.Title, t.Artist, _station);
             else ShowMenu();
         }
@@ -1229,7 +1249,7 @@ namespace RadioTray
         /// <summary>Guarda su GitHub (attraverso il proxy) se c'è una versione per Windows più nuova.</summary>
         private void CheckForUpdates(bool manual)
         {
-            if (_checkingUpdates) return;
+            if (_checkingUpdates || _installing) return;
             if (!manual)
             {
                 if (!_settings.CheckUpdates) return;
@@ -1261,6 +1281,14 @@ namespace RadioTray
                 if (release != null && UpdateCheck.IsNewer(release.WindowsVersion, current))
                 {
                     Log.Write($"Nuova versione disponibile: {release.WindowsVersion} ({release.PageUrl})");
+                    if (_settings.InstallUpdates && release.Sha256 != null)
+                    {
+                        if (manual) { OfferUpdate(release); return; }
+                        Notify($"È disponibile RadioTray {release.WindowsVersion}",
+                               $"Hai la {current}. Clic qui per installarla (RadioTray si riavvia da solo).", ToolTipIcon.Info, force: true);
+                        _balloonRelease = release;
+                        return;
+                    }
                     Notify($"È disponibile RadioTray {release.WindowsVersion}",
                            $"Hai la {current}. Clic qui per aprire la pagina e scaricare lo .zip.", ToolTipIcon.Info, force: true);
                     _balloonUrl = release.PageUrl ?? release.DownloadUrl;
@@ -1269,6 +1297,51 @@ namespace RadioTray
                 {
                     Notify("RadioTray è aggiornato", $"Hai l'ultima versione per Windows ({current}).", ToolTipIcon.Info, force: true);
                 }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>Chiede se installare la nuova versione; mai senza un clic.</summary>
+        private void OfferUpdate(UpdateCheck.Release release)
+        {
+            if (_installing) return;
+            string current = Application.ProductVersion.Split('+')[0];
+            var answer = MessageBox.Show($"È disponibile RadioTray {release.WindowsVersion} (hai la {current}).\n\n" +
+                                         "Vuoi installarla ora? RadioTray la scarica, si chiude e si riapre da solo; " +
+                                         "stazioni e impostazioni restano.\n\nSì = installa ora, No = più tardi.",
+                                         "Aggiornamento di RadioTray", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+            if (answer == DialogResult.Yes) InstallUpdate(release);
+        }
+
+        private void InstallUpdate(UpdateCheck.Release release)
+        {
+            _installing = true;
+            Notify("Aggiornamento di RadioTray", $"Scaricamento della versione {release.WindowsVersion}…", ToolTipIcon.Info, force: true);
+            Task.Run(async () =>
+            {
+                byte[] zip = await Updater.DownloadAsync(release).ConfigureAwait(false);
+                Updater.Install(zip);
+            }).ContinueWith(t =>
+            {
+                _installing = false;
+                if (t.IsFaulted)
+                {
+                    string why = t.Exception?.GetBaseException().Message;
+                    Log.Write("Aggiornamento non riuscito: " + why);
+                    MessageBox.Show("L'aggiornamento non è riuscito:\n\n" + why + "\n\nRadioTray resta alla versione di prima. " +
+                                    "Ora si apre la pagina da cui scaricare lo .zip a mano.",
+                                    "Aggiornamento di RadioTray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Ui.OpenInBrowser(release.PageUrl ?? release.DownloadUrl);
+                    return;
+                }
+                try { Updater.Restart(); }
+                catch (Exception e)
+                {
+                    Log.Write("Riavvio dopo l'aggiornamento non riuscito: " + e.Message);
+                    MessageBox.Show("La nuova versione è installata, ma non è partita da sola: chiudi RadioTray e riaprilo.",
+                                    "Aggiornamento di RadioTray", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Quit();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 

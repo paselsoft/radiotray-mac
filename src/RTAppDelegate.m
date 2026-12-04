@@ -77,6 +77,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, copy) NSArray<NSString *> *hotKeyFailures;
 @property (nonatomic, copy, nullable) NSString *availableUpdate;   // versione più recente trovata su GitHub
 @property (nonatomic, strong, nullable) NSURL *availableUpdateURL;
+@property (nonatomic, copy, nullable) NSDictionary<NSString *, id> *availableRelease;   // con "dmg" e "sha256" se si installa dall'app
+@property (nonatomic) BOOL installingUpdate;
 @property (nonatomic, strong, nullable) id scrollMonitor;
 @property (nonatomic) CGFloat scrollAccumulator;
 @property (nonatomic, strong, nullable) NSImage *trackArtwork;     // copertina del brano in ascolto
@@ -207,7 +209,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.hotKeyFailures = @[];
     [self applyHotKeys];
     [self installScrollWheelVolume];
+    __weak typeof(self) weakSelfForUpdate = self;
+    [RTNotifier shared].updateHandler = ^{ [weakSelfForUpdate offerUpdate]; };
     [self checkForUpdatesManually:NO];
+    if ([[NSProcessInfo processInfo].arguments containsObject:@"--aggiornato"]) {
+        NSString *version = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+        [[RTNotifier shared] notifyTitle:@"RadioTray è stato aggiornato"
+                                 message:[NSString stringWithFormat:@"Ora hai la versione %@.", version]];
+    }
 
     // ogni 30 secondi: radiosveglia e tempo di ascolto delle stazioni
     self.lastTick = [NSDate date];
@@ -442,8 +451,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self.stationItems removeAllObjects];
 
     if (self.availableUpdate) {
-        NSMenuItem *update = [self addItem:[NSString stringWithFormat:@"⬆︎ Scarica RadioTray %@…", self.availableUpdate]
-                                    action:@selector(openUpdatePage:) to:self.menu];
+        BOOL install = [self canInstallUpdate];
+        NSString *title = self.installingUpdate ? [NSString stringWithFormat:@"⬆︎ Aggiornamento a RadioTray %@ in corso…", self.availableUpdate]
+                        : [NSString stringWithFormat:install ? @"⬆︎ Installa RadioTray %@…" : @"⬆︎ Scarica RadioTray %@…", self.availableUpdate];
+        NSMenuItem *update = [self addItem:title action:self.installingUpdate ? nil : install ? @selector(installUpdate:) : @selector(openUpdatePage:)
+                                        to:self.menu];
         update.toolTip = @"È disponibile una versione più recente";
         [self.menu addItem:[NSMenuItem separatorItem]];
     }
@@ -562,6 +574,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     keysInfo.tag = 7;
     [prefsMenu addItem:keysInfo];
     [self addItem:@"Controlla gli aggiornamenti automaticamente" action:@selector(toggleUpdateCheck:) to:prefsMenu].tag = 8;
+    [self addItem:@"Installa gli aggiornamenti dall'app" action:@selector(toggleInstallUpdates:) to:prefsMenu].tag = 28;
     [prefsMenu addItem:[NSMenuItem separatorItem]];
     [self addItem:@"Titolo del brano nella barra dei menu" action:@selector(toggleTitleInBar:) to:prefsMenu].tag = 9;
     [self addItem:@"Copertine degli album" action:@selector(toggleArtwork:) to:prefsMenu].tag = 10;
@@ -895,6 +908,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [prefs itemWithTag:6].toolTip = self.hotKeyFailures.count
         ? [NSString stringWithFormat:@"Già usate da un'altra app:\n%@", [self.hotKeyFailures componentsJoinedByString:@"\n"]] : nil;
     [prefs itemWithTag:8].state = self.settings.checkForUpdates ? NSControlStateValueOn : NSControlStateValueOff;
+    [prefs itemWithTag:28].state = self.settings.installUpdates ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:9].state = self.settings.titleInMenuBar ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:10].state = self.settings.artwork ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:18].state = self.settings.menuLogos ? NSControlStateValueOn : NSControlStateValueOff;
@@ -1672,15 +1686,21 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         if (last && -last.timeIntervalSinceNow < 24 * 60 * 60) return;   // al massimo una volta al giorno
     }
     NSString *current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0";
-    [RTUpdateChecker checkWithCurrentVersion:current completion:^(NSString *newVersion, NSURL *pageURL, NSString *error) {
+    if (self.installingUpdate) return;
+    [RTUpdateChecker checkWithCurrentVersion:current completion:^(NSString *newVersion, NSURL *pageURL, NSDictionary *release, NSString *error) {
         if (!error) self.settings.lastUpdateCheck = [NSDate date];
         if (newVersion) {
             BOOL isNew = ![newVersion isEqualToString:self.availableUpdate ?: @""];
             self.availableUpdate = newVersion;
             self.availableUpdateURL = pageURL;
+            self.availableRelease = release;
             [self buildMenu];
             [self refresh];
-            if (isNew || manual) {
+            if ([self canInstallUpdate]) {
+                if (manual) [self offerUpdate];
+                else if (isNew) [[RTNotifier shared] notifyUpdateTitle:[NSString stringWithFormat:@"È disponibile RadioTray %@", newVersion]
+                                                               message:[NSString stringWithFormat:@"Stai usando la %@. Installa: RadioTray si riapre da solo.", current]];
+            } else if (isNew || manual) {
                 [[RTNotifier shared] notifyTitle:[NSString stringWithFormat:@"È disponibile RadioTray %@", newVersion]
                                          message:[NSString stringWithFormat:@"Stai usando la %@. Clic per scaricarla.", current]
                                          openURL:pageURL];
@@ -1703,6 +1723,56 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.settings.checkForUpdates = !self.settings.checkForUpdates;
     if (self.settings.checkForUpdates) [self checkForUpdatesManually:NO];
     [self refresh];
+}
+
+- (void)toggleInstallUpdates:(id)sender
+{
+    self.settings.installUpdates = !self.settings.installUpdates;
+    [self buildMenu];
+    [self refresh];
+}
+
+- (BOOL)canInstallUpdate
+{
+    return self.settings.installUpdates && self.availableRelease[@"dmg"] && self.availableRelease[@"sha256"];
+}
+
+- (void)installUpdate:(id)sender { [self offerUpdate]; }
+
+/// Chiede se installare la nuova versione; mai senza un clic.
+- (void)offerUpdate
+{
+    if (self.installingUpdate || ![self canInstallUpdate]) return;
+    NSString *current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0";
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = [NSString stringWithFormat:@"È disponibile RadioTray %@", self.availableUpdate];
+    alert.informativeText = [NSString stringWithFormat:@"Stai usando la %@. RadioTray scarica la nuova versione, si chiude e si riapre da solo; "
+                             "stazioni e impostazioni restano.", current];
+    [alert addButtonWithTitle:@"Installa ora"];
+    [alert addButtonWithTitle:@"Più tardi"];
+    [NSApp activateIgnoringOtherApps:YES];
+    if ([alert runModal] != NSAlertFirstButtonReturn) return;
+
+    self.installingUpdate = YES;
+    [self buildMenu];
+    [self refresh];
+    [[RTNotifier shared] notifyTitle:@"Aggiornamento di RadioTray"
+                             message:[NSString stringWithFormat:@"Scaricamento della versione %@…", self.availableUpdate]];
+    NSURL *page = self.availableUpdateURL;
+    [RTUpdateChecker installRelease:self.availableRelease replacingBundleAt:[NSBundle mainBundle].bundlePath completion:^(NSString *error) {
+        if (!error) {
+            [NSApp terminate:nil];   // lo script aspetta la chiusura, sostituisce l'app e la riapre
+            return;
+        }
+        NSLog(@"RadioTray: aggiornamento non riuscito: %@", error);
+        self.installingUpdate = NO;
+        [self buildMenu];
+        [self refresh];
+        [self showAlert:@"Aggiornamento non riuscito"
+                   text:[NSString stringWithFormat:@"%@.\n\nRadioTray resta alla versione di prima. Ora si apre la pagina "
+                         "da cui scaricarla a mano.", error]];
+        if (page) [[NSWorkspace sharedWorkspace] openURL:page];
+    }];
 }
 
 - (void)openUpdatePage:(id)sender

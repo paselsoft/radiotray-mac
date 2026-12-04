@@ -9,6 +9,7 @@ static NSString *const kKindKey = @"kind";
 static NSString *const kKindTrack = @"track";
 static NSString *const kKindURL = @"url";
 static NSString *const kKindListen = @"listen";
+static NSString *const kKindUpdate = @"update";
 
 @interface RTNotifier () <NSUserNotificationCenterDelegate>
 @end
@@ -93,6 +94,18 @@ static NSString *const kKindListen = @"listen";
     [self deliver:n];
 }
 
+- (void)notifyUpdateTitle:(NSString *)title message:(NSString *)message
+{
+    NSUserNotification *n = [NSUserNotification new];
+    n.title = title;
+    n.informativeText = message;
+    n.hasActionButton = YES;
+    n.actionButtonTitle = @"Installa";
+    n.otherButtonTitle = @"Più tardi";
+    n.userInfo = @{ kKindKey: kKindUpdate };
+    [self deliver:n];
+}
+
 // mostrarla anche se l'app è "in primo piano" (un'app nella barra dei menu lo è spesso)
 - (BOOL)userNotificationCenter:(NSUserNotificationCenter *)center shouldPresentNotification:(NSUserNotification *)notification
 {
@@ -116,6 +129,8 @@ static NSString *const kKindListen = @"listen";
             [ui removeObjectForKey:kKindKey];
             self.listenHandler(ui);
         }
+    } else if ([kind isEqualToString:kKindUpdate]) {
+        if (notification.activationType != NSUserNotificationActivationTypeAdditionalActionClicked && self.updateHandler) self.updateHandler();
     } else if ([kind isEqualToString:kKindURL]) {
         NSURL *url = [NSURL URLWithString:info[@"url"] ?: @""];
         if (url) [[NSWorkspace sharedWorkspace] openURL:url];

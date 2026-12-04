@@ -20,6 +20,50 @@ namespace RadioTray
             public string PageUrl;       // pagina della release
             public string WindowsVersion;   // "0.5.0", dal nome dello .zip
             public string DownloadUrl;   // lo .zip per Windows
+            public long Size;            // dimensione dello .zip (byte), 0 se non si sa
+            public string Sha256;        // impronta dello .zip in esadecimale minuscolo, null se GitHub non la dà
+        }
+
+        /// <summary>"sha256:95155a…" → "95155a…" (64 cifre esadecimali, minuscole); null se non è un'impronta SHA-256.</summary>
+        public static string ParseDigest(string digest)
+        {
+            string d = (digest ?? "").Trim();
+            if (!d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null;
+            d = d.Substring(7).ToLowerInvariant();
+            return d.Length == 64 && d.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) ? d : null;
+        }
+
+        /// <summary>
+        /// Dove va un file dello .zip nella cartella del programma: "RadioTray/NAudio.Core.dll" → "NAudio.Core.dll"
+        /// (la prima cartella si toglie). Null per le cartelle e per i nomi pericolosi ("..", percorsi assoluti).
+        /// </summary>
+        public static string PackagePath(string entryName)
+        {
+            string n = (entryName ?? "").Replace('\\', '/');
+            if (n.Length == 0 || n.EndsWith("/", StringComparison.Ordinal) || n.StartsWith("/", StringComparison.Ordinal) || n.Contains(":")) return null;
+            var parts = n.Split('/').ToList();
+            if (parts.Count > 1 && string.Equals(parts[0], "RadioTray", StringComparison.OrdinalIgnoreCase)) parts.RemoveAt(0);
+            if (parts.Count == 0 || parts.Any(x => x.Length == 0 || x == "." || x == "..")) return null;
+            return string.Join("/", parts);
+        }
+
+        /// <summary>Impronta SHA-256 in esadecimale minuscolo.</summary>
+        public static string Sha256Hex(byte[] data)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return string.Concat(sha.ComputeHash(data).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>
+        /// Il file scaricato è quello pubblicato? Dimensione e impronta devono coincidere (se GitHub le dà); senza
+        /// impronta non si installa (si apre la pagina, come prima).
+        /// </summary>
+        public static string Verify(byte[] data, Release release)
+        {
+            if (data == null || data.Length == 0) return "il file scaricato è vuoto";
+            if (release.Size > 0 && data.Length != release.Size) return $"dimensione diversa ({data.Length} byte invece di {release.Size})";
+            if (release.Sha256 == null) return "GitHub non indica l'impronta del file";
+            return Sha256Hex(data) == release.Sha256 ? null : "l'impronta del file non corrisponde";
         }
 
         /// <summary>La release dal JSON di GitHub; null se non è valida o non contiene lo .zip per Windows.</summary>
@@ -39,7 +83,12 @@ namespace RadioTray
                 var m = re.Match(Str(asset, "name") ?? "");
                 string url = Str(asset, "browser_download_url");
                 if (!m.Success || url == null || !url.StartsWith("https://", StringComparison.Ordinal)) continue;
-                return new Release { Tag = Str(d, "tag_name"), PageUrl = Str(d, "html_url"), WindowsVersion = m.Groups[1].Value, DownloadUrl = url };
+                long size = asset.TryGetValue("size", out var sz) && sz is double dsz ? (long)dsz : 0;
+                return new Release
+                {
+                    Tag = Str(d, "tag_name"), PageUrl = Str(d, "html_url"), WindowsVersion = m.Groups[1].Value, DownloadUrl = url,
+                    Size = size, Sha256 = ParseDigest(Str(asset, "digest")),
+                };
             }
             return null;
         }

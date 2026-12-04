@@ -19,8 +19,12 @@ Uso
   audio di Windows. Se la radio è accesa riparte subito sull'uscita scelta.
 - Pausa automatica: quando blocchi il PC (Win+L) la radio si spegne e allo sblocco si riaccende
   (Preferenze > Pausa automatica).
-- Avviso di nuova versione: una volta al giorno RadioTray guarda su GitHub se c'è una versione più nuova e lo
-  dice con una notifica (un clic apre la pagina per scaricarla). Preferenze > Controlla gli aggiornamenti ora.
+- Aggiornamenti: una volta al giorno RadioTray guarda su GitHub se c'è una versione più nuova e lo dice con una
+  notifica. Un clic chiede "Installare ora?": con Sì la scarica, controlla che sia identica a quella pubblicata,
+  sostituisce i file nella sua cartella, si chiude e si riapre da solo (stazioni e impostazioni restano). Se
+  qualcosa va storto resta la versione di prima e si apre la pagina per scaricarla a mano.
+  Preferenze > Controlla gli aggiornamenti ora; Preferenze > Installa gli aggiornamenti dall'app (togliendo il
+  segno, la notifica apre solo la pagina).
 - Titolo e artista in cima al menu: si apre un sottomenu con "★ Aggiungi ai brani preferiti",
   "Copia titolo e artista" e "Cerca su YouTube". Una ★ prima del titolo indica che è già tra i preferiti.
 - Notifica del cambio di brano: un clic sulla notifica aggiunge il brano ai preferiti.

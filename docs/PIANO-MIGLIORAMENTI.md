@@ -58,6 +58,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **22. Aggiornamento dall'app** (Mac e Windows): scarica la nuova versione, controlla dimensione e impronta
+  SHA-256, la installa e riavvia RadioTray, sempre dopo un clic su "Installa ora"
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee

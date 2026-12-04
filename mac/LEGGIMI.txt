@@ -79,7 +79,11 @@ Uso
 - Preferenze > Backup: esporta e importa stazioni, preferiti, cronologia e impostazioni in un
   solo file; copia automatica ogni giorno in iCloud Drive > RadioTray (ultimi 10 giorni).
 - Aggiornamenti: una volta al giorno RadioTray controlla se c'è una versione nuova e, se c'è,
-  lo dice con una notifica e una voce in cima al menu.
+  lo dice con una notifica (pulsante "Installa") e una voce in cima al menu. Con "Installa ora" la scarica,
+  controlla che sia identica a quella pubblicata, sostituisce l'app, si chiude e si riapre da solo (stazioni e
+  impostazioni restano). Serve che RadioTray sia in una cartella dove puoi scrivere, come Applicazioni. Se qualcosa
+  va storto resta la versione di prima e si apre la pagina per scaricarla a mano.
+  Preferenze > Installa gli aggiornamenti dall'app (togliendo il segno, la notifica apre solo la pagina).
 - Stazione precedente / successiva: passa alla stazione vicina nello stesso gruppo.
 - Apri URL…: ascolta un indirizzo qualsiasi (stream o playlist) senza aggiungerlo alle stazioni.
   Se il server lo dichiara, al posto dell'indirizzo compare il nome vero della stazione.

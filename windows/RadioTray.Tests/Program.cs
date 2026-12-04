@@ -830,6 +830,34 @@ static class Program
         Check(UpdateCheck.Parse(json.Replace("\"prerelease\":false", "\"prerelease\":true")) == null);
         Check(UpdateCheck.Parse("<html>") == null);
         Check(UpdateCheck.Parse(json.Replace("https://github.com/x/RadioTray-Windows", "http://github.com/x/RadioTray-Windows")) == null);
+        Eq(r.Size, 0L);
+        Check(r.Sha256 == null);
+
+        // dimensione e impronta del pacchetto
+        byte[] pkg = System.Text.Encoding.ASCII.GetBytes("abc");
+        string hex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        Eq(UpdateCheck.Sha256Hex(pkg), hex);
+        var r2 = UpdateCheck.Parse(json.Replace("\"name\":\"RadioTray-Windows-0.5.0.zip\"",
+            "\"name\":\"RadioTray-Windows-0.5.0.zip\",\"size\":3,\"digest\":\"sha256:" + hex.ToUpperInvariant() + "\""));
+        Eq(r2.Size, 3L);
+        Eq(r2.Sha256, hex);
+        Check(UpdateCheck.Verify(pkg, r2) == null);
+        Check(UpdateCheck.Verify(System.Text.Encoding.ASCII.GetBytes("abd"), r2) != null);
+        Check(UpdateCheck.Verify(System.Text.Encoding.ASCII.GetBytes("abcd"), r2) != null);
+        Check(UpdateCheck.Verify(pkg, r) != null);           // senza impronta non si installa
+        Check(UpdateCheck.Verify(new byte[0], r2) != null);
+        Check(UpdateCheck.ParseDigest("sha1:abc") == null);
+        Check(UpdateCheck.ParseDigest("sha256:xyz") == null);
+
+        // file dello .zip → cartella del programma
+        Eq(UpdateCheck.PackagePath("RadioTray/RadioTray.exe"), "RadioTray.exe");
+        Eq(UpdateCheck.PackagePath("RadioTray\\NAudio.Core.dll"), "NAudio.Core.dll");
+        Eq(UpdateCheck.PackagePath("RadioTray.exe"), "RadioTray.exe");
+        Eq(UpdateCheck.PackagePath("RadioTray/sub/x.txt"), "sub/x.txt");
+        Check(UpdateCheck.PackagePath("RadioTray/") == null);
+        Check(UpdateCheck.PackagePath("RadioTray/../evil.exe") == null);
+        Check(UpdateCheck.PackagePath("/etc/x") == null);
+        Check(UpdateCheck.PackagePath("C:/x.exe") == null);
 
         Check(UpdateCheck.IsNewer("0.6.0", "0.5.0"));
         Check(UpdateCheck.IsNewer("0.10.0", "0.9.2"));

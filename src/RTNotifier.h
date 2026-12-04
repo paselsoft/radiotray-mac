@@ -21,6 +21,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) void (^listenHandler)(NSDictionary<NSString *, NSString *> *info);
 /// Notifica con il pulsante "Ascolta" (per esempio: un artista che aspettavi passa su un'altra radio).
 - (void)notifyListenTitle:(NSString *)title message:(nullable NSString *)message info:(NSDictionary<NSString *, NSString *> *)info;
+/// "Installa" premuto (o clic) in una notifica di notifyUpdateTitle….
+@property (nonatomic, copy, nullable) void (^updateHandler)(void);
+/// Notifica di nuova versione con i pulsanti "Installa" e "Più tardi".
+- (void)notifyUpdateTitle:(NSString *)title message:(nullable NSString *)message;
 /// Notifica che apre un indirizzo quando ci si fa clic.
 - (void)notifyTitle:(NSString *)title message:(nullable NSString *)message openURL:(NSURL *)url;
 @end

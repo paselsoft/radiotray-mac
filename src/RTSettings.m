@@ -12,6 +12,7 @@ static NSString *const kSleepTimer = @"sleep-timer";
 static NSString *const kLastURL = @"last-opened-url";
 static NSString *const kHotKeys = @"hot-keys";
 static NSString *const kCheckUpdates = @"check-for-updates";
+static NSString *const kInstallUpdates = @"install-updates";
 static NSString *const kLastUpdateCheck = @"last-update-check";
 static NSString *const kTitleInBar = @"tag-info-in-label";
 static NSString *const kArtwork = @"artwork";
@@ -68,6 +69,7 @@ static NSString *const kRemoteToken = @"remote-token";
             kSleepTimer: @30,
             kHotKeys: @YES,
             kCheckUpdates: @YES,
+            kInstallUpdates: @YES,
             kTitleInBar: @NO,
             kArtwork: @YES,
             kMenuLogos: @YES,
@@ -129,6 +131,9 @@ static NSString *const kRemoteToken = @"remote-token";
 
 - (BOOL)checkForUpdates { return [self.d boolForKey:kCheckUpdates]; }
 - (void)setCheckForUpdates:(BOOL)v { [self.d setBool:v forKey:kCheckUpdates]; }
+
+- (BOOL)installUpdates { return [self.d boolForKey:kInstallUpdates]; }
+- (void)setInstallUpdates:(BOOL)v { [self.d setBool:v forKey:kInstallUpdates]; }
 
 - (NSDate *)lastUpdateCheck { return [self.d objectForKey:kLastUpdateCheck]; }
 - (void)setLastUpdateCheck:(NSDate *)v { [self.d setObject:v forKey:kLastUpdateCheck]; }

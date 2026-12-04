@@ -9,6 +9,16 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.23 (Mac e Windows 0.10.0)
+- **Aggiornamento dall'app**: quando c'è una versione nuova, la notifica (o la voce in cima al menu su Mac, o
+  Preferenze ▸ Controlla gli aggiornamenti ora) offre "Installa ora" / "Più tardi". RadioTray scarica il file da
+  GitHub, controlla che sia identico a quello pubblicato (dimensione e impronta SHA-256), sostituisce l'app, si chiude
+  e si riapre da solo. Stazioni e impostazioni restano. Non installa mai niente senza un tuo clic; se qualcosa va
+  storto resta la versione di prima e si apre la pagina per scaricarla a mano. Si può tornare al solo avviso da
+  Preferenze ▸ Installa gli aggiornamenti dall'app
+- Su Mac funziona se RadioTray è in una cartella dove puoi scrivere (Applicazioni va bene); su Windows nella cartella
+  dove hai estratto lo .zip. Questa è l'ultima versione da installare a mano: le prossime arrivano dall'app
+
 ### Novità della 1.22.1 (solo Windows, 0.9.1)
 - La finestra In riproduzione si ridimensiona di nuovo dai bordi anche con la barra del titolo a scomparsa
 - La versione per Mac è la stessa della 1.22

@@ -280,6 +280,16 @@ qualità, stazione, artista e, se stretta, la copertina.
 - 0.9.1: tolto `WS_SYSMENU`: senza `WS_THICKFRAME` il menu di sistema ha "Ridimensiona" disattivato e Windows rifiuta
   il ridimensionamento dai bordi anche se `WM_NCHITTEST` risponde `HTLEFT`, `HTBOTTOMRIGHT`…
 
+### 0.10.0: aggiornamento dall'app
+- `UpdateCheck.Parse` legge anche `size` e `digest` ("sha256:…") dello .zip; `Verify` li confronta con il file
+  scaricato (senza impronta non si installa); `PackagePath` toglie la cartella "RadioTray/" e scarta "..", percorsi
+  assoluti e cartelle. Tutto provato nei test.
+- `Updater`: scarica con `Net` (proxy dell'ufficio), scrive i file accanto come `.new`, rinomina quelli in uso in `.old`
+  (Windows lo permette anche per l'.exe avviato) e mette al loro posto i nuovi; a un errore rimette i vecchi. Poi avvia
+  `RadioTray.exe --aggiornato` ed esce. `Program.Main` con `--aggiornato` aspetta il mutex della copia vecchia (al
+  massimo 30 secondi) invece di dire "già avviato", toglie i `.old`/`.new` e mostra "RadioTray è stato aggiornato".
+- Impostazione `installUpdates` (predefinita sì); senza, la notifica apre la pagina come prima.
+
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
   `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),
