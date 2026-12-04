@@ -53,6 +53,9 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **21. Barra del titolo di In riproduzione solo al passaggio del mouse** (Mac e Windows) (1.22)
 - [x] **22. Aggiornamento dall'app** (Mac e Windows): scarica la nuova versione, controlla dimensione e impronta
   SHA-256, la installa e riavvia RadioTray, sempre dopo un clic su "Installa ora" (1.23)
+- [x] **24. Filtro qualità** in Cerca stazioni (bitrate minimo) e formato visibile nei risultati (1.24)
+- [x] **25. Gruppo proposto** dal nome, dal genere o dal paese quando aggiungi una stazione da Cerca stazioni (1.24)
+- [x] **26. Esporta una stazione o un gruppo** come playlist `.m3u` / `.pls` (1.24)
 
 ## Da fare
 
@@ -62,8 +65,5 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 ### Idee nuove
 - [ ] **17. Comandi AppleScript**
 - [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
-- [ ] 🚧 **24. Filtro qualità** in Cerca stazioni (bitrate minimo) e formato visibile nei risultati
-- [ ] 🚧 **25. Gruppo proposto dal genere** quando aggiungi una stazione da Cerca stazioni
-- [ ] 🚧 **26. Esporta una stazione o un gruppo** come playlist `.m3u` / `.pls`
 - [ ] **27. Apri il sito della stazione**
 - [ ] **28. Trascina e ascolta**: un link o una playlist trascinati sulla finestra In riproduzione
