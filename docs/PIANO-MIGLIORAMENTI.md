@@ -50,6 +50,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **19. Programma in onda su Radio 24** (palinsesto già pronto) e palinsesto personale su Windows (1.20)
 - [x] Copertina del programma in onda su Radio 24, dal suo podcast (1.20.1)
 - [x] **20. Titoli di Radio Italia** e programma Rai anche su Windows, con l'immagine del programma (1.21)
+- [x] **21. Barra del titolo di In riproduzione solo al passaggio del mouse** (Mac e Windows) (1.22)
 
 ## Da fare
 
@@ -57,7 +58,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **21. Barra del titolo di In riproduzione solo al passaggio del mouse** (Mac e Windows) — in preparazione per la 1.22
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee
