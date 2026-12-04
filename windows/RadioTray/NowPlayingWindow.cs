@@ -217,7 +217,10 @@ namespace RadioTray
                 if (_hideTitle)
                 {
                     cp.ClassStyle |= 0x20000;            // CS_DROPSHADOW: ombra come le altre finestre
-                    cp.Style |= 0x20000 | 0x80000;       // WS_MINIMIZEBOX | WS_SYSMENU: clic sulla barra delle applicazioni e Alt+Spazio
+                    cp.Style |= 0x20000;                 // WS_MINIMIZEBOX: si riduce anche con un clic sulla barra delle applicazioni
+                    // niente WS_SYSMENU: senza bordo di Windows il suo menu ha "Ridimensiona" disattivato, e Windows
+                    // rifiuta allora il ridimensionamento dai bordi (WM_NCHITTEST) — era il difetto della 0.9.0
+                    cp.Style &= ~0x80000;
                 }
                 return cp;
             }

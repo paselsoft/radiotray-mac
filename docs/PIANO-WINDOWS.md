@@ -277,6 +277,8 @@ qualità, stazione, artista e, se stretta, la copertina.
   pixel (controllo ogni 120 ms); spostamento con `WM_NCLBUTTONDOWN`/`HTCAPTION` da sfondo, copertina e testi;
   ridimensionamento dai bordi con `WM_NCHITTEST`; ombra (`CS_DROPSHADOW`) e bordo di 1 pixel; `WS_MINIMIZEBOX` e
   `WS_SYSMENU` per la barra delle applicazioni. Cambiando la scelta la finestra si riapre nello stesso posto.
+- 0.9.1: tolto `WS_SYSMENU`: senza `WS_THICKFRAME` il menu di sistema ha "Ridimensiona" disattivato e Windows rifiuta
+  il ridimensionamento dai bordi anche se `WM_NCHITTEST` risponde `HTLEFT`, `HTBOTTOMRIGHT`…
 
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia

@@ -9,6 +9,10 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.22.1 (solo Windows, 0.9.1)
+- La finestra In riproduzione si ridimensiona di nuovo dai bordi anche con la barra del titolo a scomparsa
+- La versione per Mac è la stessa della 1.22
+
 ### Novità della 1.22 (Mac e Windows 0.9.0)
 - **Finestra In riproduzione più pulita**: la barra del titolo appare solo quando porti il mouse in alto (titolo,
   riduci a icona e chiudi, nei colori della skin del mese) e la finestra si sposta trascinandola da un punto
