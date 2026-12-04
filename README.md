@@ -43,6 +43,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.19.0 | skin del mese per la finestra In riproduzione (Mac e Windows 0.5.0) | fatta (provata sull'iMac e sul PC d'ufficio) |
 | 1.19.1 | Windows 0.6.0: avviso di nuova versione, volume per stazione, uscita audio dal menu, pausa con il PC bloccato | fatta (provata sul PC d'ufficio) |
 | 1.20.0 | programma in onda su Radio 24 (palinsesto già pronto), palinsesto personale anche su Windows (0.7.0) | fatta (provata sul PC d'ufficio) |
+| 1.20.1 | copertina del programma in onda su Radio 24 (dal suo podcast), Windows 0.7.1 | in preparazione |
 
 ## Scaricare
 

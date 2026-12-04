@@ -9,6 +9,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.20.1 (Mac e Windows 0.7.1)
+- **Copertina del programma in onda su Radio 24**: è quella del suo podcast su Apple Podcasts (lo stesso servizio delle
+  copertine dei brani), presa solo se il nome e l'editore corrispondono; salvata, si scarica una volta sola. Il GR e le
+  repliche notturne restano con il logo. La foto del palinsesto personale ha la precedenza
+- Palinsesto di Radio 24 controllato su tutta la settimana sulla pagina ufficiale
+
 ### Novità della 1.20 (Mac e Windows 0.7.0)
 - **Programma in onda su Radio 24**: Radio 24 non manda né titoli né nome del programma; RadioTray ha il suo palinsesto
   già pronto (file palinsesti.json, riconosce la radio dall'indirizzo dello stream) e mostra il programma con il

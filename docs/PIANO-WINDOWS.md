@@ -271,6 +271,13 @@ qualità, stazione, artista e, se stretta, la copertina.
 - Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
   descrizione dell'icona, finestra In riproduzione (con la foto, se c'è), telecomando del Mac.
 
+### 0.7.1: copertine dei programmi
+- Per il palinsesto già pronto, la copertina del programma è quella del suo podcast (iTunes Search API, `media=podcast`):
+  editore dal campo `podcasts` della radio ("Radio 24"), nome del podcast dal campo `podcast` del programma o dal nome
+  senza "(replica)"; `"podcast": "-"` per GR e repliche notturne. Si accetta solo un risultato con nome ed editore
+  uguali (a parte maiuscole, accenti e punteggiatura). Cache come le copertine dei brani. Stesso codice sul Mac
+  (`RTArtwork artworkForShow:`).
+
 ## Limiti noti
 
 - Il codice Windows non si può provare qui né sul Mac: la prova vera è sul PC d'ufficio, come per
