@@ -61,3 +61,9 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ### Idee nuove
 - [ ] **17. Comandi AppleScript**
+- [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
+- [ ] 🚧 **24. Filtro qualità** in Cerca stazioni (bitrate minimo) e formato visibile nei risultati
+- [ ] 🚧 **25. Gruppo proposto dal genere** quando aggiungi una stazione da Cerca stazioni
+- [ ] 🚧 **26. Esporta una stazione o un gruppo** come playlist `.m3u` / `.pls`
+- [ ] **27. Apri il sito della stazione**
+- [ ] **28. Trascina e ascolta**: un link o una playlist trascinati sulla finestra In riproduzione

@@ -288,4 +288,30 @@ static NSString *RTNameFromFileName(NSString *fileName)
     return out;
 }
 
+static NSString *RTOneLine(NSString *s)
+{
+    s = [[s ?: @"" stringByReplacingOccurrencesOfString:@"\r" withString:@" "] stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+    return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+}
+
++ (NSString *)m3uForStations:(NSArray<NSDictionary<NSString *, NSString *> *> *)stations
+{
+    NSMutableString *out = [NSMutableString stringWithString:@"#EXTM3U\r\n"];
+    for (NSDictionary *s in stations) [out appendFormat:@"#EXTINF:-1,%@\r\n%@\r\n", RTOneLine(s[@"name"]), RTOneLine(s[@"url"])];
+    return out;
+}
+
++ (NSString *)plsForStations:(NSArray<NSDictionary<NSString *, NSString *> *> *)stations
+{
+    NSMutableString *out = [NSMutableString stringWithString:@"[playlist]\r\n"];
+    NSUInteger n = 0;
+    for (NSDictionary *s in stations) {
+        n++;
+        [out appendFormat:@"File%lu=%@\r\nTitle%lu=%@\r\nLength%lu=-1\r\n", (unsigned long)n, RTOneLine(s[@"url"]),
+                          (unsigned long)n, RTOneLine(s[@"name"]), (unsigned long)n];
+    }
+    [out appendFormat:@"NumberOfEntries=%lu\r\nVersion=2\r\n", (unsigned long)n];
+    return out;
+}
+
 @end

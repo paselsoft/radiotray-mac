@@ -816,6 +816,34 @@ static class Program
     }
 
 
+    static void TestStationTools()
+    {
+        var groups = new[] { "Radio italiane", "Rai", "Jazz e lounge", "Classica", "root" };
+        Eq(RadioBrowser.SuggestGroup("Rai Radio 3", "public radio,culture", "IT", groups), "Rai");
+        Eq(RadioBrowser.SuggestGroup("Radio Swiss Jazz", "jazz,smooth jazz", "CH", groups), "Jazz e lounge");
+        Eq(RadioBrowser.SuggestGroup("Venice Classic Radio", "classical,opera", "IT", groups), "Classica");
+        Eq(RadioBrowser.SuggestGroup("Radio Kiss Kiss", "pop,hits", "IT", groups), "Radio italiane");
+        Check(RadioBrowser.SuggestGroup("BBC Radio 4", "news,talk", "GB", groups) == null);
+        Eq(RadioBrowser.SuggestGroup("BBC Radio 4", "news,talk", "GB", new[] { "Notizie", "Musica" }), "Notizie");
+        Eq(RadioBrowser.SuggestGroup("Radio 80", "80s,pop", "IT", new[] { "Anni 80", "Rock" }), "Anni 80");
+        Check(RadioBrowser.SuggestGroup("Rock FM", "classic rock", "ES", new[] { "Classica" }) == null);
+        Eq(RadioBrowser.SuggestGroup("Virgin Radio", "rock,classic rock", "IT", new[] { "Classica", "Rock" }), "Rock");
+        Check(RadioBrowser.SuggestGroup("X", "", "", new[] { "root" }) == null);
+
+        var found = new List<FoundStation> { new FoundStation { Bitrate = 64 }, new FoundStation { Bitrate = 128 }, new FoundStation { Bitrate = 0 } };
+        Eq(RadioBrowser.WithMinimumBitrate(found, 128).Count, 2);
+        Eq(RadioBrowser.WithMinimumBitrate(found, 0).Count, 3);
+
+        var st = new[] { new KeyValuePair<string, string>("Radio 24", "https://a/r24.mp3"), new KeyValuePair<string, string>("Rai\nRadio 3", "http://b/3") };
+        Eq(PlaylistParser.ToM3u(st), "#EXTM3U\r\n#EXTINF:-1,Radio 24\r\nhttps://a/r24.mp3\r\n#EXTINF:-1,Rai Radio 3\r\nhttp://b/3\r\n");
+        string pls = PlaylistParser.ToPls(st);
+        Check(pls.StartsWith("[playlist]\r\nFile1=https://a/r24.mp3\r\nTitle1=Radio 24\r\nLength1=-1\r\n"));
+        Check(pls.EndsWith("NumberOfEntries=2\r\nVersion=2\r\n"));
+        // si rileggono con il lettore di playlist
+        Eq(string.Join(" ", PlaylistParser.UrlsFromData(Encoding.UTF8.GetBytes(pls), "audio/x-scpls", null, out _)), "https://a/r24.mp3 http://b/3");
+        Eq(string.Join(" ", PlaylistParser.UrlsFromData(Encoding.UTF8.GetBytes(PlaylistParser.ToM3u(st)), "audio/x-mpegurl", null, out _)), "https://a/r24.mp3 http://b/3");
+    }
+
     static void TestUpdateCheck()
     {
         string json = "{\"tag_name\":\"v1.19.0\",\"html_url\":\"https://github.com/paselsoft/radiotray-mac/releases/tag/v1.19.0\",\"draft\":false,\"prerelease\":false," +
@@ -994,6 +1022,7 @@ static class Program
         TestAlarm();
         TestMonthSkins();
         TestUpdateCheck();
+        TestStationTools();
         TestShows();
         TestShowCovers();
         foreach (var path in args)

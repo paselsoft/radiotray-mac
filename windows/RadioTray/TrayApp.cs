@@ -605,6 +605,8 @@ namespace RadioTray
             var backup = new ToolStripMenuItem("Backup");
             backup.DropDownItems.Add(Item("Esporta backup…", ExportBackup));
             backup.DropDownItems.Add(Item("Importa backup (anche dal Mac)…", ImportBackup));
+            backup.DropDownItems.Add(new ToolStripSeparator());
+            backup.DropDownItems.Add(Item("Esporta stazioni come playlist (.m3u, .pls)…", ExportPlaylist, _bookmarks.StationCount > 0 || _url != null));
             prefs.DropDownItems.Add(backup);
             prefs.DropDownItems.Add(new ToolStripSeparator());
             var notifications = Item("Notifiche dei brani", () => { _settings.Notifications = !_settings.Notifications; _settings.Save(); });
@@ -749,7 +751,7 @@ namespace RadioTray
 
         private void ShowSearch()
         {
-            if (_searchWindow == null || _searchWindow.IsDisposed) _searchWindow = new SearchWindow(PlayUrl, AddToStations);
+            if (_searchWindow == null || _searchWindow.IsDisposed) _searchWindow = new SearchWindow(PlayUrl, s => AddToStations(s.Name, s.Url, s), _settings);
             Ui.Bring(_searchWindow);
         }
 
@@ -778,7 +780,10 @@ namespace RadioTray
         }
 
         /// <summary>Aggiunge una stazione all'elenco chiedendo nome e gruppo.</summary>
-        private void AddToStations(string name, string url)
+        private void AddToStations(string name, string url) => AddToStations(name, url, null);
+
+        /// <summary>found: la stazione di Cerca stazioni, per proporre il gruppo dal nome, dal genere o dal paese.</summary>
+        private void AddToStations(string name, string url, FoundStation found)
         {
             BookmarksDocument doc;
             try
@@ -795,13 +800,14 @@ namespace RadioTray
             if (doc.ContainsUrl(url) && MessageBox.Show($"Un'altra stazione ha già questo indirizzo:\n{url}\n\nAggiungerla lo stesso?", "RadioTray",
                                                          MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             var groups = doc.Groups.Where(g => !g.IsRoot).Select(g => g.Name).ToList();
+            string suggested = found != null ? RadioBrowser.SuggestGroup(found.Name, found.Tags, found.Country, groups) : null;
             groups.Add("(senza gruppo)");
             while (true)
             {
                 var r = Ui.AskFields("Aggiungi alle stazioni", "Aggiungi", new[]
                 {
                     ("Nome della stazione:", name, (string[])null),
-                    ("Gruppo (scegli o scrivi un nome nuovo):", _group != null && !_openedUrl ? _group : groups[0], groups.ToArray()),
+                    ("Gruppo (scegli o scrivi un nome nuovo):", suggested ?? (_group != null && !_openedUrl ? _group : groups[0]), groups.ToArray()),
                 });
                 if (r == null) return;
                 var group = r[1].Length == 0 || r[1] == "(senza gruppo)" ? doc.RootGroup() : doc.GroupNamed(r[1]);
@@ -1442,6 +1448,57 @@ namespace RadioTray
             if (_settings.AlarmStation != null) b.Settings["alarm-station"] = _settings.AlarmStation;
             b.Settings["alarm-fade-in"] = _settings.AlarmFadeIn;
             return b;
+        }
+
+        /// <summary>Una stazione, un gruppo o tutte le stazioni in una playlist .m3u o .pls (per VLC, per un collega…).</summary>
+        private void ExportPlaylist()
+        {
+            const string all = "Tutte le stazioni";
+            var choices = new List<string>();
+            string playing = _station != null && _url != null ? $"Solo la stazione in ascolto: {_station}" : null;
+            if (playing != null) choices.Add(playing);
+            choices.Add(all);
+            foreach (var g in _bookmarks.Groups.Where(g => g.Stations.Count > 0)) choices.Add("Gruppo: " + (g.IsRoot ? "senza gruppo" : g.Name));
+            var r = Ui.AskFields("Esporta come playlist", "Avanti…", new[] { ("Cosa esportare:", choices[0], choices.ToArray()) });
+            if (r == null) return;
+            var stations = new List<KeyValuePair<string, string>>();
+            string fileName;
+            if (r[0] == playing)
+            {
+                stations.Add(new KeyValuePair<string, string>(_station, _url));
+                fileName = _station;
+            }
+            else
+            {
+                var group = _bookmarks.Groups.FirstOrDefault(g => "Gruppo: " + (g.IsRoot ? "senza gruppo" : g.Name) == r[0]);
+                if (group == null && r[0] != all) return;
+                foreach (var g in group != null ? new[] { group } : _bookmarks.Groups.ToArray())
+                    foreach (var s in g.Stations) stations.Add(new KeyValuePair<string, string>(s.Name, s.Url));
+                fileName = (group == null ? null : group.IsRoot ? "Senza gruppo" : group.Name) ?? "Stazioni di RadioTray";
+            }
+            if (stations.Count == 0) return;
+            foreach (char c in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(c, ' ');
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Esporta come playlist",
+                Filter = "Playlist M3U (*.m3u)|*.m3u|Playlist PLS (*.pls)|*.pls",
+                FileName = fileName.Trim() + ".m3u",
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            })
+            {
+                if (dialog.ShowDialog() != DialogResult.OK) return;
+                bool pls = dialog.FilterIndex == 2 || dialog.FileName.EndsWith(".pls", StringComparison.OrdinalIgnoreCase);
+                try
+                {
+                    File.WriteAllText(dialog.FileName, pls ? PlaylistParser.ToPls(stations) : PlaylistParser.ToM3u(stations), new UTF8Encoding(false));
+                    Log.Write($"Playlist esportata in {dialog.FileName}: {stations.Count} stazioni");
+                    Notify("Playlist salvata", $"{stations.Count} {(stations.Count == 1 ? "stazione" : "stazioni")} in {Path.GetFileName(dialog.FileName)}", ToolTipIcon.Info, force: true);
+                }
+                catch (Exception e)
+                {
+                    MessageBox.Show("Impossibile salvare la playlist:\n" + e.Message, "RadioTray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
         }
 
         private void ExportBackup()

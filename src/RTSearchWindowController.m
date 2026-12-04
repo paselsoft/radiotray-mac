@@ -6,11 +6,15 @@ static NSString *const kColName = @"name";
 static NSString *const kColCountry = @"country";
 static NSString *const kColFormat = @"format";
 static NSString *const kColTags = @"tags";
+static NSString *const kMinBitrateKey = @"search-min-bitrate";
 
 @interface RTSearchWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate, NSWindowDelegate>
 @property (nonatomic, strong) NSSearchField *searchField;
 @property (nonatomic, strong) NSPopUpButton *countryPopup;
 @property (nonatomic, strong) NSPopUpButton *modePopup;   // 0 nome, 1 genere, 2 più ascoltate
+@property (nonatomic, strong) NSPopUpButton *qualityPopup;   // tag = bitrate minimo
+@property (nonatomic, copy) NSArray<RTFoundStation *> *allResults;   // prima del filtro della qualità
+@property (nonatomic, copy) NSString *resultsMessage;
 @property (nonatomic, strong) NSTableView *table;
 @property (nonatomic, strong) NSTextField *statusLabel;
 @property (nonatomic, strong) NSProgressIndicator *spinner;
@@ -24,12 +28,12 @@ static NSString *const kColTags = @"tags";
 
 - (instancetype)init
 {
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 720, 460)
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 820, 460)
                                                    styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                                                              NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
                                                      backing:NSBackingStoreBuffered defer:YES];
     window.title = @"Cerca stazioni";
-    window.minSize = NSMakeSize(560, 300);
+    window.minSize = NSMakeSize(700, 300);
     window.releasedWhenClosed = NO;
     window.frameAutosaveName = @"RadioTraySearchWindow";
     if ((self = [super initWithWindow:window])) {
@@ -62,13 +66,27 @@ static NSString *const kColTags = @"tags";
     self.modePopup.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
     [content addSubview:self.modePopup];
 
-    self.searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(166, h - 44, w - 356, 24)];
+    self.searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(166, h - 44, w - 516, 24)];
     self.searchField.placeholderString = @"Nome della stazione (per esempio: Radio 24, RTL, RMC)";
     self.searchField.target = self;
     self.searchField.action = @selector(search:);
     self.searchField.sendsWholeSearchString = YES;
     self.searchField.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
     [content addSubview:self.searchField];
+
+    self.qualityPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(w - 342, h - 46, 152, 26) pullsDown:NO];
+    NSInteger minBitrate = [[NSUserDefaults standardUserDefaults] integerForKey:kMinBitrateKey];
+    for (NSArray *q in @[@[@"Qualità: tutte", @0], @[@"Almeno 64 kbps", @64], @[@"Almeno 128 kbps", @128], @[@"Almeno 192 kbps", @192]]) {
+        [self.qualityPopup addItemWithTitle:q[0]];
+        self.qualityPopup.lastItem.tag = [q[1] integerValue];
+    }
+    [self.qualityPopup selectItemWithTag:minBitrate];
+    if (self.qualityPopup.indexOfSelectedItem < 0) [self.qualityPopup selectItemAtIndex:0];
+    self.qualityPopup.toolTip = @"Nasconde le stazioni con una qualità più bassa (quelle con qualità sconosciuta restano)";
+    self.qualityPopup.target = self;
+    self.qualityPopup.action = @selector(qualityChanged:);
+    self.qualityPopup.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
+    [content addSubview:self.qualityPopup];
 
     self.countryPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(w - 182, h - 46, 162, 26) pullsDown:NO];
     NSArray *countries = @[@[@"Italia", @"IT"], @[@"Tutti i paesi", @""], @[@"Svizzera", @"CH"], @[@"Regno Unito", @"GB"],
@@ -215,23 +233,8 @@ static NSString *const kColTags = @"tags";
             strongSelf.statusLabel.stringValue = [NSString stringWithFormat:@"Ricerca non riuscita: %@", error];
             return;
         }
-        strongSelf.results = stations;
-        [strongSelf.table reloadData];
-        [strongSelf.table scrollRowToVisible:0];
-        if (stations.count) [strongSelf.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
-        NSUInteger unplayable = 0;
-        for (RTFoundStation *s in stations) if (!s.playable) unplayable++;
         NSString *how = [text isEqualToString:original] ? @"" : [NSString stringWithFormat:@" per «%@»", text];
-        if (stations.count == 0) {
-            strongSelf.statusLabel.stringValue = @"Nessuna stazione trovata. Prova con un nome più corto o con \"Tutti i paesi\".";
-        } else if (unplayable) {
-            strongSelf.statusLabel.stringValue = [NSString stringWithFormat:@"%lu %@%@ (%lu in grigio: formato non supportato da macOS)",
-                                                  (unsigned long)stations.count, stations.count == 1 ? @"stazione" : @"stazioni", how, (unsigned long)unplayable];
-        } else {
-            strongSelf.statusLabel.stringValue = [NSString stringWithFormat:@"%lu %@%@", (unsigned long)stations.count,
-                                                  stations.count == 1 ? @"stazione" : @"stazioni", how];
-        }
-        [strongSelf updateButtons];
+        [strongSelf showAll:stations message:how empty:@"Nessuna stazione trovata. Prova con un nome più corto o con \"Tutti i paesi\"."];
     }];
 }
 
@@ -242,14 +245,42 @@ static NSString *const kColTags = @"tags";
         self.statusLabel.stringValue = [NSString stringWithFormat:@"Ricerca non riuscita: %@", error];
         return;
     }
+    [self showAll:stations message:[NSString stringWithFormat:@" (%@)", label]
+            empty:@"Nessuna stazione trovata. Prova con un altro genere o con \"Tutti i paesi\"."];
+}
+
+- (void)showAll:(NSArray<RTFoundStation *> *)stations message:(NSString *)message empty:(NSString *)empty
+{
+    self.allResults = stations;
+    self.resultsMessage = message;
+    [self showFiltered];
+    if (stations.count == 0) self.statusLabel.stringValue = empty;
+}
+
+/// Mostra i risultati che passano il filtro della qualità.
+- (void)showFiltered
+{
+    NSInteger min = self.qualityPopup.selectedTag;
+    NSArray<RTFoundStation *> *stations = [RTRadioBrowser stations:self.allResults ?: @[] withMinimumBitrate:min];
     self.results = stations;
     [self.table reloadData];
     [self.table scrollRowToVisible:0];
     if (stations.count) [self.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
-    self.statusLabel.stringValue = stations.count == 0
-        ? @"Nessuna stazione trovata. Prova con un altro genere o con \"Tutti i paesi\"."
-        : [NSString stringWithFormat:@"%lu %@ (%@)", (unsigned long)stations.count, stations.count == 1 ? @"stazione" : @"stazioni", label];
+    NSUInteger unplayable = 0;
+    for (RTFoundStation *s in stations) if (!s.playable) unplayable++;
+    NSUInteger hidden = self.allResults.count - stations.count;
+    NSMutableString *text = [NSMutableString stringWithFormat:@"%lu %@%@", (unsigned long)stations.count,
+                             stations.count == 1 ? @"stazione" : @"stazioni", self.resultsMessage ?: @""];
+    if (hidden) [text appendFormat:@", %lu nascoste perché sotto i %ld kbps", (unsigned long)hidden, (long)min];
+    if (unplayable) [text appendFormat:@" (%lu in grigio: formato non supportato da macOS)", (unsigned long)unplayable];
+    self.statusLabel.stringValue = text;
     [self updateButtons];
+}
+
+- (void)qualityChanged:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] setInteger:self.qualityPopup.selectedTag forKey:kMinBitrateKey];
+    if (self.allResults) [self showFiltered];
 }
 
 - (RTFoundStation *)selected
@@ -276,7 +307,7 @@ static NSString *const kColTags = @"tags";
 {
     RTFoundStation *s = [self selected];
     if (!s.playable) return;
-    [self.delegate searchWindowAddStation:s.name url:s.url];
+    [self.delegate searchWindowAddStation:s.name url:s.url tags:s.tags country:s.country];
 }
 
 #pragma mark - Tabella

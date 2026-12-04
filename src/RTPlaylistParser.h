@@ -8,6 +8,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// YES se l'URL va dato direttamente al lettore (estensione audio, oppure HLS .m3u8).
 + (BOOL)urlLooksDirect:(NSString *)url;
+/// Playlist M3U estesa e PLS (versione 2) con le stazioni: dizionari con "name" e "url" (testabile).
++ (NSString *)m3uForStations:(NSArray<NSDictionary<NSString *, NSString *> *> *)stations;
++ (NSString *)plsForStations:(NSArray<NSDictionary<NSString *, NSString *> *> *)stations;
 
 /// YES se il Content-Type indica audio vero e proprio (non una playlist).
 + (BOOL)contentTypeIsAudio:(nullable NSString *)contentType;

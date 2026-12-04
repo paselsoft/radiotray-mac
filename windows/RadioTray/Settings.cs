@@ -27,7 +27,8 @@ namespace RadioTray
         public Rectangle? NowPlayingBounds;
         public string Skin = "auto";
         public bool CheckUpdates = true;          // avviso di nuova versione, al massimo una volta al giorno
-        public bool InstallUpdates = true;        // la nuova versione si installa dall'app (con un clic), invece di aprire la pagina
+        public bool InstallUpdates = true;
+        public int SearchMinBitrate;              // Cerca stazioni: qualità minima (kbps), 0 = tutte        // la nuova versione si installa dall'app (con un clic), invece di aprire la pagina
         public string LastUpdateCheck;            // data ISO 8601 (UTC)
         public bool StationVolumesEnabled = true; // ricorda il volume di ogni stazione
         public Dictionary<string, int> StationVolumes = new Dictionary<string, int>();   // chiave come le altre impostazioni per stazione
@@ -70,6 +71,7 @@ namespace RadioTray
                 s.CheckUpdates = Bool("checkUpdates", true);
                 s.LastUpdateCheck = Str("lastUpdateCheck");
                 s.InstallUpdates = Bool("installUpdates", true);
+                s.SearchMinBitrate = Int("searchMinBitrate", 0);
                 s.StationVolumesEnabled = Bool("stationVolumesEnabled", true);
                 if (d.TryGetValue("stationVolumes", out var sv) && sv is Dictionary<string, object> svd)
                     foreach (var kv in svd) if (kv.Value is double sd) s.StationVolumes[kv.Key] = Math.Max(0, Math.Min(100, (int)sd));
@@ -117,6 +119,7 @@ namespace RadioTray
                 ["checkUpdates"] = CheckUpdates,
                 ["lastUpdateCheck"] = LastUpdateCheck,
                 ["installUpdates"] = InstallUpdates,
+                ["searchMinBitrate"] = SearchMinBitrate,
                 ["stationVolumesEnabled"] = StationVolumesEnabled,
                 ["stationVolumes"] = StationVolumes.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["outputDevice"] = OutputDevice,

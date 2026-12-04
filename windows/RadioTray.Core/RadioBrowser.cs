@@ -174,5 +174,81 @@ namespace RadioTray
             if (words.Length == 1 && lower.StartsWith("radio", StringComparison.Ordinal) && lower.Length > 6) Add("Radio " + clean.Substring(5));
             return output;
         }
+
+        /// <summary>Le stazioni con almeno questo bitrate; quelle con bitrate sconosciuto (0) restano.</summary>
+        public static List<FoundStation> WithMinimumBitrate(IEnumerable<FoundStation> stations, int minKbps) =>
+            stations.Where(s => minKbps <= 0 || s.Bitrate == 0 || s.Bitrate >= minKbps).ToList();
+
+        // genere dell'archivio (in inglese) → parole con cui potrebbe chiamarsi il gruppo
+        private static readonly Dictionary<string, string[]> GenreWords = new Dictionary<string, string[]>
+        {
+            ["classical"] = new[] { "classica", "classico" }, ["news"] = new[] { "notizie", "informazione", "giornale" },
+            ["talk"] = new[] { "parlato", "talk", "informazione" }, ["electronic"] = new[] { "elettronica" },
+            ["italian"] = new[] { "italiana", "italiane" }, ["christian"] = new[] { "cristiana", "religiosa" },
+            ["sports"] = new[] { "sport" }, ["opera"] = new[] { "lirica" }, ["children"] = new[] { "bambini" },
+            ["latin"] = new[] { "latina", "latino" }, ["chillout"] = new[] { "lounge", "chill" }, ["oldies"] = new[] { "anni", "revival" },
+            ["80s"] = new[] { "anni 80", "ottanta" }, ["70s"] = new[] { "anni 70", "settanta" }, ["90s"] = new[] { "anni 90", "novanta" },
+            ["60s"] = new[] { "anni 60", "sessanta" }, ["soundtrack"] = new[] { "colonne sonore" }, ["country"] = new[] { "country" },
+        };
+
+        // paese → parole del gruppo
+        private static readonly Dictionary<string, string[]> CountryWords = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["IT"] = new[] { "italiane", "italia", "italian" }, ["CH"] = new[] { "svizzere", "svizzera", "swiss" },
+            ["GB"] = new[] { "inglesi", "uk", "british" }, ["US"] = new[] { "americane", "usa" }, ["FR"] = new[] { "francesi", "francia" },
+            ["DE"] = new[] { "tedesche", "germania" }, ["ES"] = new[] { "spagnole", "spagna" },
+        };
+
+        private static readonly HashSet<string> GroupStopWords = new HashSet<string>
+            { "radio", "e", "di", "da", "la", "il", "le", "the", "and", "musica", "music", "stazioni", "fm", "web", "mie" };
+
+        private static List<string> Words(string text) =>
+            RemoveAccents((text ?? "").ToLowerInvariant()).Split(new[] { ' ', ',', '-', '/', '&', '.', '\'', '(', ')', '+', '_' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+        /// <summary>Stessa parola, o con la stessa radice: "classica" e "classical", "italiane" e "italian".</summary>
+        private static bool SameRoot(string a, string b)
+        {
+            if (a.Length < 2 || b.Length < 2) return false;
+            if (a == b) return true;
+            int shorter = Math.Min(a.Length, b.Length);
+            if (shorter < 4) return false;
+            int need = Math.Min(5, shorter);
+            return string.CompareOrdinal(a, 0, b, 0, need) == 0;
+        }
+
+        /// <summary>
+        /// Il gruppo da proporre per una stazione trovata nell'archivio, fra quelli che hai: prima quello che ha
+        /// il nome nella stazione ("Rai Radio 3" → "Rai"), poi quello del genere ("jazz,lounge" → "Jazz e lounge",
+        /// "classical" → "Classica"), infine quello del paese ("IT" → "Radio italiane"). Null se nessuno va bene.
+        /// </summary>
+        public static string SuggestGroup(string name, string tags, string country, IEnumerable<string> groups)
+        {
+            var list = groups.Where(g => !string.IsNullOrWhiteSpace(g) && g != Bookmarks.RootGroupName)
+                             .Select(g => (name: g, words: Words(g).Where(w => !GroupStopWords.Contains(w)).ToList()))
+                             .Where(g => g.words.Count > 0).ToList();
+            if (list.Count == 0) return null;
+            var nameWords = Words(name);
+            foreach (var g in list)
+                if (g.words.All(w => nameWords.Contains(w))) return g.name;
+            foreach (string tag in (tags ?? "").Split(','))
+            {
+                string t = RemoveAccents(tag.Trim().ToLowerInvariant());
+                if (t.Length < 2) continue;
+                var candidates = new List<string> { t };
+                if (GenreWords.TryGetValue(t, out var more)) candidates.AddRange(more);
+                foreach (var g in list)
+                    foreach (string c in candidates)
+                    {
+                        var cw = Words(c);
+                        // "anni 80": tutte le parole; "jazz": una parola del gruppo
+                        if (cw.Count > 1 ? cw.All(x => g.words.Any(w => SameRoot(w, x)) || Words(g.name).Contains(x))
+                                         : g.words.Any(w => SameRoot(w, c))) return g.name;
+                    }
+            }
+            if (!string.IsNullOrEmpty(country) && CountryWords.TryGetValue(country, out var cwords))
+                foreach (var g in list)
+                    if (g.words.Any(w => cwords.Any(c => SameRoot(w, c)))) return g.name;
+            return null;
+        }
     }
 }

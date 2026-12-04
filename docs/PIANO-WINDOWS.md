@@ -290,6 +290,15 @@ qualità, stazione, artista e, se stretta, la copertina.
   massimo 30 secondi) invece di dire "già avviato", toglie i `.old`/`.new` e mostra "RadioTray è stato aggiornato".
 - Impostazione `installUpdates` (predefinita sì); senza, la notifica apre la pagina come prima.
 
+### 0.11.0: Cerca stazioni più comodo, esporta come playlist
+- `RadioBrowser.WithMinimumBitrate` (bitrate sconosciuto = resta) e menu della qualità in `SearchWindow`, ricordato in
+  `searchMinBitrate`; i risultati si rifiltrano senza rifare la ricerca.
+- `RadioBrowser.SuggestGroup(nome, generi, paese, gruppi)`: gruppo con tutte le sue parole nel nome, poi per genere
+  (con le parole italiane: classical → classica, news → notizie, 80s → anni 80; stessa radice di 5 lettere), poi per
+  paese. Usato come scelta iniziale in "Aggiungi alle stazioni".
+- `PlaylistParser.ToM3u` / `ToPls` e Preferenze ▸ Backup ▸ "Esporta stazioni come playlist": stazione in ascolto,
+  un gruppo o tutte; i file si rileggono con il lettore di playlist (provato nei test).
+
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
   `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),

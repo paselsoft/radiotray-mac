@@ -35,6 +35,8 @@ Uso
 - Cerca stazioni…: l'archivio pubblico Radio Browser, per nome, per genere o le più ascoltate,
   in Italia o nel mondo. Doppio clic per ascoltare, "Aggiungi alle stazioni…" per tenerla.
   Se il nome non dà risultati si riprova con sigle e nomi corti (RMC, RDS, Subasio…).
+  "almeno 128 kbps" (o 64, 192) nasconde le stazioni con una qualità più bassa. Aggiungendo una stazione il
+  gruppo è già proposto in base al nome, al genere o al paese.
 - Titoli di questa stazione (nel menu, mentre suona): "Titolo e artista al contrario" per le radio
   che li scrivono invertiti; "Ignora i titoli" per quelle che mandano titoli sbagliati o vecchi.
 - Una notifica di Windows mostra il brano quando cambia (si tolgono da Preferenze > Notifiche dei brani).
@@ -66,6 +68,8 @@ Uso
   È lo stesso file della versione per Mac: si può copiare da un computer all'altro.
 - Preferenze > Backup: "Esporta backup…" salva stazioni, preferiti, ascoltati e impostazioni in un file;
   "Importa backup (anche dal Mac)…" legge anche il RadioTray-backup.json della versione per Mac.
+  "Esporta stazioni come playlist…" salva la stazione in ascolto, un gruppo o tutte le stazioni in un file
+  .m3u o .pls, da aprire con VLC o da mandare a qualcuno.
   L'importazione aggiunge solo ciò che manca, non cancella niente.
 - Preferenze > Accendi l'ultima stazione all'avvio.
 

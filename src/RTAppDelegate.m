@@ -18,6 +18,7 @@
 #import "RTAudioWatcher.h"
 #import "RTNetworkWatcher.h"
 #import "RTRadioBrowser.h"
+#import "RTPlaylistParser.h"
 #import "RTHttpsUpgrade.h"
 #import "RTAudioOutputs.h"
 #import "RTScrobbler.h"
@@ -79,6 +80,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong, nullable) NSURL *availableUpdateURL;
 @property (nonatomic, copy, nullable) NSDictionary<NSString *, id> *availableRelease;   // con "dmg" e "sha256" se si installa dall'app
 @property (nonatomic) BOOL installingUpdate;
+@property (nonatomic, copy, nullable) void (^exportNameUpdater)(void);   // pannello "Esporta come playlist" aperto
 @property (nonatomic, strong, nullable) id scrollMonitor;
 @property (nonatomic) CGFloat scrollAccumulator;
 @property (nonatomic, strong, nullable) NSImage *trackArtwork;     // copertina del brano in ascolto
@@ -632,6 +634,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     backupMenu.autoenablesItems = NO;
     [self addItem:@"Esporta un backup…" action:@selector(exportBackup:) to:backupMenu];
     [self addItem:@"Importa un backup…" action:@selector(importBackup:) to:backupMenu];
+    [backupMenu addItem:[NSMenuItem separatorItem]];
+    [self addItem:@"Esporta stazioni come playlist (.m3u, .pls)…" action:@selector(exportPlaylist:) to:backupMenu];
     [backupMenu addItem:[NSMenuItem separatorItem]];
     [self addItem:@"Backup automatico su iCloud Drive (ogni giorno)" action:@selector(toggleICloudBackup:) to:backupMenu].tag = 14;
     [self addItem:@"Mostra i backup su iCloud Drive" action:@selector(revealICloudBackups:) to:backupMenu].tag = 16;
@@ -1854,9 +1858,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self playStation:station group:nil];
 }
 
-- (void)searchWindowAddStation:(NSString *)name url:(NSString *)url
+- (void)searchWindowAddStation:(NSString *)name url:(NSString *)url tags:(NSString *)tags country:(NSString *)country
 {
-    [self askToAddStationNamed:name url:url];
+    NSMutableArray *groups = [NSMutableArray array];
+    for (RTGroup *g in self.bookmarks.groups) if (!g.isRoot) [groups addObject:g.name];
+    [self askToAddStationNamed:name url:url
+                        group:[RTRadioBrowser suggestedGroupForName:name tags:tags country:country groups:groups]];
 }
 
 - (void)addCurrentStation:(id)sender
@@ -1867,6 +1874,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 }
 
 - (void)askToAddStationNamed:(NSString *)stationName url:(NSString *)stationURL
+{
+    [self askToAddStationNamed:stationName url:stationURL group:nil];
+}
+
+/// suggestedGroup: il gruppo proposto (da Cerca stazioni), altrimenti l'ultimo usato.
+- (void)askToAddStationNamed:(NSString *)stationName url:(NSString *)stationURL group:(NSString *)suggestedGroup
 {
     [NSApp activateIgnoringOtherApps:YES];
     NSAlert *alert = [NSAlert new];
@@ -1896,7 +1909,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }
     [groupBox addItemWithObjectValue:noGroup];
     groupBox.completes = YES;
-    groupBox.stringValue = self.settings.lastGroup.length && ![self.settings.lastGroup isEqualToString:RTRootGroupName]
+    groupBox.stringValue = suggestedGroup.length ? suggestedGroup : self.settings.lastGroup.length && ![self.settings.lastGroup isEqualToString:RTRootGroupName]
                          ? self.settings.lastGroup : (self.bookmarks.groups.firstObject.isRoot ? noGroup : self.bookmarks.groups.firstObject.name ?: noGroup);
     [view addSubview:groupBox];
 
@@ -2732,6 +2745,85 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     c.appVersion = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
     c.created = [NSDate date];
     return c;
+}
+
+/// Una stazione, un gruppo o tutte le stazioni in una playlist .m3u o .pls (per VLC, per un collega…).
+- (void)exportPlaylist:(id)sender
+{
+    [NSApp activateIgnoringOtherApps:YES];
+    NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 420, 64)];
+    NSTextField *whatLabel = [NSTextField labelWithString:@"Esporta:"];
+    whatLabel.frame = NSMakeRect(0, 38, 80, 18);
+    whatLabel.alignment = NSTextAlignmentRight;
+    [view addSubview:whatLabel];
+    NSPopUpButton *what = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(86, 32, 330, 26) pullsDown:NO];
+    RTStation *current = [self currentStationObject];
+    if (current) {
+        [what addItemWithTitle:[NSString stringWithFormat:@"Solo la stazione in ascolto: %@", current.name]];
+        what.lastItem.representedObject = @[@{ @"name": current.name, @"url": current.url }];
+        what.lastItem.toolTip = current.name;
+    }
+    NSMutableArray *all = [NSMutableArray array];
+    for (RTGroup *g in self.bookmarks.groups) for (RTStation *s in g.stations) [all addObject:@{ @"name": s.name, @"url": s.url }];
+    [what addItemWithTitle:@"Tutte le stazioni"];
+    what.lastItem.representedObject = all;
+    what.lastItem.toolTip = @"Stazioni di RadioTray";
+    for (RTGroup *g in self.bookmarks.groups) {
+        if (g.stations.count == 0) continue;
+        NSString *name = g.isRoot ? @"Senza gruppo" : g.name;
+        NSMutableArray *list = [NSMutableArray array];
+        for (RTStation *s in g.stations) [list addObject:@{ @"name": s.name, @"url": s.url }];
+        [what addItemWithTitle:[NSString stringWithFormat:@"Gruppo: %@", name]];
+        what.lastItem.representedObject = list;
+        what.lastItem.toolTip = name;
+    }
+    [view addSubview:what];
+    NSTextField *formatLabel = [NSTextField labelWithString:@"Formato:"];
+    formatLabel.frame = NSMakeRect(0, 6, 80, 18);
+    formatLabel.alignment = NSTextAlignmentRight;
+    [view addSubview:formatLabel];
+    NSPopUpButton *format = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(86, 0, 330, 26) pullsDown:NO];
+    [format addItemsWithTitles:@[@"M3U (VLC, iTunes, la maggior parte dei lettori)", @"PLS (Winamp, lettori di radio)"]];
+    [view addSubview:format];
+
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    panel.message = @"Le stazioni in una playlist da aprire con un altro lettore o da mandare a qualcuno";
+    panel.accessoryView = view;
+    panel.allowedFileTypes = @[@"m3u", @"pls"];
+    panel.allowsOtherFileTypes = NO;
+    NSString *(^fileName)(void) = ^NSString *{
+        NSString *base = [what.selectedItem.toolTip stringByReplacingOccurrencesOfString:@"/" withString:@"-"];
+        return [base stringByAppendingPathExtension:format.indexOfSelectedItem == 1 ? @"pls" : @"m3u"];
+    };
+    panel.nameFieldStringValue = fileName();
+    // cambiando scelta si aggiorna il nome proposto (e l'estensione)
+    __weak NSSavePanel *weakPanel = panel;
+    self.exportNameUpdater = ^{ weakPanel.nameFieldStringValue = fileName(); };
+    what.target = self;
+    what.action = @selector(exportChoiceChanged:);
+    format.target = self;
+    format.action = @selector(exportChoiceChanged:);
+    NSModalResponse response = [panel runModal];
+    self.exportNameUpdater = nil;
+    if (response != NSModalResponseOK || !panel.URL) return;
+
+    NSArray *stations = what.selectedItem.representedObject;
+    if (stations.count == 0) return;
+    BOOL pls = [panel.URL.pathExtension.lowercaseString isEqualToString:@"pls"];
+    NSString *text = pls ? [RTPlaylistParser plsForStations:stations] : [RTPlaylistParser m3uForStations:stations];
+    NSError *error = nil;
+    if (![text writeToURL:panel.URL atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+        [self showAlert:@"Playlist non salvata" text:error.localizedDescription];
+        return;
+    }
+    [[RTNotifier shared] notifyTitle:@"Playlist salvata"
+                             message:[NSString stringWithFormat:@"%lu %@ in %@", (unsigned long)stations.count,
+                                      stations.count == 1 ? @"stazione" : @"stazioni", panel.URL.lastPathComponent]];
+}
+
+- (void)exportChoiceChanged:(id)sender
+{
+    if (self.exportNameUpdater) self.exportNameUpdater();
 }
 
 - (void)exportBackup:(id)sender

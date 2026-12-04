@@ -286,4 +286,100 @@ static int RTFFmpegState = -1;   // -1 da controllare, 0 no, 1 sì
     }] resume];
 }
 
++ (NSArray<RTFoundStation *> *)stations:(NSArray<RTFoundStation *> *)stations withMinimumBitrate:(NSInteger)kbps
+{
+    if (kbps <= 0) return stations;
+    NSMutableArray *out = [NSMutableArray array];
+    for (RTFoundStation *s in stations) if (s.bitrate == 0 || s.bitrate >= kbps) [out addObject:s];
+    return out;
+}
+
+static NSArray<NSString *> *RTWords(NSString *text)
+{
+    NSString *t = [(text ?: @"").lowercaseString stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil];
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSString *w in [t componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]])
+        if (w.length) [out addObject:w];
+    return out;
+}
+
+/// Stessa parola, o con la stessa radice: "classica" e "classical", "italiane" e "italian".
+static BOOL RTSameRoot(NSString *a, NSString *b)
+{
+    if (a.length < 2 || b.length < 2) return NO;
+    if ([a isEqualToString:b]) return YES;
+    NSUInteger shorter = MIN(a.length, b.length);
+    if (shorter < 4) return NO;
+    NSUInteger need = MIN((NSUInteger)5, shorter);
+    return [[a substringToIndex:need] isEqualToString:[b substringToIndex:need]];
+}
+
++ (NSString *)suggestedGroupForName:(NSString *)name tags:(NSString *)tags country:(NSString *)country groups:(NSArray<NSString *> *)groups
+{
+    static NSDictionary<NSString *, NSArray<NSString *> *> *genreWords, *countryWords;
+    static NSSet<NSString *> *stop;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        genreWords = @{ @"classical": @[@"classica", @"classico"], @"news": @[@"notizie", @"informazione", @"giornale"],
+                        @"talk": @[@"parlato", @"talk", @"informazione"], @"electronic": @[@"elettronica"],
+                        @"italian": @[@"italiana", @"italiane"], @"christian": @[@"cristiana", @"religiosa"], @"sports": @[@"sport"],
+                        @"opera": @[@"lirica"], @"children": @[@"bambini"], @"latin": @[@"latina", @"latino"],
+                        @"chillout": @[@"lounge", @"chill"], @"oldies": @[@"anni", @"revival"], @"80s": @[@"anni 80", @"ottanta"],
+                        @"70s": @[@"anni 70", @"settanta"], @"90s": @[@"anni 90", @"novanta"], @"60s": @[@"anni 60", @"sessanta"],
+                        @"soundtrack": @[@"colonne sonore"], @"country": @[@"country"] };
+        countryWords = @{ @"IT": @[@"italiane", @"italia", @"italian"], @"CH": @[@"svizzere", @"svizzera", @"swiss"],
+                          @"GB": @[@"inglesi", @"uk", @"british"], @"US": @[@"americane", @"usa"], @"FR": @[@"francesi", @"francia"],
+                          @"DE": @[@"tedesche", @"germania"], @"ES": @[@"spagnole", @"spagna"] };
+        stop = [NSSet setWithArray:@[@"radio", @"e", @"di", @"da", @"la", @"il", @"le", @"the", @"and", @"musica", @"music",
+                                     @"stazioni", @"fm", @"web", @"mie"]];
+    });
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    NSMutableArray<NSArray<NSString *> *> *words = [NSMutableArray array];
+    for (NSString *g in groups) {
+        if (g.length == 0 || [g isEqualToString:@"root"]) continue;
+        NSMutableArray *w = [NSMutableArray array];
+        for (NSString *x in RTWords(g)) if (![stop containsObject:x]) [w addObject:x];
+        if (w.count == 0) continue;
+        [names addObject:g];
+        [words addObject:w];
+    }
+    if (names.count == 0) return nil;
+    NSArray *nameWords = RTWords(name);
+    for (NSUInteger i = 0; i < names.count; i++) {
+        BOOL all = YES;
+        for (NSString *w in words[i]) if (![nameWords containsObject:w]) { all = NO; break; }
+        if (all) return names[i];
+    }
+    for (NSString *tag in [tags ?: @"" componentsSeparatedByString:@","]) {
+        NSString *t = [[tag stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].lowercaseString
+                       stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil];
+        if (t.length < 2) continue;
+        NSMutableArray *candidates = [NSMutableArray arrayWithObject:t];
+        if (genreWords[t]) [candidates addObjectsFromArray:genreWords[t]];
+        for (NSUInteger i = 0; i < names.count; i++) {
+            NSArray *allGroupWords = RTWords(names[i]);
+            for (NSString *c in candidates) {
+                NSArray *cw = RTWords(c);
+                BOOL match = NO;
+                if (cw.count > 1) {
+                    match = YES;
+                    for (NSString *x in cw) {
+                        BOOL found = [allGroupWords containsObject:x];
+                        for (NSString *w in words[i]) if (RTSameRoot(w, x)) found = YES;
+                        if (!found) { match = NO; break; }
+                    }
+                } else {
+                    for (NSString *w in words[i]) if (RTSameRoot(w, c)) match = YES;
+                }
+                if (match) return names[i];
+            }
+        }
+    }
+    NSArray *cwords = country.length ? countryWords[country.uppercaseString] : nil;
+    for (NSUInteger i = 0; i < names.count; i++)
+        for (NSString *w in words[i])
+            for (NSString *c in cwords) if (RTSameRoot(w, c)) return names[i];
+    return nil;
+}
+
 @end

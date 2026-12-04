@@ -9,6 +9,15 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.24 (Mac e Windows 0.11.0)
+- **Filtro qualità in Cerca stazioni**: "Almeno 64 / 128 / 192 kbps" nasconde le stazioni con una qualità più bassa
+  (quelle che non dichiarano il bitrate restano). La scelta è ricordata; il formato è nella colonna Formato
+- **Gruppo proposto**: aggiungendo una stazione da Cerca stazioni, il gruppo è già scelto in base al nome ("Rai
+  Radio 3" → Rai), al genere (jazz → "Jazz e lounge", classical → Classica) o al paese (Italia → "Radio italiane").
+  Si può sempre cambiare
+- **Esporta come playlist**: Preferenze ▸ Backup ▸ Esporta stazioni come playlist salva la stazione in ascolto, un
+  gruppo o tutte le stazioni in un file .m3u o .pls, da aprire con VLC o da mandare a qualcuno
+
 ### Novità della 1.23 (Mac e Windows 0.10.0)
 - **Aggiornamento dall'app**: quando c'è una versione nuova, la notifica (o la voce in cima al menu su Mac, o
   Preferenze ▸ Controlla gli aggiornamenti ora) offre "Installa ora" / "Più tardi". RadioTray scarica il file da

@@ -49,6 +49,15 @@ typedef void (^RTSearchCompletion)(NSArray<RTFoundStation *> *_Nullable stations
 /// ("Radio Dimensione Suono" → "RDS"). Mai il nome di partenza (testabile).
 + (NSArray<NSString *> *)alternativeNamesFor:(NSString *)name;
 
+/// Le stazioni con almeno questo bitrate; quelle con bitrate sconosciuto (0) restano (testabile).
++ (NSArray<RTFoundStation *> *)stations:(NSArray<RTFoundStation *> *)stations withMinimumBitrate:(NSInteger)kbps;
+
+/// Il gruppo da proporre per una stazione trovata, fra quelli che hai: prima quello che ha il nome nella stazione
+/// ("Rai Radio 3" → "Rai"), poi quello del genere ("jazz" → "Jazz e lounge", "classical" → "Classica"), infine
+/// quello del paese ("IT" → "Radio italiane"). nil se nessuno va bene (testabile).
++ (nullable NSString *)suggestedGroupForName:(NSString *)name tags:(nullable NSString *)tags country:(nullable NSString *)country
+                                      groups:(NSArray<NSString *> *)groups;
+
 /// Decodifica la risposta JSON dell'archivio (testabile senza rete).
 + (nullable NSArray<RTFoundStation *> *)stationsFromJSON:(NSData *)data;
 

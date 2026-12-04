@@ -171,5 +171,32 @@ namespace RadioTray
             }
             return urls.Distinct().ToList();
         }
+
+        /// <summary>Playlist M3U estesa (UTF-8) con le stazioni: "#EXTINF:-1,Nome" e l'indirizzo.</summary>
+        public static string ToM3u(IEnumerable<KeyValuePair<string, string>> stations)
+        {
+            var sb = new StringBuilder("#EXTM3U\r\n");
+            foreach (var s in stations)
+                sb.Append("#EXTINF:-1,").Append(OneLine(s.Key)).Append("\r\n").Append(OneLine(s.Value)).Append("\r\n");
+            return sb.ToString();
+        }
+
+        /// <summary>Playlist PLS (versione 2) con le stazioni.</summary>
+        public static string ToPls(IEnumerable<KeyValuePair<string, string>> stations)
+        {
+            var sb = new StringBuilder("[playlist]\r\n");
+            int n = 0;
+            foreach (var s in stations)
+            {
+                n++;
+                sb.Append($"File{n}=").Append(OneLine(s.Value)).Append("\r\n");
+                sb.Append($"Title{n}=").Append(OneLine(s.Key)).Append("\r\n");
+                sb.Append($"Length{n}=-1\r\n");
+            }
+            sb.Append($"NumberOfEntries={n}\r\nVersion=2\r\n");
+            return sb.ToString();
+        }
+
+        private static string OneLine(string s) => (s ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
     }
 }

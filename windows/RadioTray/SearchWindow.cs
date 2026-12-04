@@ -12,7 +12,12 @@ namespace RadioTray
     internal sealed class SearchWindow : Form
     {
         private readonly Action<string, string> _listen;     // nome, indirizzo
-        private readonly Action<string, string> _add;        // nome, indirizzo
+        private readonly Action<FoundStation> _add;
+        private readonly Settings _settings;
+        private static readonly int[] Qualities = { 0, 64, 128, 192 };
+        private readonly ComboBox _quality = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
+        private List<FoundStation> _found;                   // risultati prima del filtro della qualità
+        private string _note = "";
         private readonly TextBox _query = new TextBox { Width = 240 };
         private readonly ComboBox _mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
         private readonly ComboBox _country = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
@@ -21,10 +26,11 @@ namespace RadioTray
         private readonly Label _status = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Padding = new Padding(0, 6, 0, 0) };
         private CancellationTokenSource _cts;
 
-        public SearchWindow(Action<string, string> listen, Action<string, string> add)
+        public SearchWindow(Action<string, string> listen, Action<FoundStation> add, Settings settings)
         {
             _listen = listen;
             _add = add;
+            _settings = settings;
             Text = "Cerca stazioni - RadioTray";
             Icon = Icons.App;
             StartPosition = FormStartPosition.CenterScreen;
@@ -38,9 +44,17 @@ namespace RadioTray
             _country.Items.AddRange(new object[] { "in Italia", "in tutto il mondo" });
             _country.SelectedIndex = 0;
             _mode.SelectedIndexChanged += (s, e) => _query.Enabled = _mode.SelectedIndex != 2;
+            _quality.Items.AddRange(new object[] { "qualità: tutte", "almeno 64 kbps", "almeno 128 kbps", "almeno 192 kbps" });
+            _quality.SelectedIndex = Math.Max(0, Array.IndexOf(Qualities, _settings.SearchMinBitrate));
+            _quality.SelectedIndexChanged += (s, e) =>
+            {
+                _settings.SearchMinBitrate = Qualities[_quality.SelectedIndex];
+                _settings.Save();
+                if (_found != null) ShowResults();
+            };
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(8, 8, 8, 0), WrapContents = false };
-            top.Controls.AddRange(new Control[] { _query, _mode, _country, _go });
+            top.Controls.AddRange(new Control[] { _query, _mode, _country, _quality, _go });
             _go.Click += (s, e) => Search();
             AcceptButton = _go;
 
@@ -87,7 +101,7 @@ namespace RadioTray
         private void Add()
         {
             var s = SelectedStation;
-            if (s != null) _add(s.Name, s.Url);
+            if (s != null) _add(s);
         }
 
         private async void Search()
@@ -102,6 +116,7 @@ namespace RadioTray
             _go.Enabled = false;
             _status.Text = "Ricerca in corso…";
             _list.Items.Clear();
+            _found = null;
             try
             {
                 var found = await Task.Run(() => Query(mode, text, country, cts.Token));
@@ -123,23 +138,36 @@ namespace RadioTray
                     _status.Text = "L'archivio delle stazioni non risponde. Riprova tra poco.";
                     return;
                 }
-                _list.BeginUpdate();
-                foreach (var s in found)
-                {
-                    var item = new ListViewItem(new[] { s.Name, s.FormatDescription, s.Country, s.Tags }) { Tag = s };
-                    if (!s.Playable) { item.ForeColor = SystemColors.GrayText; item.ToolTipText = "Formato non ancora supportato su Windows"; }
-                    _list.Items.Add(item);
-                }
-                _list.EndUpdate();
-                if (_list.Items.Count > 0) _list.Items[0].Selected = true;
-                int bad = found.Count(s => !s.Playable);
-                _status.Text = found.Count == 0 ? "Nessuna stazione trovata." :
-                    $"{found.Count} stazioni{note}" + (bad > 0 ? $", in grigio {bad} in formati non ancora supportati" : "") + ". Doppio clic per ascoltare.";
+                _found = found;
+                _note = note;
+                ShowResults();
             }
             finally
             {
                 if (_cts == cts) _go.Enabled = true;
             }
+        }
+
+        /// <summary>Mostra i risultati che passano il filtro della qualità.</summary>
+        private void ShowResults()
+        {
+            int min = Qualities[Math.Max(0, _quality.SelectedIndex)];
+            var shown = RadioBrowser.WithMinimumBitrate(_found, min);
+            _list.BeginUpdate();
+            _list.Items.Clear();
+            foreach (var s in shown)
+            {
+                var item = new ListViewItem(new[] { s.Name, s.FormatDescription, s.Country, s.Tags }) { Tag = s };
+                if (!s.Playable) { item.ForeColor = SystemColors.GrayText; item.ToolTipText = "Formato non ancora supportato su Windows"; }
+                _list.Items.Add(item);
+            }
+            _list.EndUpdate();
+            if (_list.Items.Count > 0) _list.Items[0].Selected = true;
+            int bad = shown.Count(s => !s.Playable);
+            int hidden = _found.Count - shown.Count;
+            string filter = hidden > 0 ? $", {hidden} nascoste perché sotto i {min} kbps" : "";
+            _status.Text = _found.Count == 0 ? "Nessuna stazione trovata." :
+                $"{shown.Count} stazioni{_note}{filter}" + (bad > 0 ? $", in grigio {bad} in formati non ancora supportati" : "") + ". Doppio clic per ascoltare.";
         }
 
         /// <summary>La ricerca su un server dell'archivio, poi sugli altri se non risponde. Null se nessuno risponde.</summary>

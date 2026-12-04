@@ -42,6 +42,34 @@ static NSArray *Parse(NSString *text, NSString *ct, NSString **format)
                                formatName:format];
 }
 
+static void testStationTools(void)
+{
+    NSArray *groups = @[@"Radio italiane", @"Rai", @"Jazz e lounge", @"Classica", @"root"];
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Rai Radio 3" tags:@"public radio,culture" country:@"IT" groups:groups], @"Rai");
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Radio Swiss Jazz" tags:@"jazz,smooth jazz" country:@"CH" groups:groups], @"Jazz e lounge");
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Venice Classic Radio" tags:@"classical,opera" country:@"IT" groups:groups], @"Classica");
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Radio Kiss Kiss" tags:@"pop,hits" country:@"IT" groups:groups], @"Radio italiane");
+    CHECK([RTRadioBrowser suggestedGroupForName:@"BBC Radio 4" tags:@"news,talk" country:@"GB" groups:groups] == nil);
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"BBC Radio 4" tags:@"news,talk" country:@"GB" groups:@[@"Notizie", @"Musica"]], @"Notizie");
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Radio 80" tags:@"80s,pop" country:@"IT" groups:@[@"Anni 80", @"Rock"]], @"Anni 80");
+    CHECK([RTRadioBrowser suggestedGroupForName:@"Rock FM" tags:@"classic rock" country:@"ES" groups:@[@"Classica"]] == nil);
+    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Virgin Radio" tags:@"rock,classic rock" country:@"IT" groups:@[@"Classica", @"Rock"]], @"Rock");
+
+    RTFoundStation *a = [RTFoundStation new], *b = [RTFoundStation new], *c = [RTFoundStation new];
+    a.bitrate = 64; b.bitrate = 128; c.bitrate = 0;
+    CHECK([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:128].count == 2);
+    CHECK([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:0].count == 3);
+
+    NSArray *st = @[@{ @"name": @"Radio 24", @"url": @"https://a/r24.mp3" }, @{ @"name": @"Rai\nRadio 3", @"url": @"http://b/3" }];
+    CHECK_EQ([RTPlaylistParser m3uForStations:st], @"#EXTM3U\r\n#EXTINF:-1,Radio 24\r\nhttps://a/r24.mp3\r\n#EXTINF:-1,Rai Radio 3\r\nhttp://b/3\r\n");
+    NSString *pls = [RTPlaylistParser plsForStations:st];
+    CHECK([pls hasPrefix:@"[playlist]\r\nFile1=https://a/r24.mp3\r\nTitle1=Radio 24\r\nLength1=-1\r\n"]);
+    CHECK([pls hasSuffix:@"NumberOfEntries=2\r\nVersion=2\r\n"]);
+    CHECK_EQ(([RTPlaylistParser urlsFromData:D(pls) contentType:@"audio/x-scpls" baseURL:nil formatName:NULL]), (@[@"https://a/r24.mp3", @"http://b/3"]));
+    CHECK_EQ(([RTPlaylistParser urlsFromData:D([RTPlaylistParser m3uForStations:st]) contentType:@"audio/x-mpegurl" baseURL:nil formatName:NULL]),
+             (@[@"https://a/r24.mp3", @"http://b/3"]));
+}
+
 static void testBookmarks(void)
 {
     NSString *json = @"[ {\"group\":\"Jazz\",\"image\":\"/tmp/j.png\",\"stations\":["
@@ -881,6 +909,7 @@ int main(int argc, const char *argv[])
         testDirect();
         testPLS();
         testM3U();
+        testStationTools();
         testASX();
         testXSPF();
         testTrackInfo();
