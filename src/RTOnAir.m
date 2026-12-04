@@ -187,22 +187,40 @@ static BOOL RTIsUpperWord(NSString *w)
 {
     id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     if (![json isKindOfClass:[NSDictionary class]] || ![json[@"events"] isKindOfClass:[NSArray class]]) return nil;
-    NSDateFormatter *f = [NSDateFormatter new];
-    f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
-    f.dateFormat = @"yyyy-MM-dd'T'HH:mm:ssZ";
+    NSDateFormatter *df = [NSDateFormatter new];
+    df.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    df.dateFormat = @"yyyy-MM-dd'T'HH:mm:ssZ";
     for (NSDictionary *e in json[@"events"]) {
         if (![e isKindOfClass:[NSDictionary class]]) continue;
-        NSDate *start = [f dateFromString:RTStr(e[@"start_date"])], *stop = [f dateFromString:RTStr(e[@"end_date"])];
+        NSDate *start = [df dateFromString:RTStr(e[@"start_date"])], *stop = [df dateFromString:RTStr(e[@"end_date"])];
         if (!start || !stop) continue;
         if ([date compare:start] != NSOrderedAscending && [date compare:stop] == NSOrderedAscending) {
             NSString *title = RTStr(e[@"title"]).length ? RTStr(e[@"title"]) : RTStr(e[@"name"]);
             if (!title.length) return nil;
+            NSMutableDictionary *out = [NSMutableDictionary dictionaryWithObject:title forKey:@"title"];
             NSDictionary *images = [e[@"images"] isKindOfClass:[NSDictionary class]] ? e[@"images"] : @{};
             NSString *image = RTStr(images[@"square"]).length ? RTStr(images[@"square"]) : RTStr(e[@"image"]);
             if ([image hasPrefix:@"/"]) {   // 600 pixel invece di 2048
                 image = [([image hasPrefix:@"/dl/"] ? @"https://www.raiplaysound.it/resizegd/600x-" : @"https://www.raiplaysound.it") stringByAppendingString:image];
             }
-            return [image hasPrefix:@"http"] ? @{ @"title": title, @"cover": image } : @{ @"title": title };
+            if ([image hasPrefix:@"http"]) out[@"cover"] = image;
+            // il successivo: il primo che inizia dalla fine di questo in poi
+            NSDate *nextStart = nil;
+            NSString *next = nil;
+            for (NSDictionary *n in json[@"events"]) {
+                if (![n isKindOfClass:[NSDictionary class]]) continue;
+                NSDate *ns = [df dateFromString:RTStr(n[@"start_date"])];
+                if (!ns || [ns compare:stop] == NSOrderedAscending || (nextStart && [ns compare:nextStart] != NSOrderedAscending)) continue;
+                NSString *nt = RTStr(n[@"title"]).length ? RTStr(n[@"title"]) : RTStr(n[@"name"]);
+                if (!nt.length) continue;
+                next = nt;
+                nextStart = ns;
+            }
+            if (next) {
+                out[@"next"] = next;
+                out[@"nextStart"] = [NSString stringWithFormat:@"%.0f", nextStart.timeIntervalSince1970];
+            }
+            return out;
         }
     }
     return nil;
@@ -255,6 +273,10 @@ static BOOL RTIsUpperWord(NSString *w)
             if (!strongSelf || strongSelf.generation != generation || !data) return;
             if (rai) {
                 NSDictionary *program = [RTOnAir programInfoFromRaiJSON:data atDate:[NSDate date]];
+                if ([strongSelf.delegate respondsToSelector:@selector(onAirNextProgram:start:)]) {
+                    NSDate *start = program[@"nextStart"] ? [NSDate dateWithTimeIntervalSince1970:[program[@"nextStart"] doubleValue]] : nil;
+                    [strongSelf.delegate onAirNextProgram:program[@"next"] start:start];
+                }
                 [strongSelf.delegate onAirProgram:program[@"title"] cover:program[@"cover"]];
                 return;
             }

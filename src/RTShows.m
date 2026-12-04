@@ -100,4 +100,34 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return nil;
 }
 
++ (NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar
+{
+    NSDictionary *best = nil;
+    NSDate *bestStart = nil, *limit = [date dateByAddingTimeInterval:24 * 3600];
+    NSDate *today = [calendar startOfDayForDate:date];
+    for (NSDictionary *show in shows) {
+        if (![show isKindOfClass:[NSDictionary class]]) continue;
+        NSUInteger days = [show[@"days"] unsignedIntegerValue];
+        NSArray *slots = [show[@"slots"] isKindOfClass:[NSString class]] ? [self slotsFromString:show[@"slots"]] : nil;
+        for (NSInteger offset = 0; offset <= 1; offset++) {
+            NSDate *day = [calendar dateByAddingUnit:NSCalendarUnitDay value:offset toDate:today options:0];
+            if (!day || !(days & RTDayBit(day, calendar))) continue;
+            for (NSArray<NSNumber *> *slot in slots) {
+                NSInteger a = slot[0].integerValue;
+                NSDate *t = [calendar dateBySettingHour:a / 60 minute:a % 60 second:0 ofDate:day options:0];
+                if (!t || [t compare:date] != NSOrderedDescending || [t compare:limit] == NSOrderedDescending) continue;
+                if (!bestStart || [t compare:bestStart] == NSOrderedAscending) { best = show; bestStart = t; }
+            }
+        }
+    }
+    return best ? @{ @"show": best, @"start": bestStart } : nil;
+}
+
++ (NSString *)describeNext:(NSString *)name start:(NSDate *)start now:(NSDate *)now calendar:(NSCalendar *)calendar
+{
+    NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:start];
+    BOOL tomorrow = ![calendar isDate:start inSameDayAsDate:now];
+    return [NSString stringWithFormat:@"%@ alle %ld:%02ld: %@", tomorrow ? @"Domani" : @"A seguire", (long)c.hour, (long)c.minute, name];
+}
+
 @end

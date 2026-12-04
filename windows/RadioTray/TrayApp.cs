@@ -59,6 +59,9 @@ namespace RadioTray
         private bool _installing;
         private bool _checkingUpdates;
         private ShowsWindow _showsWindow;
+        private string _serviceNext;          // programma successivo dal servizio della radio (Rai)
+        private DateTime _serviceNextStart;
+        private string _nextText;             // "A seguire alle 20:00: …" per il programma in onda
         private string _serviceProgram;       // programma in onda dal servizio della radio (Rai, Radio Italia), se c'è
         private string _serviceCover;         // la sua immagine (indirizzo)
         private Show _currentShow;            // programma in onda (palinsesto personale o già pronto), se non c'è un brano
@@ -81,6 +84,7 @@ namespace RadioTray
             _onAir = new OnAirPoller(_ui);
             _onAir.Song += OnAirSong;
             _onAir.Program += OnAirProgram;
+            _onAir.NextProgram += (next, start) => { _serviceNext = next; _serviceNextStart = start; };
             _player.CoverReceived += cover => _officialCover = cover;
 
             _menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
@@ -235,6 +239,7 @@ namespace RadioTray
             _player.Play(_url, _direct, _mirrors);
             _serviceProgram = null;
             _serviceCover = null;
+            _serviceNext = null;
             _onAir.StartFor(_url);
             UpdateTooltip();
         }
@@ -297,6 +302,7 @@ namespace RadioTray
                 _onAir.Stop();
                 _serviceProgram = null;
                 _serviceCover = null;
+                _serviceNext = null;
                 if (_sleepAt != null) CancelSleep(false);
                 _fadeTarget = -1;
             }
@@ -460,6 +466,7 @@ namespace RadioTray
             {
                 _menu.Items.Add(Item("🎙 " + Escape(Truncate(_currentShow.Name)), ShowShows));
                 _menu.Items.Add(Item("    " + Escape(Truncate(_currentShow.Subtitle)), ShowShows));
+                if (_nextText != null) _menu.Items.Add(Item("    " + Escape(TrackInfo.Truncate(_nextText, 60)), ShowShows));
                 _menu.Items.Add(new ToolStripSeparator());
             }
 
@@ -935,7 +942,8 @@ namespace RadioTray
             bool showOnAir = state == PlayerState.Playing && _track.IsEmpty && _currentShow != null;
             if (showOnAir)
             {
-                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _station, _player.Format, stateText, true, true, false, _player.Volume);
+                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _nextText != null ? _station + " · " + _nextText : _station,
+                                 _player.Format, stateText, true, true, false, _player.Volume);
                 return;
             }
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
@@ -1377,16 +1385,29 @@ namespace RadioTray
         private void UpdateCurrentShow(DateTime now)
         {
             Show show = null;
+            string nextText = null;
             if (_player.State != PlayerState.Stopped)
             {
-                if (!_openedUrl && _group != null) show = Shows.OnAir(_settings.Shows, _group, _station, now);
-                if (show == null)
-                {
-                    var radio = Shows.RadioForUrl(BuiltInSchedules, _url);
-                    if (radio != null) show = Shows.OnAir(radio.Shows, now);
-                }
+                var personal = !_openedUrl && _group != null ? _settings.Shows.Where(s => s.Group == _group && s.Station == _station).ToList() : new List<Show>();
+                var radio = Shows.RadioForUrl(BuiltInSchedules, _url);
+                show = Shows.OnAir(personal, now);
+                if (show == null && radio != null) show = Shows.OnAir(radio.Shows, now);
                 if (show == null && !string.IsNullOrEmpty(_serviceProgram))
                     show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true, Cover = _serviceCover };
+                // a seguire: il primo che inizia, dal palinsesto personale e da quello già pronto; per la Rai dal servizio
+                var next = Shows.Next(personal, now, out DateTime start);
+                if (radio != null)
+                {
+                    var builtInNext = Shows.Next(radio.Shows, now, out DateTime bStart);
+                    if (builtInNext != null && (next == null || bStart < start)) { next = builtInNext; start = bStart; }
+                }
+                if (next != null) nextText = Shows.DescribeNext(next.Name, start, now);
+                else if (_serviceNext != null && _serviceNextStart > now) nextText = Shows.DescribeNext(_serviceNext, _serviceNextStart, now);
+            }
+            if (nextText != _nextText)
+            {
+                _nextText = nextText;
+                UpdateTooltip();
             }
             if (ReferenceEquals(show, _currentShow) || (show != null && _currentShow != null && show.Name == _currentShow.Name &&
                                                         show.Station == _currentShow.Station && show.Image == _currentShow.Image &&

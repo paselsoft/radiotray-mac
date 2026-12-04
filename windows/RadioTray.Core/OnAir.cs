@@ -86,9 +86,15 @@ namespace RadioTray
         public static string ProgramFromRaiJson(string json, DateTime utcNow) => ProgramInfoFromRaiJson(json, utcNow, out _);
 
         /// <summary>Come sopra, con l'immagine quadrata del programma su RaiPlay Sound (indirizzo completo) o null.</summary>
-        public static string ProgramInfoFromRaiJson(string json, DateTime utcNow, out string cover)
+        public static string ProgramInfoFromRaiJson(string json, DateTime utcNow, out string cover) =>
+            ProgramInfoFromRaiJson(json, utcNow, out cover, out _, out _);
+
+        /// <summary>Come sopra, con il programma successivo e la sua ora di inizio (UTC), se il palinsesto del giorno lo contiene.</summary>
+        public static string ProgramInfoFromRaiJson(string json, DateTime utcNow, out string cover, out string next, out DateTime nextStartUtc)
         {
             cover = null;
+            next = null;
+            nextStartUtc = default;
             Dictionary<string, object> d;
             try { d = Json.Parse(json) as Dictionary<string, object>; }
             catch (Json.JsonException) { return null; }
@@ -99,9 +105,17 @@ namespace RadioTray
                 if (!TryDate(e, "start_date", out var start) || !TryDate(e, "end_date", out var stop)) continue;
                 if (now >= start && now < stop)
                 {
-                    string title = (e.TryGetValue("title", out var t) ? t as string : null)?.Trim() ?? "";
-                    if (title.Length == 0) title = (e.TryGetValue("name", out var n) ? n as string : null)?.Trim() ?? "";
+                    string title = EventTitle(e);
                     if (title.Length == 0) return null;
+                    // il successivo: il primo che inizia dalla fine di questo in poi
+                    foreach (var f in events.OfType<Dictionary<string, object>>())
+                    {
+                        if (!TryDate(f, "start_date", out var fs) || fs < stop || (next != null && fs >= nextStartUtc)) continue;
+                        string ft = EventTitle(f);
+                        if (ft.Length == 0) continue;
+                        next = ft;
+                        nextStartUtc = fs;
+                    }
                     string image = e.TryGetValue("images", out var im) && im is Dictionary<string, object> images &&
                                    images.TryGetValue("square", out var sq) ? sq as string : null;
                     if (string.IsNullOrEmpty(image)) image = e.TryGetValue("image", out var i1) ? i1 as string : null;
@@ -112,6 +126,13 @@ namespace RadioTray
                 }
             }
             return null;
+        }
+
+        private static string EventTitle(Dictionary<string, object> e)
+        {
+            string title = (e.TryGetValue("title", out var t) ? t as string : null)?.Trim() ?? "";
+            if (title.Length == 0) title = (e.TryGetValue("name", out var n) ? n as string : null)?.Trim() ?? "";
+            return title;
         }
 
         private static bool TryDate(Dictionary<string, object> e, string key, out DateTime utc)

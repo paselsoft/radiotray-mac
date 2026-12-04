@@ -9,6 +9,11 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.25 (Mac e Windows 0.12.0)
+- **"A seguire"**: sotto il programma in onda c'è anche il successivo con l'orario ("A seguire alle 20:00: La
+  Zanzara", oppure "Domani alle 6:00: …" la sera tardi), nel menu e nella finestra In riproduzione. Vale per Radio 24
+  (palinsesto già pronto), per le radio Rai (palinsesto di RaiPlay Sound) e per il tuo palinsesto personale
+
 ### Novità della 1.24 (Mac e Windows 0.11.0)
 - **Filtro qualità in Cerca stazioni**: "Almeno 64 / 128 / 192 kbps" nasconde le stazioni con una qualità più bassa
   (quelle che non dichiarano il bitrate restano). La scelta è ricordata; il formato è nella colonna Formato

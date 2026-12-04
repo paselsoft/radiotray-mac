@@ -539,6 +539,27 @@ static class Program
         Eq(rcover, "https://www.raiplaysound.it/resizegd/600x-/dl/img/a-2048x2048.jpg");
         OnAir.ProgramInfoFromRaiJson(rai, new DateTime(2026, 12, 4, 0, 30, 0, DateTimeKind.Utc), out string nocover);
         Eq(nocover, null);
+        Eq(OnAir.ProgramInfoFromRaiJson(rai, new DateTime(2026, 12, 4, 0, 30, 0, DateTimeKind.Utc), out _, out string rnext, out DateTime rnextStart), "Radio2 un'altra Notte");
+        Eq(rnext, "Caterpillar AM");
+        Eq(rnextStart, new DateTime(2026, 12, 4, 5, 0, 0, DateTimeKind.Utc));
+        OnAir.ProgramInfoFromRaiJson(rai, new DateTime(2026, 12, 4, 5, 30, 0, DateTimeKind.Utc), out _, out string nonext, out _);
+        Eq(nonext, null);   // l'ultimo del giorno
+
+        // a seguire, dal palinsesto
+        var sched = new List<Show>
+        {
+            new Show { Name = "Effetto giorno", Days = Alarm.Weekdays, Slots = "13:00-13:45" },
+            new Show { Name = "La Zanzara", Days = Alarm.Weekdays, Slots = "18:30-21:00" },
+            new Show { Name = "Sabato", Days = Alarm.DayBit(new DateTime(2026, 12, 5)), Slots = "6:00-9:00" },
+        };
+        var thu = new DateTime(2026, 12, 3, 13, 10, 0);   // giovedì
+        Eq(Shows.Next(sched, thu, out DateTime st1).Name, "La Zanzara");
+        Eq(st1, new DateTime(2026, 12, 3, 18, 30, 0));
+        Eq(Shows.DescribeNext("La Zanzara", st1, thu), "A seguire alle 18:30: La Zanzara");
+        var friNight = new DateTime(2026, 12, 4, 22, 0, 0);
+        Eq(Shows.Next(sched, friNight, out DateTime st2).Name, "Sabato");
+        Eq(Shows.DescribeNext("Sabato", st2, friNight), "Domani alle 6:00: Sabato");
+        Check(Shows.Next(sched, new DateTime(2026, 12, 5, 10, 0, 0), out _) == null);   // sabato: niente nelle 24 ore
         var rip = OnAir.SongFromRadioItaliaJson(@"{""program"":""Classifica"",""image"":""https://b/c.jpg""}", out string ricover);
         Eq(rip.Value.title, "Classifica");
         Eq(ricover, "https://b/c.jpg");

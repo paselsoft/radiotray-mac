@@ -299,6 +299,14 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `PlaylistParser.ToM3u` / `ToPls` e Preferenze ▸ Backup ▸ "Esporta stazioni come playlist": stazione in ascolto,
   un gruppo o tutte; i file si rileggono con il lettore di playlist (provato nei test).
 
+### 0.12.0: "A seguire"
+- `Shows.Next(programmi, ora, out inizio)`: il primo che inizia nelle prossime 24 ore (oggi e domani, secondo i giorni
+  di ciascuno); `Shows.DescribeNext` → "A seguire alle 20:00: …" / "Domani alle 6:00: …".
+- `OnAir.ProgramInfoFromRaiJson(…, out next, out nextStartUtc)`: dal palinsesto del giorno di RaiPlay Sound il primo
+  evento che inizia dalla fine di quello in onda; `OnAirPoller.NextProgram` lo passa in ora locale.
+- `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
+  in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
+
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
   `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),

@@ -15,6 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
                                 date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Il programma in onda in un palinsesto già pronto, senza guardare la stazione (vedi palinsesti.json); nil se nessuno.
 + (nullable NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// Il primo programma che inizia dopo date, nelle prossime 24 ore: {"show": programma, "start": NSDate}; nil se nessuno (testabile).
++ (nullable NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// "A seguire alle 20:00: La Zanzara", oppure "Domani alle 6:00: …" se inizia il giorno dopo (testabile).
++ (NSString *)describeNext:(NSString *)name start:(NSDate *)start now:(NSDate *)now calendar:(NSCalendar *)calendar;
 /// Dal file palinsesti.json: i programmi della radio a cui appartiene quell'indirizzo (riconosciuta da una parte
 /// dell'indirizzo, "match"), ognuno con @"builtIn": @YES; nil se l'indirizzo non è di nessuna di quelle radio.
 + (nullable NSArray<NSDictionary *> *)builtInShowsForURL:(NSString *)url schedules:(nullable NSData *)json;

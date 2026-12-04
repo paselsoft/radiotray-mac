@@ -1201,6 +1201,21 @@ int main(int argc, const char *argv[])
             CHECK([RTArtwork podcastArtworkURLFromJSON:pod name:@"24 Mattino" publisher:@"Radio 105"] == nil);
             CHECK([RTArtwork podcastArtworkURLFromJSON:nil name:@"Melog" publisher:@"Radio 24"] == nil);
             CHECK_EQ([RTShows showOnAir:shows group:@"Radio italiane" station:@"Radio 24" date:at(21, 0, 30) calendar:cal][@"name"], @"Notte");  // venerdì notte
+            // 1.25: a seguire
+            NSDictionary *nx = [RTShows nextShow:shows date:at(16, 13, 0) calendar:cal];
+            CHECK_EQ(nx[@"show"][@"name"], @"Melog");
+            CHECK_EQ(nx[@"start"], at(16, 23, 10));
+            CHECK_EQ(([RTShows describeNext:@"Melog" start:nx[@"start"] now:at(16, 13, 0) calendar:cal]), @"A seguire alle 23:10: Melog");
+            nx = [RTShows nextShow:shows date:at(16, 23, 50) calendar:cal];
+            CHECK_EQ(nx[@"start"], at(17, 12, 15));
+            CHECK_EQ(([RTShows describeNext:@"Melog" start:nx[@"start"] now:at(16, 23, 50) calendar:cal]), @"Domani alle 12:15: Melog");
+            CHECK([RTShows nextShow:shows date:at(21, 10, 0) calendar:cal] == nil);   // sabato: niente nelle 24 ore
+            NSData *palNext = D(@"{\"events\":[{\"title\":\"GR 1\",\"start_date\":\"2025-11-16T00:00:00+0000\",\"end_date\":\"2025-11-16T00:05:00+0000\"},"
+                                "{\"title\":\"Radio anch'io\",\"start_date\":\"2025-11-16T00:05:00+0000\",\"end_date\":\"2025-11-16T01:00:00+0000\"}]}");
+            NSDictionary *pnext = [RTOnAir programInfoFromRaiJSON:palNext atDate:[NSDate dateWithTimeIntervalSince1970:1763251260]];
+            CHECK_EQ(pnext[@"next"], @"Radio anch'io");
+            CHECK_EQ(pnext[@"nextStart"], @"1763251500");
+            CHECK([RTOnAir programInfoFromRaiJSON:palNext atDate:[NSDate dateWithTimeIntervalSince1970:1763251500]][@"next"] == nil);
         }
         // 1.16.0: motore ffmpeg per Ogg, Opus e FLAC
         {

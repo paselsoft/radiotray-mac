@@ -114,6 +114,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *watchItem;
 @property (nonatomic, strong) RTOnAir *onAir;                        // titoli dai siti delle radio
 @property (nonatomic, copy, nullable) NSString *onAirProgram;        // programma in onda (Rai, parlato)
+@property (nonatomic, copy, nullable) NSString *onAirNext;           // programma successivo dal servizio (Rai)
+@property (nonatomic, strong, nullable) NSDate *onAirNextStart;
+@property (nonatomic, copy, nullable) NSString *nextShowText;        // "A seguire alle 20:00: …"
 @property (nonatomic, copy, nullable) NSString *onAirProgramCover;   // indirizzo della sua immagine
 @property (nonatomic, strong, nullable) NSImage *programImage;
 @property (nonatomic, strong, nullable) NSImage *programImageThumb;
@@ -770,7 +773,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.statusItem.button.toolTip = tip;
 
     // riga di stato
-    NSString *line1 = nil, *line2 = nil;
+    NSString *line1 = nil, *line2 = nil, *line3 = nil;
     switch (state) {
         case RTPlayerStateStopped:    line1 = @"Fermo"; break;
         case RTPlayerStateConnecting: line1 = @"Connessione in corso…"; break;
@@ -779,9 +782,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             if (self.track.isEmpty && self.currentShow) {
                 line1 = self.currentShow[@"name"];
                 line2 = [self.currentShow[@"host"] length] ? [@"con " stringByAppendingString:self.currentShow[@"host"]] : @"in onda adesso";
+                line3 = self.nextShowText;
             } else if (self.track.isEmpty) {
                 line1 = self.onAirProgram ?: @"In riproduzione";
-                if (self.onAirProgram) line2 = @"in onda adesso";
+                if (self.onAirProgram) {
+                    line2 = @"in onda adesso";
+                    line3 = self.nextShowText;
+                }
             } else if (self.track.title.length) {
                 line1 = self.track.title;
                 if ([self currentTrackIsFavorite]) line1 = [@"★ " stringByAppendingString:line1];
@@ -798,6 +805,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [status appendAttributedString:[[NSAttributedString alloc]
             initWithString:[@"\n" stringByAppendingString:RTTruncate(line2, RTMenuLineLength)]
                 attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:0] }]];
+    }
+    if (line2 && line3) {
+        [status appendAttributedString:[[NSAttributedString alloc]
+            initWithString:[@"\n" stringByAppendingString:RTTruncate(line3, RTMenuLineLength + 8)]
+                attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:[NSFont smallSystemFontSize]],
+                              NSForegroundColorAttributeName: [NSColor secondaryLabelColor] }]];
     }
     self.trackItem.attributedTitle = status;
     self.trackItem.image = state == RTPlayerStatePlaying
@@ -1079,6 +1092,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)setProgram:(NSString *)program cover:(NSString *)cover
 {
     self.onAirProgram = program;
+    if (!program) {
+        self.onAirNext = nil;
+        self.onAirNextStart = nil;
+    }
     if (!program) cover = nil;
     if ([cover isEqualToString:self.onAirProgramCover ?: @""] || (!cover && !self.onAirProgramCover)) return;
     self.onAirProgramCover = cover;
@@ -1097,6 +1114,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }];
 }
 
+- (void)onAirNextProgram:(NSString *)program start:(NSDate *)start
+{
+    self.onAirNext = program;
+    self.onAirNextStart = start;
+}
+
 - (void)onAirProgram:(NSString *)program cover:(NSString *)cover
 {
     if (self.player.state == RTPlayerStateStopped) return;
@@ -1108,8 +1131,16 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.trackArtworkFull = nil;
     }
     if (([program isEqualToString:self.onAirProgram ?: @""] || (!program && !self.onAirProgram))
-        && ([cover isEqualToString:self.onAirProgramCover ?: @""] || (!cover && !self.onAirProgramCover))) return;
+        && ([cover isEqualToString:self.onAirProgramCover ?: @""] || (!cover && !self.onAirProgramCover))) {
+        [self updateCurrentShow];   // il successivo potrebbe essere cambiato
+        return;
+    }
+    NSString *next = self.onAirNext;
+    NSDate *nextStart = self.onAirNextStart;
     [self setProgram:program cover:cover];
+    self.onAirNext = program ? next : nil;
+    self.onAirNextStart = program ? nextStart : nil;
+    [self updateCurrentShow];
     [self refresh];
 }
 
@@ -2318,7 +2349,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }
     NSUInteger index;
     NSArray *stations = [self currentGroupStations:&index];
-    [self.nowPlayingWindow updateTitle:title artist:artist station:self.currentStation
+    NSString *stationLine = self.currentStation;
+    if (playing && self.track.isEmpty && (self.currentShow || self.onAirProgram) && self.nextShowText && stationLine)
+        stationLine = [NSString stringWithFormat:@"%@ · %@", stationLine, self.nextShowText];
+    [self.nowPlayingWindow updateTitle:title artist:artist station:stationLine
                                quality:playing ? [self qualityText] : nil
                                artwork:(playing ? (self.trackArtworkFull ?: self.showImage ?: (self.currentShow ? nil : self.programImage)) : nil) ?: self.stationLogo playing:playing active:active
                               favorite:playing && [self currentTrackIsFavorite]
@@ -3036,24 +3070,39 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 /// Il programma del palinsesto personale in onda adesso sulla stazione scelta (con la sua foto).
 - (void)updateCurrentShow
 {
-    NSDictionary *show = nil;
+    NSDate *now = [NSDate date];
+    NSCalendar *cal = [NSCalendar currentCalendar];
+    NSMutableArray *personal = [NSMutableArray array];
     if (self.currentGroup && self.currentStation) {
-        show = [RTShows showOnAir:self.settings.shows group:self.currentGroup station:self.currentStation
-                             date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+        for (NSDictionary *s in self.settings.shows)
+            if ([s[@"group"] isEqual:self.currentGroup] && [s[@"station"] isEqual:self.currentStation]) [personal addObject:s];
     }
-    if (!show) {
-        // radio che non mandano né titoli né programma (Radio 24): il palinsesto già pronto, dall'indirizzo
-        static NSData *schedules;
-        static dispatch_once_t once;
-        dispatch_once(&once, ^{
-            NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
-            schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
-        });
-        NSString *url = self.currentGroup && self.currentStation
-            ? [self.bookmarks stationNamed:self.currentStation inGroup:self.currentGroup].url : self.adhocStation.url;
-        NSArray *builtIn = url ? [RTShows builtInShowsForURL:url schedules:schedules] : nil;
-        if (builtIn.count) show = [RTShows showOnAir:builtIn date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+    // radio che non mandano né titoli né programma (Radio 24): il palinsesto già pronto, dall'indirizzo
+    static NSData *schedules;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
+        schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
+    });
+    NSString *url = self.currentGroup && self.currentStation
+        ? [self.bookmarks stationNamed:self.currentStation inGroup:self.currentGroup].url : self.adhocStation.url;
+    NSArray *builtIn = url ? [RTShows builtInShowsForURL:url schedules:schedules] : nil;
+    NSDictionary *show = [RTShows showOnAir:personal date:now calendar:cal];
+    if (!show && builtIn.count) show = [RTShows showOnAir:builtIn date:now calendar:cal];
+
+    // a seguire: il primo che inizia, dal palinsesto personale e da quello già pronto; per la Rai dal servizio
+    NSDictionary *next = [RTShows nextShow:personal date:now calendar:cal];
+    NSDictionary *builtInNext = builtIn.count ? [RTShows nextShow:builtIn date:now calendar:cal] : nil;
+    if (builtInNext && (!next || [builtInNext[@"start"] compare:next[@"start"]] == NSOrderedAscending)) next = builtInNext;
+    NSString *nextText = nil;
+    if (next) nextText = [RTShows describeNext:next[@"show"][@"name"] ?: @"" start:next[@"start"] now:now calendar:cal];
+    else if (self.onAirNext && [self.onAirNextStart compare:now] == NSOrderedDescending)
+        nextText = [RTShows describeNext:self.onAirNext start:self.onAirNextStart now:now calendar:cal];
+    if (![nextText isEqualToString:self.nextShowText ?: @""] && (nextText || self.nextShowText)) {
+        self.nextShowText = nextText;
+        if ((show == nil && self.currentShow == nil) || [show isEqualToDictionary:self.currentShow ?: @{}]) [self refresh];
     }
+
     if ((show == nil && self.currentShow == nil) || [show isEqualToDictionary:self.currentShow ?: @{}]) return;
     self.currentShow = show;
     NSString *path = show[@"image"];

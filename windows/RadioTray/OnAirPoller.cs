@@ -20,6 +20,8 @@ namespace RadioTray
         public event Action<string, string, string> Song;   // titolo, artista, copertina
         /// <summary>Programma in onda (Rai, Radio Italia senza brano) e la sua immagine; null se non si sa.</summary>
         public event Action<string, string> Program;
+        /// <summary>Programma successivo (Rai) e la sua ora di inizio, in ora locale; null se non si sa.</summary>
+        public event Action<string, DateTime> NextProgram;
 
         public OnAirPoller(SynchronizationContext ui) { _ui = ui; }
 
@@ -64,12 +66,18 @@ namespace RadioTray
                             errors = 0;
                             if (kind == Kind.Rai)
                             {
-                                string program = OnAir.ProgramInfoFromRaiJson(json, DateTime.UtcNow, out string pcover);
-                                string pkey = program + "\n" + pcover;
+                                string program = OnAir.ProgramInfoFromRaiJson(json, DateTime.UtcNow, out string pcover, out string next, out DateTime nextUtc);
+                                DateTime nextLocal = next == null ? default : nextUtc.ToLocalTime();
+                                string pkey = program + "\n" + pcover + "\n" + next + "\n" + nextLocal.Ticks;
                                 if (pkey != last && !ct.IsCancellationRequested)
                                 {
                                     last = pkey;
-                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(program, pcover); }, null);
+                                    _ui.Post(_ =>
+                                    {
+                                        if (ct.IsCancellationRequested) return;
+                                        NextProgram?.Invoke(next, nextLocal);
+                                        Program?.Invoke(program, pcover);
+                                    }, null);
                                 }
                             }
                             else

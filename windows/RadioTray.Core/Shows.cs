@@ -81,6 +81,37 @@ namespace RadioTray
             return null;
         }
 
+        /// <summary>
+        /// Il primo programma che inizia dopo <paramref name="now"/>, nelle prossime 24 ore (con l'ora di inizio),
+        /// oppure null.
+        /// </summary>
+        public static Show Next(IEnumerable<Show> shows, DateTime now, out DateTime start)
+        {
+            start = default;
+            Show best = null;
+            foreach (var show in shows)
+            {
+                var slots = SlotsFromString(show.Slots);
+                if (slots == null) continue;
+                for (int offset = 0; offset <= 1; offset++)
+                {
+                    var day = now.Date.AddDays(offset);
+                    if ((show.Days & Alarm.DayBit(day)) == 0) continue;
+                    foreach (var (a, _) in slots)
+                    {
+                        var t = day.AddMinutes(a);
+                        if (t <= now || t > now.AddHours(24)) continue;
+                        if (best == null || t < start) { best = show; start = t; }
+                    }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>"A seguire alle 20:00: La Zanzara", oppure "Domani alle 6:00: …" se inizia il giorno dopo.</summary>
+        public static string DescribeNext(string name, DateTime start, DateTime now) =>
+            (start.Date > now.Date ? "Domani alle " : "A seguire alle ") + start.ToString("H:mm", CultureInfo.InvariantCulture) + ": " + name;
+
         /// <summary>Il programma del palinsesto personale in onda su quella stazione, oppure null.</summary>
         public static Show OnAir(IEnumerable<Show> shows, string group, string station, DateTime now) =>
             shows.FirstOrDefault(s => s.Group == group && s.Station == station && EndIfOnAir(s, now).HasValue);
