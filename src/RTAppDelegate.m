@@ -93,6 +93,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *ignoreTitlesItem;
 @property (nonatomic, strong) NSMenuItem *outputItem;
 @property (nonatomic, strong) NSMenuItem *scheduleItem;
+@property (nonatomic, strong) NSMenuItem *followItem;      // "☆ Segui questo programma"
+@property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
+@property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
+@property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
+@property (nonatomic, strong) NSMutableSet<NSString *> *showAlerts;   // avvisi già dati (chiave + ora di inizio)
 @property (nonatomic, strong) NSMenuItem *nowPlayingItem;
 @property (nonatomic, strong) RTRemoteController *remote;
 @property (nonatomic) NSInteger skinMonth;                         // mese della skin applicata alla finestra          // telecomando dal telefono
@@ -465,6 +470,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [self.menu addItem:[NSMenuItem separatorItem]];
     }
     self.trackItem = [self addItem:@"Fermo" action:@selector(copyTrack:) to:self.menu];
+    self.followItem = [self addItem:@"☆ Segui questo programma" action:@selector(toggleFollowCurrentShow:) to:self.menu];
+    self.followItem.indentationLevel = 1;
+    self.followItem.hidden = YES;
     self.actionItem = [self addItem:@"Accendi" action:@selector(togglePlay:) to:self.menu];
     self.volumeItem = [self buildVolumeItem];
     [self.menu addItem:self.volumeItem];
@@ -542,6 +550,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.addStationItem = [self addItem:@"Aggiungi alle stazioni…" action:@selector(addCurrentStation:) to:self.menu];
     self.sleepItem = [self addItem:@"Timer di spegnimento…" action:@selector(sleepTimerChosen:) to:self.menu];
     self.alarmItem = [self addItem:@"Radiosveglia…" action:@selector(configureAlarm:) to:self.menu];
+    self.todayItem = [self addItem:@"Palinsesto di oggi" action:NULL to:self.menu];
+    self.todayItem.submenu = [[NSMenu alloc] initWithTitle:@"Palinsesto di oggi"];
+    self.todayItem.submenu.autoenablesItems = NO;
+    self.followedItem = [self addItem:@"Programmi seguiti" action:NULL to:self.menu];
+    self.followedItem.submenu = [[NSMenu alloc] initWithTitle:@"Programmi seguiti"];
+    self.followedItem.submenu.autoenablesItems = NO;
     [self addItem:@"Palinsesto personale…" action:@selector(openShows:) to:self.menu].toolTip =
         @"I programmi che segui, con orari e foto: si vedono al posto del logo quando vanno in onda";
     [self addItem:@"Programmi…" action:@selector(openPrograms:) to:self.menu].toolTip =
@@ -578,6 +592,16 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     keysInfo.submenu = keysMenu;
     keysInfo.tag = 7;
     [prefsMenu addItem:keysInfo];
+    NSMenuItem *alertItem = [[NSMenuItem alloc] initWithTitle:@"Avviso dei programmi seguiti" action:NULL keyEquivalent:@""];
+    self.alertMenu = [[NSMenu alloc] initWithTitle:@"Avviso"];
+    self.alertMenu.autoenablesItems = NO;
+    for (NSNumber *m in @[@0, @5, @10, @15]) {
+        NSMenuItem *it = [self addItem:m.integerValue == 0 ? @"All'inizio" : [NSString stringWithFormat:@"%@ minuti prima", m]
+                                action:@selector(showAlertMinutesChosen:) to:self.alertMenu];
+        it.representedObject = m;
+    }
+    alertItem.submenu = self.alertMenu;
+    [prefsMenu addItem:alertItem];
     [self addItem:@"Controlla gli aggiornamenti automaticamente" action:@selector(toggleUpdateCheck:) to:prefsMenu].tag = 8;
     [self addItem:@"Installa gli aggiornamenti dall'app" action:@selector(toggleInstallUpdates:) to:prefsMenu].tag = 28;
     [prefsMenu addItem:[NSMenuItem separatorItem]];
@@ -889,6 +913,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     if (adhoc) {
         self.addStationItem.title = [NSString stringWithFormat:@"Aggiungi %@ alle stazioni…", [self currentStationLabel]];
     }
+
+    [self refreshFollowItems];
 
     RTStation *chosen = [self currentStationObject];
     NSURL *schedule = chosen ? [RTOnAir scheduleURLForStationURL:chosen.url name:chosen.name] : nil;
@@ -2077,6 +2103,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
     [self checkPrograms:now];
     [self updateCurrentShow];
+    [self checkFollowedShows:now];
 
     // radiosveglia
     if (self.settings.alarmEnabled && self.settings.alarmStation &&
@@ -3123,6 +3150,168 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         }];
     }
     [self refresh];
+}
+
+#pragma mark - Programmi seguiti
+
+- (NSData *)builtInSchedules
+{
+    static NSData *schedules;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
+        schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
+    });
+    return schedules;
+}
+
+/// I programmi della stazione scelta: palinsesto personale e già pronto.
+- (NSArray<NSDictionary *> *)currentStationShows
+{
+    NSMutableArray *list = [NSMutableArray array];
+    if (self.currentGroup && self.currentStation) {
+        for (NSDictionary *s in self.settings.shows)
+            if ([s[@"group"] isEqual:self.currentGroup] && [s[@"station"] isEqual:self.currentStation]) [list addObject:s];
+    }
+    NSString *url = [self currentStationObject].url;
+    NSArray *builtIn = url ? [RTShows builtInShowsForURL:url schedules:[self builtInSchedules]] : nil;
+    if (builtIn) [list addObjectsFromArray:builtIn];
+    return list;
+}
+
+- (BOOL)isFollowing:(NSDictionary *)show
+{
+    return [self.settings.followedShows containsObject:[RTShows followKeyForShow:show]];
+}
+
+- (void)toggleFollow:(NSDictionary *)show
+{
+    NSString *key = [RTShows followKeyForShow:show];
+    NSMutableArray *list = [self.settings.followedShows mutableCopy];
+    BOOL on = ![list containsObject:key];
+    if (on) [list addObject:key]; else [list removeObject:key];
+    self.settings.followedShows = list;
+    NSInteger lead = self.settings.showAlertMinutes;
+    [[RTNotifier shared] notifyTitle:on ? @"★ Programma seguito" : @"Programma non più seguito"
+                             message:on ? [NSString stringWithFormat:@"%@: ti avviso %@", show[@"name"],
+                                           lead == 0 ? @"quando inizia" : [NSString stringWithFormat:@"%ld minuti prima", (long)lead]]
+                                        : show[@"name"]];
+    [self refresh];
+}
+
+- (void)toggleFollowCurrentShow:(id)sender
+{
+    if (self.currentShow) [self toggleFollow:self.currentShow];
+}
+
+- (void)todayShowChosen:(NSMenuItem *)sender
+{
+    if ([sender.representedObject isKindOfClass:[NSDictionary class]]) [self toggleFollow:sender.representedObject];
+}
+
+- (void)unfollowChosen:(NSMenuItem *)sender
+{
+    NSMutableArray *list = [self.settings.followedShows mutableCopy];
+    [list removeObject:sender.representedObject];
+    self.settings.followedShows = list;
+    [self refresh];
+}
+
+- (void)showAlertMinutesChosen:(NSMenuItem *)sender
+{
+    self.settings.showAlertMinutes = [sender.representedObject integerValue];
+    [self refresh];
+}
+
+/// Voce "Segui questo programma", "Palinsesto di oggi" e "Programmi seguiti".
+- (void)refreshFollowItems
+{
+    BOOL showOnAir = self.player.state == RTPlayerStatePlaying && self.track.isEmpty && self.currentShow;
+    self.followItem.hidden = !showOnAir;
+    if (showOnAir) {
+        BOOL followed = [self isFollowing:self.currentShow];
+        self.followItem.title = followed ? @"★ Programma seguito (clic: non seguire più)" : @"☆ Segui questo programma";
+        self.followItem.toolTip = followed ? nil : @"Ti avviso prima che inizi, anche quando ascolti altro";
+    }
+
+    NSMenu *today = self.todayItem.submenu;
+    [today removeAllItems];
+    NSCalendar *cal = [NSCalendar currentCalendar];
+    for (NSDictionary *entry in [RTShows todayShows:[self currentStationShows] date:[NSDate date] calendar:cal]) {
+        NSInteger minute = [entry[@"minute"] integerValue];
+        NSDictionary *show = entry[@"show"];
+        BOOL followed = [self isFollowing:show];
+        NSMenuItem *it = [self addItem:[NSString stringWithFormat:@"%ld:%02ld   %@%@", (long)(minute / 60), (long)(minute % 60),
+                                        followed ? @"★ " : @"", RTTruncate(show[@"name"] ?: @"", 50)]
+                                action:@selector(todayShowChosen:) to:today];
+        it.representedObject = show;
+        it.toolTip = followed ? @"Clic: non seguire più" : @"Clic: segui (avviso prima che inizi)";
+    }
+    self.todayItem.hidden = today.numberOfItems == 0;
+
+    NSMenu *followedMenu = self.followedItem.submenu;
+    [followedMenu removeAllItems];
+    NSArray *keys = [self.settings.followedShows sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+        return [[RTShows followLabelForKey:a] localizedCaseInsensitiveCompare:[RTShows followLabelForKey:b]];
+    }];
+    for (NSString *key in keys) {
+        NSMenuItem *it = [self addItem:[@"★ " stringByAppendingString:[RTShows followLabelForKey:key]] action:@selector(unfollowChosen:) to:followedMenu];
+        it.representedObject = key;
+        it.toolTip = @"Clic: non seguire più";
+    }
+    if (keys.count == 0) [self addItem:@"Nessuno: segui un programma dal Palinsesto di oggi" action:NULL to:followedMenu].enabled = NO;
+    self.followedItem.title = [NSString stringWithFormat:@"Programmi seguiti (%lu)", (unsigned long)keys.count];
+
+    for (NSMenuItem *it in self.alertMenu.itemArray)
+        it.state = [it.representedObject integerValue] == self.settings.showAlertMinutes ? NSControlStateValueOn : NSControlStateValueOff;
+}
+
+/// Avviso dei programmi seguiti, qualche minuto prima che inizino (non se stai già ascoltando quella radio).
+- (void)checkFollowedShows:(NSDate *)now
+{
+    NSArray *followed = self.settings.followedShows;
+    if (followed.count == 0) return;
+    if (!self.showAlerts) self.showAlerts = [NSMutableSet set];
+    NSMutableArray *all = [NSMutableArray arrayWithArray:self.settings.shows];
+    [all addObjectsFromArray:[RTShows allBuiltInShows:[self builtInSchedules]]];
+    NSArray *due = [RTShows dueAlerts:all followed:followed date:now leadMinutes:self.settings.showAlertMinutes calendar:[NSCalendar currentCalendar]];
+    for (NSDictionary *alert in due) {
+        NSDictionary *show = alert[@"show"];
+        NSDate *start = alert[@"start"];
+        NSString *alertKey = [NSString stringWithFormat:@"%@\n%.0f", [RTShows followKeyForShow:show], start.timeIntervalSince1970];
+        if ([self.showAlerts containsObject:alertKey]) continue;
+        [self.showAlerts addObject:alertKey];
+        // la stazione da accendere: quella del palinsesto personale, o la prima dell'elenco con lo stream di quella radio
+        NSString *group = nil, *station = nil;
+        BOOL builtIn = [show[@"builtIn"] boolValue];
+        if (builtIn) {
+            for (RTGroup *g in self.bookmarks.groups) {
+                for (RTStation *s in g.stations) {
+                    NSArray *b = [RTShows builtInShowsForURL:s.url schedules:[self builtInSchedules]];
+                    if ([b.firstObject[@"station"] isEqual:show[@"station"]]) { group = g.name; station = s.name; break; }
+                }
+                if (station) break;
+            }
+        } else if ([self.bookmarks stationNamed:show[@"station"] inGroup:show[@"group"]]) {
+            group = show[@"group"];
+            station = show[@"station"];
+        }
+        BOOL listening = NO;
+        if (self.player.state != RTPlayerStateStopped) {
+            if (builtIn) {
+                NSString *url = [self currentStationObject].url;
+                listening = url && [[RTShows builtInShowsForURL:url schedules:[self builtInSchedules]].firstObject[@"station"] isEqual:show[@"station"]];
+            } else {
+                listening = [self.currentGroup isEqual:show[@"group"]] && [self.currentStation isEqual:show[@"station"]];
+            }
+        }
+        if (listening) continue;
+        NSLog(@"RadioTray: avviso del programma seguito %@", show[@"name"]);
+        NSString *title = [@"🎙 " stringByAppendingString:show[@"name"] ?: @""];
+        NSString *message = [RTShows describeAlertForStation:show[@"station"] ?: @"" start:start now:now];
+        if (station) [[RTNotifier shared] notifyListenTitle:title message:message info:@{ @"group": group, @"station": station }];
+        else [[RTNotifier shared] notifyTitle:title message:message];
+    }
 }
 
 - (void)openPrograms:(id)sender

@@ -17,6 +17,7 @@ namespace RadioTray
         public string Image;          // foto (percorso), facoltativa
         public string Cover;          // immagine dal sito della radio (indirizzo), per il programma che manda il servizio
         public bool BuiltIn;          // dal palinsesto già pronto (palinsesti.json), non personale
+        public bool FromService;      // arriva dal servizio della radio (Rai, Radio Italia): non si può seguire
         public string Podcast = "";   // palinsesto già pronto: nome del podcast se diverso dal programma, "-" se non c'è
         public string Publisher = ""; // palinsesto già pronto: editore su Apple Podcasts ("Radio 24"), per la copertina
 
@@ -106,6 +107,54 @@ namespace RadioTray
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// Chiave di un programma seguito, uguale su Mac e Windows: "gruppo\tstazione\tnome"; per i palinsesti già pronti
+        /// il gruppo è vuoto e la stazione è il nome della radio ("\tRadio 24\tLa Zanzara").
+        /// </summary>
+        public static string FollowKey(Show s) => (s.BuiltIn ? "" : s.Group) + "\t" + s.Station + "\t" + s.Name;
+
+        /// <summary>"La Zanzara (Radio 24)" dalla chiave.</summary>
+        public static string FollowLabel(string key)
+        {
+            var p = (key ?? "").Split('\t');
+            return p.Length == 3 ? $"{p[2]} ({p[1]})" : key;
+        }
+
+        /// <summary>I programmi che iniziano oggi, in ordine di orario (minuti dalla mezzanotte).</summary>
+        public static List<(int minute, Show show)> Today(IEnumerable<Show> shows, DateTime date)
+        {
+            int bit = Alarm.DayBit(date);
+            var list = new List<(int, Show)>();
+            foreach (var show in shows)
+            {
+                if ((show.Days & bit) == 0) continue;
+                foreach (var (a, _) in SlotsFromString(show.Slots) ?? new List<(int, int)>()) list.Add((a, show));
+            }
+            return list.OrderBy(x => x.Item1).ToList();
+        }
+
+        /// <summary>
+        /// I programmi seguiti per cui è ora di avvisare: iniziano entro <paramref name="leadMinutes"/> minuti (o sono
+        /// iniziati da meno di un minuto). Chi chiama ricorda quelli già avvisati (chiave e ora di inizio).
+        /// </summary>
+        public static List<(Show show, DateTime start)> DueAlerts(IEnumerable<Show> shows, ICollection<string> followed, DateTime now, int leadMinutes)
+        {
+            var due = new List<(Show, DateTime)>();
+            foreach (var show in shows)
+            {
+                if (!followed.Contains(FollowKey(show))) continue;
+                if (Next(new[] { show }, now.AddMinutes(-1), out DateTime start) != null && start.AddMinutes(-leadMinutes) <= now) due.Add((show, start));
+            }
+            return due;
+        }
+
+        /// <summary>"Tra 5 minuti su Radio 24", "Tra 1 minuto…", "Ora su Radio 24".</summary>
+        public static string DescribeAlert(string station, DateTime start, DateTime now)
+        {
+            int minutes = (int)Math.Ceiling((start - now).TotalMinutes);
+            return minutes <= 0 ? $"Ora su {station}" : minutes == 1 ? $"Tra 1 minuto su {station}" : $"Tra {minutes} minuti su {station}";
         }
 
         /// <summary>"A seguire alle 20:00: La Zanzara", oppure "Domani alle 6:00: …" se inizia il giorno dopo.</summary>

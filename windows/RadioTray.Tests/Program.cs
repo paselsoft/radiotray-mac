@@ -560,6 +560,26 @@ static class Program
         Eq(Shows.Next(sched, friNight, out DateTime st2).Name, "Sabato");
         Eq(Shows.DescribeNext("Sabato", st2, friNight), "Domani alle 6:00: Sabato");
         Check(Shows.Next(sched, new DateTime(2026, 12, 5, 10, 0, 0), out _) == null);   // sabato: niente nelle 24 ore
+
+        // programmi seguiti
+        var zanzara = new Show { Name = "La Zanzara", Station = "Radio 24", BuiltIn = true, Days = Alarm.Weekdays, Slots = "18:30-21:00" };
+        var melog = new Show { Name = "Melog", Group = "Radio italiane", Station = "Radio 24", Days = Alarm.Weekdays, Slots = "12:15-13:00, 23:10-24:00" };
+        Eq(Shows.FollowKey(zanzara), "\tRadio 24\tLa Zanzara");
+        Eq(Shows.FollowKey(melog), "Radio italiane\tRadio 24\tMelog");
+        Eq(Shows.FollowLabel(Shows.FollowKey(zanzara)), "La Zanzara (Radio 24)");
+        var today = Shows.Today(new[] { zanzara, melog }, new DateTime(2026, 12, 3));
+        Eq(string.Join(",", today.Select(x => x.minute + " " + x.show.Name)), "735 Melog,1110 La Zanzara,1390 Melog");
+        Eq(Shows.Today(new[] { zanzara }, new DateTime(2026, 12, 5)).Count, 0);   // sabato
+        var followed = new HashSet<string> { Shows.FollowKey(zanzara) };
+        var both = new[] { zanzara, melog };
+        Eq(Shows.DueAlerts(both, followed, new DateTime(2026, 12, 3, 18, 20, 0), 5).Count, 0);
+        var due = Shows.DueAlerts(both, followed, new DateTime(2026, 12, 3, 18, 25, 0), 5);
+        Eq(due.Count, 1);
+        Eq(due[0].start, new DateTime(2026, 12, 3, 18, 30, 0));
+        Eq(Shows.DueAlerts(both, followed, new DateTime(2026, 12, 3, 18, 30, 30), 0).Count, 1);   // all'inizio
+        Eq(Shows.DueAlerts(both, followed, new DateTime(2026, 12, 3, 18, 32, 0), 0).Count, 0);    // troppo tardi
+        Eq(Shows.DescribeAlert("Radio 24", new DateTime(2026, 12, 3, 18, 30, 0), new DateTime(2026, 12, 3, 18, 25, 0)), "Tra 5 minuti su Radio 24");
+        Eq(Shows.DescribeAlert("Radio 24", new DateTime(2026, 12, 3, 18, 30, 0), new DateTime(2026, 12, 3, 18, 30, 20)), "Ora su Radio 24");
         var rip = OnAir.SongFromRadioItaliaJson(@"{""program"":""Classifica"",""image"":""https://b/c.jpg""}", out string ricover);
         Eq(rip.Value.title, "Classifica");
         Eq(ricover, "https://b/c.jpg");

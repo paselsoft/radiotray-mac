@@ -68,4 +68,4 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
 - [ ] **27. Apri il sito della stazione**
 - [ ] **28. Trascina e ascolta**: un link o una playlist trascinati sulla finestra In riproduzione
-- [ ] **30. Programmi seguiti**: ★ su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta"
+- [ ] 🚧 **30. Programmi seguiti**: ★ su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta"

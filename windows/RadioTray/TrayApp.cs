@@ -40,6 +40,8 @@ namespace RadioTray
         private SearchWindow _searchWindow;
         private StationEditor _stationEditor;
         private TrackInfo _balloonTrack;      // brano dell'ultima notifica: un clic lo aggiunge ai preferiti
+        private Action _balloonListen;        // avviso di un programma seguito: un clic accende la radio
+        private readonly HashSet<string> _showAlerts = new HashSet<string>();   // avvisi già dati (chiave + ora di inizio)
         private const int HistoryLimit = 50;
         private string _image;                // campo "image" della stazione (logo scelto nel file)
         private string _officialCover;        // copertina mandata dalla radio per il prossimo titolo (RDS, GEDI)
@@ -389,6 +391,7 @@ namespace RadioTray
             _balloonTrack = null;
             _balloonUrl = null;
             _balloonRelease = null;
+            _balloonListen = null;
             _icon.ShowBalloonTip(5000, TrackInfo.Truncate(title, 63), TrackInfo.Truncate(string.IsNullOrEmpty(text) ? " " : text, 250), icon);
         }
 
@@ -467,6 +470,12 @@ namespace RadioTray
                 _menu.Items.Add(Item("🎙 " + Escape(Truncate(_currentShow.Name)), ShowShows));
                 _menu.Items.Add(Item("    " + Escape(Truncate(_currentShow.Subtitle)), ShowShows));
                 if (_nextText != null) _menu.Items.Add(Item("    " + Escape(TrackInfo.Truncate(_nextText, 60)), ShowShows));
+                if (!_currentShow.FromService)
+                {
+                    var show = _currentShow;
+                    bool followed = _settings.FollowedShows.Contains(Shows.FollowKey(show));
+                    _menu.Items.Add(Item(followed ? "    ★ Programma seguito (clic: non seguire più)" : "    ☆ Segui questo programma", () => ToggleFollow(show)));
+                }
                 _menu.Items.Add(new ToolStripSeparator());
             }
 
@@ -536,6 +545,9 @@ namespace RadioTray
             var alarmItem = Item(alarm, ConfigureAlarm);
             alarmItem.Checked = _settings.AlarmEnabled;
             _menu.Items.Add(alarmItem);
+            var todayMenu = TodayMenu();
+            if (todayMenu != null) _menu.Items.Add(todayMenu);
+            _menu.Items.Add(FollowedMenu());
             _menu.Items.Add(Item("Palinsesto personale…", ShowShows));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(Item("Cerca stazioni…", ShowSearch));
@@ -593,6 +605,15 @@ namespace RadioTray
             volumes.Checked = _settings.StationVolumesEnabled;
             volumes.ToolTipText = "Le radio non hanno tutte lo stesso volume: quello che scegli per una stazione torna ogni volta che la ascolti";
             prefs.DropDownItems.Add(volumes);
+            var alertMenu = new ToolStripMenuItem("Avviso dei programmi seguiti");
+            foreach (int m in new[] { 0, 5, 10, 15 })
+            {
+                int minutes = m;
+                var it = Item(minutes == 0 ? "All'inizio" : $"{minutes} minuti prima", () => { _settings.ShowAlertMinutes = minutes; _settings.Save(); });
+                it.Checked = _settings.ShowAlertMinutes == minutes;
+                alertMenu.DropDownItems.Add(it);
+            }
+            prefs.DropDownItems.Add(alertMenu);
             var pause = new ToolStripMenuItem("Pausa automatica");
             var onLock = Item("Spegni quando blocchi il PC (Win+L)", () => { _settings.PauseOnLock = !_settings.PauseOnLock; _settings.Save(); });
             onLock.Checked = _settings.PauseOnLock;
@@ -688,10 +709,13 @@ namespace RadioTray
             var t = _balloonTrack;
             string url = _balloonUrl;
             var release = _balloonRelease;
+            var listen = _balloonListen;
             _balloonTrack = null;
             _balloonUrl = null;
             _balloonRelease = null;
-            if (release != null) OfferUpdate(release);
+            _balloonListen = null;
+            if (listen != null) listen();
+            else if (release != null) OfferUpdate(release);
             else if (url != null) Ui.OpenInBrowser(url);
             else if (t != null) AddFavorite(t.Title, t.Artist, _station);
             else ShowMenu();
@@ -1125,6 +1149,7 @@ namespace RadioTray
             {
                 _lastAlarmCheck = now;
                 CheckAlarm(now);
+                CheckFollowedShows(now);
             }
         }
 
@@ -1393,7 +1418,7 @@ namespace RadioTray
                 show = Shows.OnAir(personal, now);
                 if (show == null && radio != null) show = Shows.OnAir(radio.Shows, now);
                 if (show == null && !string.IsNullOrEmpty(_serviceProgram))
-                    show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true, Cover = _serviceCover };
+                    show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true, Cover = _serviceCover, FromService = true };
                 // a seguire: il primo che inizia, dal palinsesto personale e da quello già pronto; per la Rai dal servizio
                 var next = Shows.Next(personal, now, out DateTime start);
                 if (radio != null)
@@ -1416,6 +1441,92 @@ namespace RadioTray
             if (show != null) Log.Write($"In onda: {show.Name}" + (show.BuiltIn ? " (palinsesto già pronto)" : ""));
             UpdateTooltip();
             RefreshImage();
+        }
+
+        /// <summary>I programmi della stazione in ascolto: palinsesto personale e già pronto.</summary>
+        private List<Show> CurrentStationShows()
+        {
+            var list = new List<Show>();
+            if (_station == null) return list;
+            if (!_openedUrl && _group != null) list.AddRange(_settings.Shows.Where(s => s.Group == _group && s.Station == _station));
+            var radio = _url != null ? Shows.RadioForUrl(BuiltInSchedules, _url) : null;
+            if (radio != null) list.AddRange(radio.Shows);
+            return list;
+        }
+
+        private void ToggleFollow(Show show)
+        {
+            string key = Shows.FollowKey(show);
+            if (!_settings.FollowedShows.Remove(key)) _settings.FollowedShows.Add(key);
+            _settings.Save();
+            bool on = _settings.FollowedShows.Contains(key);
+            Notify(on ? "★ Programma seguito" : "Programma non più seguito",
+                   on ? $"{show.Name}: ti avviso {(_settings.ShowAlertMinutes == 0 ? "quando inizia" : $"{_settings.ShowAlertMinutes} minuti prima")}" : show.Name,
+                   ToolTipIcon.Info, force: true);
+        }
+
+        /// <summary>"Palinsesto di oggi": i programmi della stazione in ascolto, con la ★ su quelli seguiti.</summary>
+        private ToolStripMenuItem TodayMenu()
+        {
+            var today = Shows.Today(CurrentStationShows(), DateTime.Now);
+            if (today.Count == 0) return null;
+            var menu = new ToolStripMenuItem("Palinsesto di oggi");
+            foreach (var (minute, show) in today)
+            {
+                var s = show;
+                bool followed = _settings.FollowedShows.Contains(Shows.FollowKey(s));
+                string text = $"{minute / 60}:{minute % 60:00}   {(followed ? "★ " : "")}{Escape(TrackInfo.Truncate(s.Name, 50))}";
+                var it = Item(text, () => ToggleFollow(s));
+                it.ToolTipText = followed ? "Clic: non seguire più" : "Clic: segui (avviso prima che inizi)";
+                menu.DropDownItems.Add(it);
+            }
+            return menu;
+        }
+
+        /// <summary>"Programmi seguiti": un clic smette di seguire.</summary>
+        private ToolStripMenuItem FollowedMenu()
+        {
+            var menu = new ToolStripMenuItem($"Programmi seguiti ({_settings.FollowedShows.Count})");
+            if (_settings.FollowedShows.Count == 0)
+            {
+                menu.DropDownItems.Add(Item("Nessuno: segui un programma dal Palinsesto di oggi", null, false));
+                return menu;
+            }
+            foreach (var key in _settings.FollowedShows.OrderBy(Shows.FollowLabel, StringComparer.CurrentCultureIgnoreCase))
+            {
+                string k = key;
+                var it = Item("★ " + Escape(Shows.FollowLabel(k)), () => { _settings.FollowedShows.Remove(k); _settings.Save(); });
+                it.ToolTipText = "Clic: non seguire più";
+                menu.DropDownItems.Add(it);
+            }
+            return menu;
+        }
+
+        /// <summary>Avviso dei programmi seguiti, qualche minuto prima che inizino (non se stai già ascoltando quella radio).</summary>
+        private void CheckFollowedShows(DateTime now)
+        {
+            if (_settings.FollowedShows.Count == 0) return;
+            var all = _settings.Shows.Concat(BuiltInSchedules.SelectMany(r => r.Shows));
+            foreach (var (show, start) in Shows.DueAlerts(all, _settings.FollowedShows, now, _settings.ShowAlertMinutes))
+            {
+                string alertKey = Shows.FollowKey(show) + "\n" + start.Ticks;
+                if (!_showAlerts.Add(alertKey)) continue;
+                var radio = show.BuiltIn ? BuiltInSchedules.FirstOrDefault(r => r.Shows.Contains(show)) : null;
+                (string group, Station station) target = default;
+                if (radio != null)
+                    target = AllStations().Where(x => Shows.RadioForUrl(BuiltInSchedules, x.station.Url) == radio)
+                                          .Select(x => (x.group.Name, x.station)).FirstOrDefault();
+                else if (_bookmarks.StationNamed(show.Station, show.Group) is Station st)
+                    target = (show.Group, st);
+                bool listening = _player.State != PlayerState.Stopped &&
+                                 (radio != null ? _url != null && Shows.RadioForUrl(BuiltInSchedules, _url) == radio
+                                                : !_openedUrl && _group == show.Group && _station == show.Station);
+                if (listening) continue;
+                Log.Write($"Avviso del programma seguito: {show.Name} alle {start:HH:mm}");
+                string text = Shows.DescribeAlert(show.Station, start, now) + (target.station != null ? "\n(clic qui: ascolta)" : "");
+                Notify("🎙 " + show.Name, text, ToolTipIcon.Info, force: true);
+                if (target.station != null) _balloonListen = () => PlayStation(target.group, target.station);
+            }
         }
 
         private void ShowShows()
@@ -1462,6 +1573,8 @@ namespace RadioTray
             b.Settings[Backup.KeyIgnored] = _settings.IgnoredTitleStations.Cast<object>().ToList();
             b.Settings["hot-keys"] = _settings.HotKeys;
             b.Settings["shows"] = _settings.Shows.Select(Shows.ShowToJson).Cast<object>().ToList();
+            b.Settings["followed-shows"] = _settings.FollowedShows.Cast<object>().ToList();
+            b.Settings["show-alert-minutes"] = _settings.ShowAlertMinutes;
             b.Settings["alarm-enabled"] = _settings.AlarmEnabled;
             b.Settings["alarm-minutes"] = _settings.AlarmMinutes;
             b.Settings["alarm-days"] = _settings.AlarmDays;
@@ -1613,6 +1726,7 @@ namespace RadioTray
                 }
             }
             foreach (var k in b.SettingStrings(Backup.KeySwapped)) if (!_settings.SwappedStations.Contains(k)) _settings.SwappedStations.Add(k);
+            foreach (var k in b.SettingStrings("followed-shows")) if (!_settings.FollowedShows.Contains(k)) _settings.FollowedShows.Add(k);
             foreach (var k in b.SettingStrings(Backup.KeyIgnored)) if (!_settings.IgnoredTitleStations.Contains(k)) _settings.IgnoredTitleStations.Add(k);
             _settings.Save();
             Log.Write($"Backup importato da {path}: {stations} stazioni, {favorites} preferiti, {history} ascoltati, {shows} programmi");

@@ -13,6 +13,8 @@ static NSString *const kLastURL = @"last-opened-url";
 static NSString *const kHotKeys = @"hot-keys";
 static NSString *const kCheckUpdates = @"check-for-updates";
 static NSString *const kInstallUpdates = @"install-updates";
+static NSString *const kFollowedShows = @"followed-shows";
+static NSString *const kShowAlertMinutes = @"show-alert-minutes";
 static NSString *const kLastUpdateCheck = @"last-update-check";
 static NSString *const kTitleInBar = @"tag-info-in-label";
 static NSString *const kArtwork = @"artwork";
@@ -70,6 +72,7 @@ static NSString *const kRemoteToken = @"remote-token";
             kHotKeys: @YES,
             kCheckUpdates: @YES,
             kInstallUpdates: @YES,
+            kShowAlertMinutes: @5,
             kTitleInBar: @NO,
             kArtwork: @YES,
             kMenuLogos: @YES,
@@ -131,6 +134,12 @@ static NSString *const kRemoteToken = @"remote-token";
 
 - (BOOL)checkForUpdates { return [self.d boolForKey:kCheckUpdates]; }
 - (void)setCheckForUpdates:(BOOL)v { [self.d setBool:v forKey:kCheckUpdates]; }
+
+- (NSArray<NSString *> *)followedShows { return [self.d stringArrayForKey:kFollowedShows] ?: @[]; }
+- (void)setFollowedShows:(NSArray<NSString *> *)v { [self.d setObject:v ?: @[] forKey:kFollowedShows]; }
+
+- (NSInteger)showAlertMinutes { return MAX(0, MIN(60, [self.d integerForKey:kShowAlertMinutes])); }
+- (void)setShowAlertMinutes:(NSInteger)v { [self.d setInteger:v forKey:kShowAlertMinutes]; }
 
 - (BOOL)installUpdates { return [self.d boolForKey:kInstallUpdates]; }
 - (void)setInstallUpdates:(BOOL)v { [self.d setBool:v forKey:kInstallUpdates]; }

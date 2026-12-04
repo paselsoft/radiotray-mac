@@ -77,6 +77,26 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return nil;
 }
 
++ (NSArray<NSDictionary *> *)allBuiltInShows:(NSData *)json
+{
+    id root = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL] : nil;
+    NSArray *radios = [root isKindOfClass:[NSDictionary class]] ? root[@"radios"] : nil;
+    if (![radios isKindOfClass:[NSArray class]]) return @[];
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSDictionary *radio in radios) {
+        if (![radio isKindOfClass:[NSDictionary class]]) continue;
+        for (NSDictionary *show in [radio[@"shows"] isKindOfClass:[NSArray class]] ? radio[@"shows"] : @[]) {
+            if (![show isKindOfClass:[NSDictionary class]] || ![show[@"name"] isKindOfClass:[NSString class]]) continue;
+            NSMutableDictionary *m = [show mutableCopy];
+            m[@"builtIn"] = @YES;
+            m[@"station"] = radio[@"name"] ?: @"";
+            if ([radio[@"podcasts"] isKindOfClass:[NSString class]]) m[@"publisher"] = radio[@"podcasts"];
+            [out addObject:m];
+        }
+    }
+    return out;
+}
+
 + (NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar
 {
     NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:date];
@@ -128,6 +148,56 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:start];
     BOOL tomorrow = ![calendar isDate:start inSameDayAsDate:now];
     return [NSString stringWithFormat:@"%@ alle %ld:%02ld: %@", tomorrow ? @"Domani" : @"A seguire", (long)c.hour, (long)c.minute, name];
+}
+
++ (NSString *)followKeyForShow:(NSDictionary *)show
+{
+    NSString *group = [show[@"builtIn"] boolValue] ? @"" : ([show[@"group"] isKindOfClass:[NSString class]] ? show[@"group"] : @"");
+    NSString *station = [show[@"station"] isKindOfClass:[NSString class]] ? show[@"station"] : @"";
+    NSString *name = [show[@"name"] isKindOfClass:[NSString class]] ? show[@"name"] : @"";
+    return [NSString stringWithFormat:@"%@\t%@\t%@", group, station, name];
+}
+
++ (NSString *)followLabelForKey:(NSString *)key
+{
+    NSArray *p = [key componentsSeparatedByString:@"\t"];
+    return p.count == 3 ? [NSString stringWithFormat:@"%@ (%@)", p[2], p[1]] : key;
+}
+
++ (NSArray<NSDictionary *> *)todayShows:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar
+{
+    NSUInteger bit = RTDayBit(date, calendar);
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSDictionary *show in shows) {
+        if (![show isKindOfClass:[NSDictionary class]] || !([show[@"days"] unsignedIntegerValue] & bit)) continue;
+        NSArray *slots = [show[@"slots"] isKindOfClass:[NSString class]] ? [self slotsFromString:show[@"slots"]] : nil;
+        for (NSArray<NSNumber *> *slot in slots) [out addObject:@{ @"minute": slot[0], @"show": show }];
+    }
+    [out sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [a[@"minute"] compare:b[@"minute"]];
+    }];
+    return out;
+}
+
++ (NSArray<NSDictionary *> *)dueAlerts:(NSArray<NSDictionary *> *)shows followed:(NSArray<NSString *> *)followed
+                                  date:(NSDate *)date leadMinutes:(NSInteger)lead calendar:(NSCalendar *)calendar
+{
+    NSMutableArray *out = [NSMutableArray array];
+    NSSet *keys = [NSSet setWithArray:followed ?: @[]];
+    for (NSDictionary *show in shows) {
+        if (![show isKindOfClass:[NSDictionary class]] || ![keys containsObject:[self followKeyForShow:show]]) continue;
+        NSDictionary *next = [self nextShow:@[show] date:[date dateByAddingTimeInterval:-60] calendar:calendar];
+        if (next && [[next[@"start"] dateByAddingTimeInterval:-60.0 * lead] compare:date] != NSOrderedDescending) [out addObject:next];
+    }
+    return out;
+}
+
++ (NSString *)describeAlertForStation:(NSString *)station start:(NSDate *)start now:(NSDate *)now
+{
+    NSInteger minutes = (NSInteger)ceil([start timeIntervalSinceDate:now] / 60.0);
+    if (minutes <= 0) return [NSString stringWithFormat:@"Ora su %@", station];
+    return minutes == 1 ? [NSString stringWithFormat:@"Tra 1 minuto su %@", station]
+                        : [NSString stringWithFormat:@"Tra %ld minuti su %@", (long)minutes, station];
 }
 
 @end

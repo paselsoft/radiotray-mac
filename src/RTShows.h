@@ -15,8 +15,23 @@ NS_ASSUME_NONNULL_BEGIN
                                 date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Il programma in onda in un palinsesto già pronto, senza guardare la stazione (vedi palinsesti.json); nil se nessuno.
 + (nullable NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// Tutti i programmi dei palinsesti già pronti, di tutte le radio (come builtInShowsForURL:) (testabile).
++ (NSArray<NSDictionary *> *)allBuiltInShows:(nullable NSData *)json;
 /// Il primo programma che inizia dopo date, nelle prossime 24 ore: {"show": programma, "start": NSDate}; nil se nessuno (testabile).
 + (nullable NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// Chiave di un programma seguito, uguale su Windows: "gruppo\tstazione\tnome"; per i palinsesti già pronti il
+/// gruppo è vuoto e la stazione è il nome della radio (testabile).
++ (NSString *)followKeyForShow:(NSDictionary *)show;
+/// "La Zanzara (Radio 24)" dalla chiave (testabile).
++ (NSString *)followLabelForKey:(NSString *)key;
+/// I programmi che iniziano oggi, in ordine di orario: [{"minute": minuti dalla mezzanotte, "show"}] (testabile).
++ (NSArray<NSDictionary *> *)todayShows:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
+/// I programmi seguiti per cui è ora di avvisare: iniziano entro leadMinutes minuti (o sono iniziati da meno di un
+/// minuto): [{"show", "start"}]. Chi chiama ricorda quelli già avvisati (testabile).
++ (NSArray<NSDictionary *> *)dueAlerts:(NSArray<NSDictionary *> *)shows followed:(NSArray<NSString *> *)followed
+                                  date:(NSDate *)date leadMinutes:(NSInteger)lead calendar:(NSCalendar *)calendar;
+/// "Tra 5 minuti su Radio 24", "Tra 1 minuto…", "Ora su Radio 24" (testabile).
++ (NSString *)describeAlertForStation:(NSString *)station start:(NSDate *)start now:(NSDate *)now;
 /// "A seguire alle 20:00: La Zanzara", oppure "Domani alle 6:00: …" se inizia il giorno dopo (testabile).
 + (NSString *)describeNext:(NSString *)name start:(NSDate *)start now:(NSDate *)now calendar:(NSCalendar *)calendar;
 /// Dal file palinsesti.json: i programmi della radio a cui appartiene quell'indirizzo (riconosciuta da una parte

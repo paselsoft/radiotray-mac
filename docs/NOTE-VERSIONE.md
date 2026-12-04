@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.26 (Mac e Windows 0.13.0)
+- **Programmi seguiti**: "☆ Segui questo programma" sotto il programma in onda, oppure un clic su un programma del
+  nuovo sottomenu "Palinsesto di oggi" (Radio 24 e palinsesto personale). Qualche minuto prima che inizi arriva
+  l'avviso "Tra 5 minuti su Radio 24: La Zanzara"; un clic (sul Mac il pulsante "Ascolta") accende la radio. Non arriva
+  se la stai già ascoltando. "Programmi seguiti" nel menu li elenca (un clic smette di seguire); l'anticipo si sceglie
+  in Preferenze ▸ Avviso dei programmi seguiti (all'inizio, 5, 10 o 15 minuti prima). Vanno anche nel backup
+
 ### Novità della 1.25 (Mac e Windows 0.12.0)
 - **"A seguire"**: sotto il programma in onda c'è anche il successivo con l'orario ("A seguire alle 20:00: La
   Zanzara", oppure "Domani alle 6:00: …" la sera tardi), nel menu e nella finestra In riproduzione. Vale per Radio 24

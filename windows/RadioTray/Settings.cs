@@ -28,7 +28,9 @@ namespace RadioTray
         public string Skin = "auto";
         public bool CheckUpdates = true;          // avviso di nuova versione, al massimo una volta al giorno
         public bool InstallUpdates = true;
-        public int SearchMinBitrate;              // Cerca stazioni: qualità minima (kbps), 0 = tutte        // la nuova versione si installa dall'app (con un clic), invece di aprire la pagina
+        public int SearchMinBitrate;
+        public List<string> FollowedShows = new List<string>();   // programmi seguiti (Shows.FollowKey)
+        public int ShowAlertMinutes = 5;          // avviso dei programmi seguiti: minuti prima dell'inizio (0 = all'inizio)              // Cerca stazioni: qualità minima (kbps), 0 = tutte        // la nuova versione si installa dall'app (con un clic), invece di aprire la pagina
         public string LastUpdateCheck;            // data ISO 8601 (UTC)
         public bool StationVolumesEnabled = true; // ricorda il volume di ogni stazione
         public Dictionary<string, int> StationVolumes = new Dictionary<string, int>();   // chiave come le altre impostazioni per stazione
@@ -72,6 +74,8 @@ namespace RadioTray
                 s.LastUpdateCheck = Str("lastUpdateCheck");
                 s.InstallUpdates = Bool("installUpdates", true);
                 s.SearchMinBitrate = Int("searchMinBitrate", 0);
+                s.FollowedShows = Strings("followedShows");
+                s.ShowAlertMinutes = Math.Max(0, Math.Min(60, Int("showAlertMinutes", 5)));
                 s.StationVolumesEnabled = Bool("stationVolumesEnabled", true);
                 if (d.TryGetValue("stationVolumes", out var sv) && sv is Dictionary<string, object> svd)
                     foreach (var kv in svd) if (kv.Value is double sd) s.StationVolumes[kv.Key] = Math.Max(0, Math.Min(100, (int)sd));
@@ -120,6 +124,8 @@ namespace RadioTray
                 ["lastUpdateCheck"] = LastUpdateCheck,
                 ["installUpdates"] = InstallUpdates,
                 ["searchMinBitrate"] = SearchMinBitrate,
+                ["followedShows"] = FollowedShows.Cast<object>().ToList(),
+                ["showAlertMinutes"] = ShowAlertMinutes,
                 ["stationVolumesEnabled"] = StationVolumesEnabled,
                 ["stationVolumes"] = StationVolumes.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
                 ["outputDevice"] = OutputDevice,

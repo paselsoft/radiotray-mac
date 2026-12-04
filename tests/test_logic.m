@@ -1216,6 +1216,28 @@ int main(int argc, const char *argv[])
             CHECK_EQ(pnext[@"next"], @"Radio anch'io");
             CHECK_EQ(pnext[@"nextStart"], @"1763251500");
             CHECK([RTOnAir programInfoFromRaiJSON:palNext atDate:[NSDate dateWithTimeIntervalSince1970:1763251500]][@"next"] == nil);
+            // 1.26: programmi seguiti
+            NSDictionary *zanzara = built[0];   // La Zanzara, Radio 24, lun-ven 18:30-21:00
+            CHECK_EQ([RTShows followKeyForShow:zanzara], @"\tRadio 24\tLa Zanzara");
+            CHECK_EQ([RTShows followKeyForShow:shows[0]], @"Radio italiane\tRadio 24\tMelog");
+            CHECK_EQ([RTShows followLabelForKey:@"\tRadio 24\tLa Zanzara"], @"La Zanzara (Radio 24)");
+            NSArray *todayList = [RTShows todayShows:(@[zanzara, shows[0]]) date:at(16, 9, 0) calendar:cal];
+            CHECK(todayList.count == 3);
+            CHECK_EQ(todayList[0][@"minute"], @735);
+            CHECK_EQ(todayList[1][@"show"][@"name"], @"La Zanzara");
+            CHECK([RTShows todayShows:(@[zanzara]) date:at(21, 9, 0) calendar:cal].count == 0);   // sabato
+            NSArray *follow = @[[RTShows followKeyForShow:zanzara]];
+            NSArray *both = @[zanzara, shows[0]];
+            CHECK([RTShows dueAlerts:both followed:follow date:at(16, 18, 20) leadMinutes:5 calendar:cal].count == 0);
+            NSArray *dueList = [RTShows dueAlerts:both followed:follow date:at(16, 18, 25) leadMinutes:5 calendar:cal];
+            CHECK(dueList.count == 1);
+            CHECK_EQ(dueList[0][@"start"], at(16, 18, 30));
+            CHECK([RTShows dueAlerts:both followed:follow date:at(16, 18, 30) leadMinutes:0 calendar:cal].count == 1);
+            CHECK([RTShows dueAlerts:both followed:follow date:at(16, 18, 32) leadMinutes:0 calendar:cal].count == 0);
+            CHECK_EQ(([RTShows describeAlertForStation:@"Radio 24" start:at(16, 18, 30) now:at(16, 18, 25)]), @"Tra 5 minuti su Radio 24");
+            CHECK_EQ(([RTShows describeAlertForStation:@"Radio 24" start:at(16, 18, 30) now:at(16, 18, 30)]), @"Ora su Radio 24");
+            CHECK([RTShows allBuiltInShows:sched].count == 1);
+            CHECK_EQ([RTShows allBuiltInShows:sched][0][@"station"], @"Radio 24");
         }
         // 1.16.0: motore ffmpeg per Ogg, Opus e FLAC
         {

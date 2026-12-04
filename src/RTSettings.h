@@ -16,7 +16,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSString *lastOpenedURL; // ultimo indirizzo di "Apri URL…"
 @property (nonatomic) BOOL hotKeys;                           // scorciatoie ⌃⌥, predefinito YES
 @property (nonatomic) BOOL checkForUpdates;                   // predefinito YES
-@property (nonatomic) BOOL installUpdates;                    // nuova versione installata dall'app con un clic; predefinito YES
+@property (nonatomic) BOOL installUpdates;
+@property (nonatomic, copy) NSArray<NSString *> *followedShows;  // programmi seguiti (chiavi di RTShows followKeyForShow:)
+@property (nonatomic) NSInteger showAlertMinutes;             // avviso dei programmi seguiti: minuti prima (0 = all'inizio); predefinito 5                    // nuova versione installata dall'app con un clic; predefinito YES
 @property (nonatomic, strong, nullable) NSDate *lastUpdateCheck;
 @property (nonatomic) BOOL titleInMenuBar;                    // "Artista – Titolo" accanto all'icona, predefinito NO
 @property (nonatomic) BOOL artwork;                           // copertine degli album, predefinito YES

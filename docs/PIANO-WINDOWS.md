@@ -307,6 +307,15 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.13.0: programmi seguiti
+- Chiave comune con il Mac `Shows.FollowKey` = "gruppo\tstazione\tnome" (gruppo vuoto per i palinsesti già pronti,
+  stazione = nome della radio); impostazioni `followedShows` e `showAlertMinutes` (predefinito 5), nel backup come
+  `followed-shows` e `show-alert-minutes`.
+- `Shows.Today` (sottomenu "Palinsesto di oggi"), `Shows.DueAlerts` (inizio entro l'anticipo o da meno di un minuto;
+  gli avvisi già dati si ricordano con chiave + ora di inizio), `Shows.DescribeAlert`. Controllo ogni 15 secondi con
+  la radiosveglia; la stazione da accendere è quella del palinsesto personale o la prima dell'elenco con lo stream di
+  quella radio. I programmi che arrivano dal servizio della radio (Rai) non si possono ancora seguire.
+
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
   `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),

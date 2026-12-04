@@ -24,7 +24,10 @@ Uso
 - Ascoltati di recente: gli ultimi 20 brani (ne ricorda 50); un clic lo aggiunge ai preferiti.
 - Radio 24 non manda né titoli né il nome del programma: RadioTray ha il suo palinsesto già pronto e mostra
   il programma in onda con il conduttore e la copertina del suo podcast. Sotto c'è anche il programma
-  successivo ("A seguire alle 20:00: La Zanzara"), come per le radio Rai e per il palinsesto personale. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
+  successivo ("A seguire alle 20:00: La Zanzara"), come per le radio Rai e per il palinsesto personale.
+- Programmi seguiti: "☆ Segui questo programma" sotto quello in onda, oppure un clic nel "Palinsesto di oggi".
+  Qualche minuto prima che inizi arriva l'avviso con il pulsante "Ascolta" (non se stai già ascoltando quella
+  radio). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
 - Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura). Preferenze ▸
   Aspetto della finestra In riproduzione: skin del mese, classica (colori di macOS) o un mese fisso.
 - La barra del titolo della finestra In riproduzione appare solo quando porti il mouse in alto; la finestra si
