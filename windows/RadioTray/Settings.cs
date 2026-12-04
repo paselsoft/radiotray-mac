@@ -23,6 +23,7 @@ namespace RadioTray
         public bool HotKeys = true;
         public bool NowPlayingVisible;
         public bool NowPlayingOnTop;
+        public bool NowPlayingHideTitle = true;   // barra del titolo solo al passaggio del mouse
         public Rectangle? NowPlayingBounds;
         public string Skin = "auto";
         public bool CheckUpdates = true;          // avviso di nuova versione, al massimo una volta al giorno
@@ -63,6 +64,7 @@ namespace RadioTray
                 s.HotKeys = Bool("hotKeys", true);
                 s.NowPlayingVisible = Bool("nowPlayingVisible", false);
                 s.NowPlayingOnTop = Bool("nowPlayingOnTop", false);
+                s.NowPlayingHideTitle = Bool("nowPlayingHideTitle", true);
                 s.Skin = Str("skin") ?? "auto";
                 s.CheckUpdates = Bool("checkUpdates", true);
                 s.LastUpdateCheck = Str("lastUpdateCheck");
@@ -108,6 +110,7 @@ namespace RadioTray
                 ["hotKeys"] = HotKeys,
                 ["nowPlayingVisible"] = NowPlayingVisible,
                 ["nowPlayingOnTop"] = NowPlayingOnTop,
+                ["nowPlayingHideTitle"] = NowPlayingHideTitle,
                 ["skin"] = Skin,
                 ["checkUpdates"] = CheckUpdates,
                 ["lastUpdateCheck"] = LastUpdateCheck,

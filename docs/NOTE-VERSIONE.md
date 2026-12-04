@@ -9,6 +9,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.22 (Mac e Windows 0.9.0)
+- **Finestra In riproduzione più pulita**: la barra del titolo appare solo quando porti il mouse in alto (titolo,
+  riduci a icona e chiudi, nei colori della skin del mese) e la finestra si sposta trascinandola da un punto
+  qualsiasi. Su Windows si ridimensiona dai bordi come prima. Si torna alla barra sempre visibile da Preferenze ▸
+  Aspetto della finestra In riproduzione o con il tasto destro sulla finestra
+
 ### Novità della 1.21 (Mac e Windows 0.8.0)
 - **Titoli di Radio Italia**: Radio Italia non manda i titoli nello stream; ora arrivano dal servizio "in onda" del suo
   sito (titolo, artista e copertina; quando non c'è un brano, il programma con la sua immagine). Radio Italia è anche

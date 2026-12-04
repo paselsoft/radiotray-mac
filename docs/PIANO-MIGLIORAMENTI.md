@@ -57,6 +57,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **21. Barra del titolo di In riproduzione solo al passaggio del mouse** (Mac e Windows) — in preparazione per la 1.22
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee

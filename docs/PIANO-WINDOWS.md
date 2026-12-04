@@ -271,6 +271,13 @@ qualità, stazione, artista e, se stretta, la copertina.
 - Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
   descrizione dell'icona, finestra In riproduzione (con la foto, se c'è), telecomando del Mac.
 
+### 0.9.0: barra del titolo al passaggio del mouse
+- `NowPlayingWindow` con `FormBorderStyle.None` (impostazione `nowPlayingHideTitle`, predefinita sì): barra sottile
+  disegnata da RadioTray (pannello sopra il contenuto, colore `Bar` della skin) che appare con il mouse nei primi 40
+  pixel (controllo ogni 120 ms); spostamento con `WM_NCLBUTTONDOWN`/`HTCAPTION` da sfondo, copertina e testi;
+  ridimensionamento dai bordi con `WM_NCHITTEST`; ombra (`CS_DROPSHADOW`) e bordo di 1 pixel; `WS_MINIMIZEBOX` e
+  `WS_SYSMENU` per la barra delle applicazioni. Cambiando la scelta la finestra si riapre nello stesso posto.
+
 ### 0.8.0: Radio Italia e Rai
 - `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
   `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),

@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace RadioTray
@@ -45,13 +46,32 @@ namespace RadioTray
 
         /// <summary>Dimensione e posizione cambiate dall'utente (fine del trascinamento): da salvare.</summary>
         public event Action<Rectangle> BoundsSaved;
+        /// <summary>Scelta "Barra del titolo solo al passaggio del mouse" dal menu del tasto destro.</summary>
+        public event Action<bool> HideTitleChanged;
+
+        // barra del titolo disegnata da RadioTray (senza la barra di Windows): appare con il mouse in alto
+        private readonly bool _hideTitle;
+        private readonly Panel _titleBar = new Panel { Height = 30, Visible = false };
+        private readonly Label _titleText = new Label { AutoSize = false, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Label _minimize = new Label { AutoSize = false, Width = 40, TextAlign = ContentAlignment.MiddleCenter, Text = "–" };
+        private readonly Label _close = new Label { AutoSize = false, Width = 40, TextAlign = ContentAlignment.MiddleCenter, Text = "✕" };
+        private readonly Timer _hover = new Timer { Interval = 120 };
+        private Color _barBack = SystemColors.ActiveCaption, _barText = SystemColors.ActiveCaptionText, _border = SystemColors.ActiveBorder;
+        private const int Grip = 6;   // bordo da cui si ridimensiona
+
+        [DllImport("user32.dll")] private static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private const int WM_NCLBUTTONDOWN = 0xA1, WM_NCHITTEST = 0x84, HTCAPTION = 2;
 
         /// <param name="bounds">dimensione e posizione salvate l'ultima volta, oppure null</param>
-        public NowPlayingWindow(bool onTop, Rectangle? bounds)
+        /// <param name="hideTitle">senza la barra di Windows: una barra sottile appare solo con il mouse in alto</param>
+        public NowPlayingWindow(bool onTop, Rectangle? bounds, bool hideTitle = false)
         {
+            _hideTitle = hideTitle;
             Text = "In riproduzione - RadioTray";
             Icon = Icons.App;
-            FormBorderStyle = FormBorderStyle.Sizable;
+            FormBorderStyle = hideTitle ? FormBorderStyle.None : FormBorderStyle.Sizable;
+            if (hideTitle) Padding = new Padding(1);   // spazio per il bordo sottile
             MaximizeBox = true;
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.Font;
@@ -111,13 +131,122 @@ namespace RadioTray
                 ClientSize = DefaultClientSize;
                 BoundsSaved?.Invoke(Bounds);
             };
+            var hideItem = new ToolStripMenuItem("Barra del titolo solo al passaggio del mouse") { Checked = hideTitle };
+            hideItem.Click += (s, e) => HideTitleChanged?.Invoke(!_hideTitle);
             menu.Items.Add(onTopItem);
             menu.Items.Add(reset);
+            menu.Items.Add(hideItem);
+            if (hideTitle)
+            {
+                var close = new ToolStripMenuItem("Chiudi");
+                close.Click += (s, e) => Close();
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(close);
+            }
             menu.Opening += (s, e) => onTopItem.Checked = _onTop.Checked;
             ContextMenuStrip = menu;
             foreach (Control control in Controls) if (control is Label || control is PictureBox) control.ContextMenuStrip = menu;
             ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds); };
+            if (hideTitle) SetUpTitleBar();
             LayoutControls();
+        }
+
+        /// <summary>
+        /// Senza la barra di Windows: si sposta trascinando lo sfondo, la copertina o i testi; si ridimensiona dai bordi;
+        /// la barra con titolo, riduci a icona e chiudi appare sopra il contenuto quando il mouse è in alto.
+        /// </summary>
+        private void SetUpTitleBar()
+        {
+            _titleBar.Controls.Add(_titleText);
+            _titleBar.Controls.Add(_minimize);
+            _titleBar.Controls.Add(_close);
+            _titleText.Dock = DockStyle.Fill;
+            _titleText.Padding = new Padding(8, 0, 0, 0);
+            _minimize.Dock = DockStyle.Right;
+            _close.Dock = DockStyle.Right;
+            _close.BringToFront();
+            _titleText.SendToBack();
+            _minimize.Font = new Font(Font.FontFamily, Font.Size + 2);
+            Controls.Add(_titleBar);
+            _titleBar.BringToFront();
+            _tips.SetToolTip(_minimize, "Riduci a icona");
+            _tips.SetToolTip(_close, "Chiudi");
+            _minimize.Click += (s, e) => WindowState = FormWindowState.Minimized;
+            _close.Click += (s, e) => Close();
+            foreach (var l in new[] { _minimize, _close })
+            {
+                var button = l;
+                button.MouseEnter += (s, e) => button.BackColor = button == _close ? Color.FromArgb(232, 17, 35) : ControlPaint.Light(_barBack, 0.4f);
+                button.MouseLeave += (s, e) => button.BackColor = _barBack;
+            }
+            _titleText.DoubleClick += (s, e) => WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+            // trascinare per spostare: barra, sfondo, copertina e testi
+            foreach (var c in new Control[] { _titleText, _picture, _title, _artist, _station, _quality, _volumeLabel })
+                c.MouseDown += DragWindow;
+            MouseDown += DragWindow;
+            _hover.Tick += (s, e) => UpdateTitleBar();
+            _hover.Start();
+            Deactivate += (s, e) => UpdateTitleBar();
+        }
+
+        private void DragWindow(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || e.Clicks > 1 || WindowState == FormWindowState.Maximized) return;
+            ReleaseCapture();
+            SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+            if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds);
+        }
+
+        /// <summary>La barra si vede con il mouse nella parte alta della finestra (o sulla barra stessa).</summary>
+        private void UpdateTitleBar()
+        {
+            if (!_hideTitle || IsDisposed || !Visible) return;
+            var p = PointToClient(Cursor.Position);
+            bool inside = ClientRectangle.Contains(p) && WindowState != FormWindowState.Minimized;
+            bool show = inside && p.Y < (_titleBar.Visible ? _titleBar.Bottom : 40);
+            if (show == _titleBar.Visible) return;
+            _titleBar.Visible = show;
+            if (show) _titleBar.BringToFront();
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                if (_hideTitle)
+                {
+                    cp.ClassStyle |= 0x20000;            // CS_DROPSHADOW: ombra come le altre finestre
+                    cp.Style |= 0x20000 | 0x80000;       // WS_MINIMIZEBOX | WS_SYSMENU: clic sulla barra delle applicazioni e Alt+Spazio
+                }
+                return cp;
+            }
+        }
+
+        /// <summary>Senza la barra di Windows: i bordi ridimensionano, come prima.</summary>
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (!_hideTitle || m.Msg != WM_NCHITTEST || WindowState != FormWindowState.Normal) return;
+            var p = PointToClient(new Point((short)((long)m.LParam & 0xFFFF), (short)(((long)m.LParam >> 16) & 0xFFFF)));
+            bool left = p.X < Grip, right = p.X >= ClientSize.Width - Grip, top = p.Y < Grip, bottom = p.Y >= ClientSize.Height - Grip;
+            int hit = top && left ? 13 : top && right ? 14 : bottom && left ? 16 : bottom && right ? 17
+                    : left ? 10 : right ? 11 : top ? 12 : bottom ? 15 : 0;
+            if (hit != 0) m.Result = (IntPtr)hit;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (!_hideTitle) return;
+            using (var pen = new Pen(_border))
+                e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            _hover.Stop();
+            base.OnFormClosed(e);
         }
 
         /// <summary>Almeno un pezzo della finestra (100×50) su uno degli schermi collegati adesso.</summary>
@@ -149,6 +278,11 @@ namespace RadioTray
             bool picture = side >= 64 && c.Width - side - 3 * m >= 200;
             _picture.Visible = picture;
             _band.SetBounds(0, 0, c.Width, small ? 4 : 5);
+            if (_hideTitle)
+            {
+                _band.SetBounds(1, 1, c.Width - 2, small ? 4 : 5);
+                _titleBar.SetBounds(1, 1, c.Width - 2, small ? 26 : 30);
+            }
             if (picture) _picture.SetBounds(m, m, side, side);
             int x = picture ? m + side + m : m;
             int w = Math.Max(100, c.Width - x - m);
@@ -217,6 +351,10 @@ namespace RadioTray
             _updating = false;
         }
 
+        /// <summary>Bianco o quasi nero, quello che si legge meglio su quel colore.</summary>
+        private static Color ReadableOn(Color c) =>
+            0.299 * c.R + 0.587 * c.G + 0.114 * c.B > 150 ? Color.FromArgb(32, 32, 32) : Color.White;
+
         private static Color Hex(string hex)
         {
             var (r, g, b) = MonthSkin.Rgb(hex);
@@ -257,6 +395,12 @@ namespace RadioTray
                 b.FlatAppearance.BorderSize = 1;
             }
             Text = on ? $"In riproduzione - RadioTray · {skin.Name}" : "In riproduzione - RadioTray";
+            _barBack = on ? Hex(skin.Bar) : SystemColors.ActiveCaption;
+            _barText = on ? ReadableOn(_barBack) : SystemColors.ActiveCaptionText;
+            _border = on ? Hex(skin.Bar) : SystemColors.ActiveBorder;
+            _titleBar.BackColor = _barBack;
+            foreach (var l in new[] { _titleText, _minimize, _close }) { l.ForeColor = _barText; l.BackColor = _barBack; }
+            _titleText.Text = Text;
             Invalidate(true);
         }
 

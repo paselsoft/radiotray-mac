@@ -837,7 +837,22 @@ namespace RadioTray
                 item.Checked = _settings.Skin == value;
                 menu.DropDownItems.Add(item);
             }
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            var hide = Item("Barra del titolo solo al passaggio del mouse", () => SetHideTitle(!_settings.NowPlayingHideTitle));
+            hide.Checked = _settings.NowPlayingHideTitle;
+            menu.DropDownItems.Add(hide);
             return menu;
+        }
+
+        /// <summary>Barra del titolo solo al passaggio del mouse: la finestra si riapre nello stesso posto con l'altro aspetto.</summary>
+        private void SetHideTitle(bool hide)
+        {
+            _settings.NowPlayingHideTitle = hide;
+            _settings.Save();
+            if (_nowPlaying == null || _nowPlaying.IsDisposed || !_nowPlaying.Visible) return;
+            var old = _nowPlaying;
+            old.Close();          // salva posizione e dimensione
+            ShowNowPlaying();
         }
 
         private void ToggleNowPlaying()
@@ -854,7 +869,8 @@ namespace RadioTray
         {
             if (_nowPlaying == null || _nowPlaying.IsDisposed)
             {
-                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, _settings.NowPlayingBounds);
+                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, _settings.NowPlayingBounds, _settings.NowPlayingHideTitle);
+                _nowPlaying.HideTitleChanged += SetHideTitle;
                 _nowPlaying.BoundsSaved += b => { _settings.NowPlayingBounds = b; _settings.Save(); };
                 _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, DateTime.Now));
                 _skinMonth = DateTime.Now.Month;

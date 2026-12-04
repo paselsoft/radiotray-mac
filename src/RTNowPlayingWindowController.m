@@ -19,7 +19,13 @@
 @property (nonatomic, strong) NSTextField *volumeIcon;
 @property (nonatomic, strong, nullable) RTSkin *skin;      // nil = classica
 @property (nonatomic) BOOL lastPlaying;
+@property (nonatomic) BOOL titleHidden;                    // barra del titolo solo con il mouse in alto
+@property (nonatomic, strong) NSView *titleBack;           // fondo della barra quando appare
+@property (nonatomic, strong, nullable) NSTrackingArea *topArea;
+@property (nonatomic, strong) NSMenuItem *hideTitleItem;
 @end
+
+static NSColor *RTColor(NSString *hex);
 
 @implementation RTNowPlayingWindowController
 
@@ -154,6 +160,75 @@ static NSString *const kOriginKey = @"now-playing-origin";
     self.band.wantsLayer = YES;
     self.band.hidden = YES;
     [content addSubview:self.band];
+
+    // fondo della barra del titolo quando appare sopra il contenuto (modo "solo al passaggio del mouse")
+    self.titleBack = [[NSView alloc] initWithFrame:NSMakeRect(0, NSHeight(content.bounds) - 22, NSWidth(content.bounds), 22)];
+    self.titleBack.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
+    self.titleBack.wantsLayer = YES;
+    self.titleBack.hidden = YES;
+    [content addSubview:self.titleBack];
+
+    // tasto destro sulla finestra
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"In riproduzione"];
+    self.hideTitleItem = [menu addItemWithTitle:@"Barra del titolo solo al passaggio del mouse" action:@selector(toggleHideTitle:) keyEquivalent:@""];
+    self.hideTitleItem.target = self;
+    content.menu = menu;
+}
+
+- (void)toggleHideTitle:(id)sender
+{
+    [self.delegate nowPlayingHideTitleChanged:!self.titleHidden];
+}
+
+/// Senza la barra del titolo la finestra è più bassa; si sposta trascinandola da un punto qualsiasi e la barra
+/// (titolo e pulsanti) appare sopra il contenuto quando il mouse va in alto.
+- (void)setHidesTitleBar:(BOOL)hide
+{
+    self.titleHidden = hide;
+    self.hideTitleItem.state = hide ? NSControlStateValueOn : NSControlStateValueOff;
+    NSWindow *w = self.window;
+    NSSize size = NSMakeSize(440, 170);
+    if (hide) w.styleMask |= NSWindowStyleMaskFullSizeContentView;
+    else w.styleMask &= ~NSWindowStyleMaskFullSizeContentView;
+    w.titlebarAppearsTransparent = hide || self.skin != nil;
+    w.movableByWindowBackground = hide;
+    [w setContentSize:size];   // l'angolo in basso resta dov'era (la posizione salvata non si sposta a ogni avvio)
+    NSView *content = w.contentView;
+    if (self.topArea) [content removeTrackingArea:self.topArea];
+    self.topArea = nil;
+    if (hide) {
+        CGFloat bar = MAX(NSHeight(w.frame) - NSHeight(w.contentLayoutRect), 16);
+        self.titleBack.frame = NSMakeRect(0, NSHeight(content.bounds) - bar, NSWidth(content.bounds), bar);
+        self.topArea = [[NSTrackingArea alloc] initWithRect:NSMakeRect(0, NSHeight(content.bounds) - bar - 14, NSWidth(content.bounds), bar + 14)
+                                                    options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways
+                                                      owner:self userInfo:nil];
+        [content addTrackingArea:self.topArea];
+    }
+    NSPoint mouse = [w mouseLocationOutsideOfEventStream];
+    [self showTitleBar:!hide || (self.topArea && NSPointInRect([content convertPoint:mouse fromView:nil], self.topArea.rect))];
+}
+
+- (void)showTitleBar:(BOOL)show
+{
+    NSWindow *w = self.window;
+    for (NSNumber *kind in @[@(NSWindowCloseButton), @(NSWindowMiniaturizeButton), @(NSWindowZoomButton)]) {
+        [w standardWindowButton:(NSWindowButton)kind.integerValue].hidden = !show;
+    }
+    w.titleVisibility = show ? NSWindowTitleVisible : NSWindowTitleHidden;
+    self.titleBack.hidden = !show || !self.titleHidden;
+    if (!self.titleBack.hidden) {
+        self.titleBack.layer.backgroundColor = (self.skin ? RTColor(self.skin.bar) : [NSColor windowBackgroundColor]).CGColor;
+    }
+}
+
+- (void)mouseEntered:(NSEvent *)event
+{
+    if (self.titleHidden) [self showTitleBar:YES];
+}
+
+- (void)mouseExited:(NSEvent *)event
+{
+    if (self.titleHidden) [self showTitleBar:NO];
 }
 
 static NSColor *RTColor(NSString *hex)
@@ -181,13 +256,16 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     NSWindow *w = self.window;
     BOOL on = skin != nil;
     // la barra del titolo prende il colore della finestra; dicembre è scuro: testo del titolo e controlli chiari
-    w.titlebarAppearsTransparent = on;
+    w.titlebarAppearsTransparent = on || self.titleHidden;
     w.backgroundColor = on ? RTColor(skin.background) : [NSColor windowBackgroundColor];
     w.appearance = on && skin.dark ? [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark]
                                    : (on ? [NSAppearance appearanceNamed:NSAppearanceNameAqua] : nil);
     w.title = on ? [NSString stringWithFormat:@"In riproduzione · %@", skin.name] : @"In riproduzione";
     self.band.hidden = !on;
     if (on) self.band.layer.backgroundColor = RTColor(skin.bar).CGColor;
+    if (!self.titleBack.hidden) {
+        self.titleBack.layer.backgroundColor = (on ? RTColor(skin.bar) : [NSColor windowBackgroundColor]).CGColor;
+    }
 
     NSColor *text = on ? RTColor(skin.text) : [NSColor labelColor];
     NSColor *muted = on ? RTColor(skin.muted) : [NSColor secondaryLabelColor];

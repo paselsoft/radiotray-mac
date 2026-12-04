@@ -40,6 +40,7 @@ static NSString *const kSwapped = @"swapped-title-artist-stations";
 static NSString *const kIgnoredTitles = @"ignored-title-stations";
 static NSString *const kNowPlayingVisible = @"now-playing-visible";
 static NSString *const kNowPlayingFloating = @"now-playing-floating";
+static NSString *const kNowPlayingHideTitle = @"now-playing-hide-title";
 static NSString *const kNowPlayingAtLaunch = @"now-playing-at-launch";
 static NSString *const kPauseOnLock = @"pause-on-lock";
 static NSString *const kPauseOnHeadphones = @"pause-on-headphones";
@@ -80,6 +81,7 @@ static NSString *const kRemoteToken = @"remote-token";
             kAlarmFadeIn: @YES,
             kNowPlayingVisible: @NO,
             kNowPlayingFloating: @YES,
+            kNowPlayingHideTitle: @YES,
             kNowPlayingAtLaunch: @NO,
             kPauseOnLock: @YES,
             kPauseOnHeadphones: @YES,
@@ -181,6 +183,8 @@ static NSString *const kRemoteToken = @"remote-token";
 - (void)setNowPlayingVisible:(BOOL)v { [self.d setBool:v forKey:kNowPlayingVisible]; }
 - (BOOL)nowPlayingFloating { return [self.d boolForKey:kNowPlayingFloating]; }
 - (void)setNowPlayingFloating:(BOOL)v { [self.d setBool:v forKey:kNowPlayingFloating]; }
+- (BOOL)nowPlayingHideTitle { return [self.d boolForKey:kNowPlayingHideTitle]; }
+- (void)setNowPlayingHideTitle:(BOOL)v { [self.d setBool:v forKey:kNowPlayingHideTitle]; }
 - (BOOL)nowPlayingAtLaunch { return [self.d boolForKey:kNowPlayingAtLaunch]; }
 - (void)setNowPlayingAtLaunch:(BOOL)v { [self.d setBool:v forKey:kNowPlayingAtLaunch]; }
 - (BOOL)pauseOnLock { return [self.d boolForKey:kPauseOnLock]; }

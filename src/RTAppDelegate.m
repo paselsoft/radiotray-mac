@@ -593,6 +593,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         NSMenuItem *m = [self addItem:[NSString stringWithFormat:@"Sempre %@ (%@)", k.name, k.theme] action:@selector(skinChosen:) to:skinMenu];
         m.representedObject = [NSString stringWithFormat:@"%ld", (long)k.month];
     }
+    [skinMenu addItem:[NSMenuItem separatorItem]];
+    [self addItem:@"Barra del titolo solo al passaggio del mouse" action:@selector(toggleHideTitle:) to:skinMenu].tag = 27;
     skinItem.submenu = skinMenu;
     skinItem.tag = 26;
     [prefsMenu addItem:skinItem];
@@ -906,6 +908,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [prefs itemWithTag:19].state = self.settings.nowPlayingAtLaunch ? NSControlStateValueOn : NSControlStateValueOff;
     [prefs itemWithTag:25].state = self.remote.running ? NSControlStateValueOn : NSControlStateValueOff;
     NSString *skin = self.settings.nowPlayingSkin;
+    [[prefs itemWithTag:26].submenu itemWithTag:27].state = self.settings.nowPlayingHideTitle ? NSControlStateValueOn : NSControlStateValueOff;
     for (NSMenuItem *m in [prefs itemWithTag:26].submenu.itemArray) {
         if (!m.representedObject) continue;
         m.state = [m.representedObject isEqual:skin] ? NSControlStateValueOn : NSControlStateValueOff;
@@ -2187,6 +2190,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.nowPlayingWindow = [[RTNowPlayingWindowController alloc] initFloating:self.settings.nowPlayingFloating];
         self.nowPlayingWindow.delegate = self;
         [self applyNowPlayingSkin];
+        [self.nowPlayingWindow setHidesTitleBar:self.settings.nowPlayingHideTitle];
     }
     [self.nowPlayingWindow setOpensAtLaunch:self.settings.nowPlayingAtLaunch];
     self.settings.nowPlayingVisible = YES;
@@ -2269,6 +2273,18 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.settings.volume = self.player.volume;
     [self rememberStationVolume];
     [self refresh];
+}
+
+- (void)nowPlayingHideTitleChanged:(BOOL)hide
+{
+    self.settings.nowPlayingHideTitle = hide;
+    [self.nowPlayingWindow setHidesTitleBar:hide];
+    [self refresh];
+}
+
+- (void)toggleHideTitle:(id)sender
+{
+    [self nowPlayingHideTitleChanged:!self.settings.nowPlayingHideTitle];
 }
 
 - (void)nowPlayingFloatingChanged:(BOOL)floating

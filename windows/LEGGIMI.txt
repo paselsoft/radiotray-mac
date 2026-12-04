@@ -41,6 +41,9 @@ Uso
   Si può ingrandire o rimpicciolire trascinando i bordi: la copertina cresce con la finestra; da piccola
   restano titolo, comandi e volume ("Sempre in primo piano" e "Dimensione predefinita" sono nel menu del
   tasto destro sulla finestra). Dimensione e posizione restano quelle dell'ultima volta.
+  La barra del titolo appare solo quando porti il mouse in alto (con titolo, riduci a icona e chiudi); la
+  finestra si sposta trascinandola da un punto qualsiasi. Si torna alla barra sempre visibile da Preferenze >
+  Aspetto della finestra In riproduzione, o dal tasto destro sulla finestra.
 - Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura), con una striscia del
   colore del mese in alto. Preferenze > Aspetto della finestra In riproduzione: skin del mese, classica
   (grigio di Windows) o un mese fisso.

@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingFloatingChanged:(BOOL)floating;
 - (void)nowPlayingAtLaunchChanged:(BOOL)atLaunch;
 - (void)nowPlayingClosed;
+- (void)nowPlayingHideTitleChanged:(BOOL)hide;
 @end
 
 @interface RTNowPlayingWindowController : NSWindowController
@@ -23,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showWithoutActivating;
 /// Colori del mese (nil = classica, i colori di macOS).
 - (void)applySkin:(nullable RTSkin *)skin;
+/// Barra del titolo solo al passaggio del mouse (sopra il contenuto) invece che sempre.
+- (void)setHidesTitleBar:(BOOL)hide;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
 - (void)updateTitle:(NSString *)title artist:(nullable NSString *)artist station:(nullable NSString *)station

@@ -45,6 +45,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.20.0 | programma in onda su Radio 24 (palinsesto già pronto), palinsesto personale anche su Windows (0.7.0) | fatta (provata sul PC d'ufficio) |
 | 1.20.1 | copertina del programma in onda su Radio 24 (dal suo podcast), Windows 0.7.1 | fatta (provata sul PC d'ufficio) |
 | 1.21.0 | titoli di Radio Italia, programma Rai anche su Windows (0.8.0) | fatta (provata sul PC d'ufficio) |
+| 1.22.0 | finestra In riproduzione con la barra del titolo solo al passaggio del mouse, Windows 0.9.0 | in preparazione |
 
 ## Scaricare
 
