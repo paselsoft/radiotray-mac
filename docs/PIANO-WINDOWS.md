@@ -263,9 +263,9 @@ qualità, stazione, artista e, se stretta, la copertina.
 - **Palinsesti già pronti** in `resources/palinsesti.json` (incorporato nell'exe, copiato nel bundle del Mac): per le radio
   che non mandano né titoli né programma, riconosciute da una parte dell'indirizzo (`match`). Primo: Radio 24 (lo stream
   non ha metadati e il palinsesto del sito arriva da un servizio interno, non pubblico, quindi va trascritto a mano).
-  Settimana tipo di dicembre 2026 (85 voci): raccolta con Gemini da MyRadioOnline e Radiomusik, non dal sito ufficiale;
-  la fine di ogni programma è l'inizio del successivo; dubbi risolti in modo prudente (13:00–14:00 dei feriali come scritto,
-  Radiotube del mercoledì fino alle 13:45, Smart Car solo lun–gio, "2024" lasciato com'è, sabato 11:05–11:30 vuoto).
+  Settimana tipo di dicembre 2026 (83 voci): prima bozza raccolta con Gemini da fonti non ufficiali, poi controllata
+  sulla pagina ufficiale del palinsesto (screenshot e trascrizione dei giorni dal 3 al 10 dicembre); la fine di ogni
+  programma è l'inizio del successivo. Le feste (8 dicembre) hanno un palinsesto a parte e non sono considerate.
   Un controllo automatico ha verificato che non ci siano sovrapposizioni. Da aggiornare a ogni cambio di stagione.
 - Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
   descrizione dell'icona, finestra In riproduzione (con la foto, se c'è), telecomando del Mac.

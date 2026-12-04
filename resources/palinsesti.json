@@ -74,26 +74,8 @@
             {
                "name": "Effetto giorno",
                "host": "Alessio Maurizi",
-               "days": 18,
+               "days": 30,
                "slots": "13:00-13:45"
-            },
-            {
-               "name": "Effetto giorno",
-               "host": "Alessio Maurizi",
-               "days": 8,
-               "slots": "13:00-14:00"
-            },
-            {
-               "name": "Effetto giorno",
-               "host": "Alessio Maurizi",
-               "days": 4,
-               "slots": "13:00-13:10"
-            },
-            {
-               "name": "Radiotube – L'intervista",
-               "host": "Marta Cagnola",
-               "days": 4,
-               "slots": "13:10-13:45"
             },
             {
                "name": "Effetto Mondo",
@@ -104,7 +86,7 @@
             {
                "name": "Effetto Mondo",
                "host": "Giulia Crivelli",
-               "days": 22,
+               "days": 30,
                "slots": "13:45-14:00"
             },
             {
@@ -201,7 +183,7 @@
                "name": "GR · Giornale Radio",
                "host": "",
                "days": 32,
-               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:15, 10:00-10:05, 11:00-11:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 18:00-18:05, 19:00-19:10, 20:00-20:05, 21:00-21:05, 23:00-23:05"
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:15, 10:00-10:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 18:00-18:05, 19:00-19:10, 20:00-20:05, 21:00-21:05, 23:00-23:05"
             },
             {
                "name": "Rassegna Stampa Europa",
@@ -243,7 +225,7 @@
                "name": "Si può fare",
                "host": "Laura Bettini",
                "days": 32,
-               "slots": "10:05-11:00"
+               "slots": "10:05-11:30"
             },
             {
                "name": "In campo con Pardo",
@@ -252,7 +234,7 @@
                "slots": "11:30-12:00"
             },
             {
-               "name": "Obiettivo salute – Weekend",
+               "name": "Obiettivo salute – Week end",
                "host": "Nicoletta Carbone",
                "days": 32,
                "slots": "12:10-12:30"
@@ -324,7 +306,7 @@
                "slots": "20:05-21:00"
             },
             {
-               "name": "OffTopic",
+               "name": "Off Topic",
                "host": "Riccardo Poli e Beppe Salmetti",
                "days": 32,
                "slots": "21:05-21:30"
@@ -336,7 +318,7 @@
                "slots": "21:30-22:30"
             },
             {
-               "name": "TikTokers",
+               "name": "Tik Tokers",
                "host": "Marta Cagnola",
                "days": 32,
                "slots": "22:30-23:00"
@@ -367,7 +349,7 @@
             },
             {
                "name": "Personal best",
-               "host": "Ivana Di Martino e Silvio Lorenzi",
+               "host": "Ivana di Martino e Silvio Lorenzi",
                "days": 64,
                "slots": "06:30-07:00"
             },
@@ -468,7 +450,7 @@
                "slots": "15:00-16:00"
             },
             {
-               "name": "OffTopic",
+               "name": "Off Topic",
                "host": "Riccardo Poli e Beppe Salmetti",
                "days": 64,
                "slots": "16:05-16:30"
@@ -492,7 +474,7 @@
                "slots": "19:10-20:00"
             },
             {
-               "name": "TikTokers",
+               "name": "Tik Tokers",
                "host": "Marta Cagnola",
                "days": 64,
                "slots": "20:05-20:30"
@@ -505,7 +487,7 @@
             },
             {
                "name": "Musica Maestro",
-               "host": "Armando Torno",
+               "host": "Armando Torno e Carla Moreni",
                "days": 64,
                "slots": "21:30-22:00"
             },
@@ -528,7 +510,7 @@
                "slots": "00:00-06:00"
             }
          ],
-         "note": "Settimana tipo di dicembre 2026, da fonti non ufficiali (MyRadioOnline, Radiomusik) raccolte con Gemini e controllate a mano: la fine di ogni programma è l'inizio del successivo. Il giovedì è verificato sul sito ufficiale (3 dicembre 2026); gli altri giorni sono da verificare. Da aggiornare quando cambia la stagione."
+         "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione."
       }
    ]
 }
