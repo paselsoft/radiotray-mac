@@ -15,6 +15,7 @@ namespace RadioTray
         public int Days = Alarm.Weekdays;
         public string Slots = "";     // "12:15-13:00, 23:10-24:00"
         public string Image;          // foto (percorso), facoltativa
+        public string Cover;          // immagine dal sito della radio (indirizzo), per il programma che manda il servizio
         public bool BuiltIn;          // dal palinsesto già pronto (palinsesti.json), non personale
         public string Podcast = "";   // palinsesto già pronto: nome del podcast se diverso dal programma, "-" se non c'è
         public string Publisher = ""; // palinsesto già pronto: editore su Apple Podcasts ("Radio 24"), per la copertina

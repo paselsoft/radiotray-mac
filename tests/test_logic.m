@@ -1030,6 +1030,7 @@ int main(int argc, const char *argv[])
             CHECK_EQ(ri[@"artist"], @"Negramaro");
             NSDictionary *rprog = [RTOnAir songFromRadioItaliaJSON:D(@"{\"program\":\"Radio Italia News\",\"title\":\"\",\"artist\":\"\"}")];
             CHECK_EQ(rprog[@"title"], @"Radio Italia News");
+            CHECK([[RTOnAir songFromRadioItaliaJSON:D(@"{\"program\":\"Classifica\",\"image\":\"https://b/c.jpg\"}")][@"cover"] isEqualToString:@"https://b/c.jpg"]);
             CHECK(rprog[@"artist"] == nil);
             CHECK([RTOnAir songFromRadioItaliaJSON:D(@"{\"title\":\"\"}")] == nil);
             CHECK_EQ([RTOnAir sentence:@"MADE IN ITALY"], @"Made in italy");
@@ -1055,6 +1056,12 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTOnAir programFromRaiJSON:pal atDate:[NSDate dateWithTimeIntervalSince1970:1763251500]], @"Radio anch'io");   // 00:05 UTC
             CHECK_EQ([RTOnAir programFromRaiJSON:pal atDate:[NSDate dateWithTimeIntervalSince1970:1763251260]], @"GR 1");           // 00:01 UTC
             CHECK([RTOnAir programFromRaiJSON:pal atDate:[NSDate dateWithTimeIntervalSince1970:1763300000]] == nil);
+            NSData *pal2 = D(@"{\"events\":[{\"title\":\"Wikiradio\",\"image\":\"/dl/img/b.jpg\",\"images\":{\"square\":\"/dl/img/a-2048x2048.jpg\"},"
+                             "\"start_date\":\"2025-11-16T00:00:00+0000\",\"end_date\":\"2025-11-16T01:00:00+0000\"}]}");
+            NSDictionary *pinfo = [RTOnAir programInfoFromRaiJSON:pal2 atDate:[NSDate dateWithTimeIntervalSince1970:1763251500]];
+            CHECK_EQ(pinfo[@"title"], @"Wikiradio");
+            CHECK_EQ(pinfo[@"cover"], @"https://www.raiplaysound.it/resizegd/600x-/dl/img/a-2048x2048.jpg");
+            CHECK([RTOnAir programInfoFromRaiJSON:pal atDate:[NSDate dateWithTimeIntervalSince1970:1763251500]][@"cover"] == nil);
             CHECK_EQ([RTLyrics lyricsFromJSON:D(@"{\"plainLyrics\":\"Riga uno\\nRiga due\"}")], @"Riga uno\nRiga due");
             CHECK_EQ([RTLyrics lyricsFromJSON:D(@"[{\"plainLyrics\":\"\"},{\"syncedLyrics\":\"[00:01.20] Ciao\\n[00:03.00] mondo\"}]")], @"Ciao\nmondo");
             CHECK_EQ([RTLyrics lyricsFromJSON:D(@"{\"instrumental\":true}")], @"");

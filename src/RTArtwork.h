@@ -14,6 +14,8 @@ typedef void (^RTArtworkCompletion)(NSData *_Nullable imageData);
 /// Solo dalla cache (memoria o disco), senza rete.
 - (nullable NSData *)cachedArtworkForTitle:(NSString *)title artist:(NSString *)artist;
 
+/// Immagine a un indirizzo (programma in onda dal sito della radio), con la stessa cache; nil se non arriva.
+- (void)imageAtURL:(NSString *)url completion:(RTArtworkCompletion)completion;
 /// Copertina del programma in onda (palinsesto già pronto): quella del suo podcast su Apple Podcasts, o nil.
 - (void)artworkForShow:(NSDictionary *)show completion:(RTArtworkCompletion)completion;
 /// Il podcast da cercare: "podcast" del palinsesto, altrimenti il nome senza "(replica)"; nil se "-", senza editore o personale (testabile).

@@ -18,8 +18,8 @@ namespace RadioTray
 
         /// <summary>Artista vuoto = nome del programma.</summary>
         public event Action<string, string, string> Song;   // titolo, artista, copertina
-        /// <summary>Programma in onda (Rai); null se non si sa.</summary>
-        public event Action<string> Program;
+        /// <summary>Programma in onda (Rai, Radio Italia senza brano) e la sua immagine; null se non si sa.</summary>
+        public event Action<string, string> Program;
 
         public OnAirPoller(SynchronizationContext ui) { _ui = ui; }
 
@@ -64,23 +64,27 @@ namespace RadioTray
                             errors = 0;
                             if (kind == Kind.Rai)
                             {
-                                string program = OnAir.ProgramFromRaiJson(json, DateTime.UtcNow);
-                                if (program != last && !ct.IsCancellationRequested)
+                                string program = OnAir.ProgramInfoFromRaiJson(json, DateTime.UtcNow, out string pcover);
+                                string pkey = program + "\n" + pcover;
+                                if (pkey != last && !ct.IsCancellationRequested)
                                 {
-                                    last = program;
-                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(program); }, null);
+                                    last = pkey;
+                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(program, pcover); }, null);
                                 }
                             }
                             else
                             {
                                 string cover = null;
-                                var song = kind == Kind.Gedi ? OnAir.SongFromGediJson(json, out cover) : OnAir.SongFromRadioItaliaJson(json);
-                                string key = song == null ? null : song.Value.title + "\n" + song.Value.artist;
+                                var song = kind == Kind.Gedi ? OnAir.SongFromGediJson(json, out cover) : OnAir.SongFromRadioItaliaJson(json, out cover);
+                                string key = song == null ? null : song.Value.title + "\n" + song.Value.artist + "\n" + cover;
                                 if (song != null && key != last && !ct.IsCancellationRequested)
                                 {
                                     last = key;
                                     var s = song.Value;
-                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Song?.Invoke(s.title, s.artist, cover); }, null);
+                                    if (kind == Kind.RadioItalia && s.artist.Length == 0)   // niente brano: il programma, con la sua immagine
+                                        _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(s.title, cover); }, null);
+                                    else
+                                        _ui.Post(_ => { if (!ct.IsCancellationRequested) Song?.Invoke(s.title, s.artist, cover); }, null);
                                 }
                             }
                         }

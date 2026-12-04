@@ -533,6 +533,17 @@ static class Program
         Eq(OnAir.ProgramFromRaiJson(rai, new DateTime(2026, 12, 4, 5, 0, 0, DateTimeKind.Utc)), "Caterpillar AM");
         Eq(OnAir.ProgramFromRaiJson(rai, new DateTime(2026, 12, 4, 6, 30, 0, DateTimeKind.Utc)), null);   // finito
         Eq(OnAir.ProgramFromRaiJson("nulla", DateTime.UtcNow), null);
+        string rai2 = @"{""events"":[{""title"":""Wikiradio"",""image"":""/dl/img/b.jpg"",""images"":{""square"":""/dl/img/a-2048x2048.jpg""},
+            ""start_date"":""2026-12-04T05:00:00+0000"",""end_date"":""2026-12-04T06:00:00+0000""}]}";
+        Eq(OnAir.ProgramInfoFromRaiJson(rai2, new DateTime(2026, 12, 4, 5, 30, 0, DateTimeKind.Utc), out string rcover), "Wikiradio");
+        Eq(rcover, "https://www.raiplaysound.it/resizegd/600x-/dl/img/a-2048x2048.jpg");
+        OnAir.ProgramInfoFromRaiJson(rai, new DateTime(2026, 12, 4, 0, 30, 0, DateTimeKind.Utc), out string nocover);
+        Eq(nocover, null);
+        var rip = OnAir.SongFromRadioItaliaJson(@"{""program"":""Classifica"",""image"":""https://b/c.jpg""}", out string ricover);
+        Eq(rip.Value.title, "Classifica");
+        Eq(ricover, "https://b/c.jpg");
+        OnAir.SongFromRadioItaliaJson(@"{""program"":""P"",""title"":""ESTATE"",""artist"":""Negramaro"",""image"":""https://b/artista.jpg""}", out string songcover);
+        Eq(songcover, null);   // con il brano: la copertina la cerca RadioTray, non la foto dell'artista
         Check(OnAir.ServiceUrl("https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/play1.m3u8").Contains("deejay.it"));
         Check(OnAir.ServiceUrl("https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8").Contains("capital.it"));
         Check(OnAir.ServiceUrl("https://x.msvdn.net/radiom2o/radiom2o/master_ma.m3u8").Contains("m2o.it"));

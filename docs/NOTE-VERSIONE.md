@@ -11,10 +11,10 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 
 ### Novità della 1.21 (Mac e Windows 0.8.0)
 - **Titoli di Radio Italia**: Radio Italia non manda i titoli nello stream; ora arrivano dal servizio "in onda" del suo
-  sito (titolo, artista e copertina; quando non c'è un brano, il programma). Radio Italia è anche tra le radio italiane
-  consigliate
+  sito (titolo, artista e copertina; quando non c'è un brano, il programma con la sua immagine). Radio Italia è anche
+  tra le radio italiane consigliate
 - **Programma in onda sulle radio Rai anche su Windows** (Radio 1, 2, 3, Isoradio…), dal palinsesto di RaiPlay Sound,
-  come sul Mac
+  come sul Mac; su entrambi ora con l'**immagine del programma** al posto del logo
 
 ### Novità della 1.20.1 (Mac e Windows 0.7.1)
 - **Copertina del programma in onda su Radio 24**: è quella del suo podcast su Apple Podcasts (lo stesso servizio delle

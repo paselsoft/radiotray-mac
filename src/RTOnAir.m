@@ -173,11 +173,17 @@ static BOOL RTIsUpperWord(NSString *w)
     NSString *artist = [RTStr(json[@"artist"]) stringByTrimmingCharactersInSet:ws];
     NSString *program = [RTStr(json[@"program"]) stringByTrimmingCharactersInSet:ws];
     if (title.length && artist.length) return @{ @"title": title, @"artist": artist };
-    if (program.length) return @{ @"title": program };
-    return nil;
+    if (!program.length) return nil;
+    NSString *image = RTStr(json[@"image"]);
+    return [image hasPrefix:@"http"] ? @{ @"title": program, @"cover": image } : @{ @"title": program };
 }
 
 + (NSString *)programFromRaiJSON:(NSData *)data atDate:(NSDate *)date
+{
+    return [self programInfoFromRaiJSON:data atDate:date][@"title"];
+}
+
++ (NSDictionary<NSString *, NSString *> *)programInfoFromRaiJSON:(NSData *)data atDate:(NSDate *)date
 {
     id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     if (![json isKindOfClass:[NSDictionary class]] || ![json[@"events"] isKindOfClass:[NSArray class]]) return nil;
@@ -190,7 +196,13 @@ static BOOL RTIsUpperWord(NSString *w)
         if (!start || !stop) continue;
         if ([date compare:start] != NSOrderedAscending && [date compare:stop] == NSOrderedAscending) {
             NSString *title = RTStr(e[@"title"]).length ? RTStr(e[@"title"]) : RTStr(e[@"name"]);
-            return title.length ? title : nil;
+            if (!title.length) return nil;
+            NSDictionary *images = [e[@"images"] isKindOfClass:[NSDictionary class]] ? e[@"images"] : @{};
+            NSString *image = RTStr(images[@"square"]).length ? RTStr(images[@"square"]) : RTStr(e[@"image"]);
+            if ([image hasPrefix:@"/"]) {   // 600 pixel invece di 2048
+                image = [([image hasPrefix:@"/dl/"] ? @"https://www.raiplaysound.it/resizegd/600x-" : @"https://www.raiplaysound.it") stringByAppendingString:image];
+            }
+            return [image hasPrefix:@"http"] ? @{ @"title": title, @"cover": image } : @{ @"title": title };
         }
     }
     return nil;
@@ -242,7 +254,8 @@ static BOOL RTIsUpperWord(NSString *w)
             typeof(self) strongSelf = weakSelf;
             if (!strongSelf || strongSelf.generation != generation || !data) return;
             if (rai) {
-                [strongSelf.delegate onAirProgram:[RTOnAir programFromRaiJSON:data atDate:[NSDate date]]];
+                NSDictionary *program = [RTOnAir programInfoFromRaiJSON:data atDate:[NSDate date]];
+                [strongSelf.delegate onAirProgram:program[@"title"] cover:program[@"cover"]];
                 return;
             }
             if (paradise) {
@@ -255,7 +268,7 @@ static BOOL RTIsUpperWord(NSString *w)
             if ([song[@"artist"] length]) {
                 [strongSelf.delegate onAirSong:song[@"title"] artist:song[@"artist"] cover:song[@"cover"]];
             } else {
-                [strongSelf.delegate onAirProgram:song[@"title"]];
+                [strongSelf.delegate onAirProgram:song[@"title"] cover:song[@"cover"]];
             }
         });
     }] resume];

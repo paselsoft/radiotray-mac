@@ -8,8 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol RTOnAirDelegate <NSObject>
 /// Brano in onda (artista può essere vuoto se il sito non lo distingue).
 - (void)onAirSong:(NSString *)title artist:(NSString *)artist cover:(nullable NSString *)cover;
-/// Programma in onda (nil: nessun programma, oppure va in onda un brano).
-- (void)onAirProgram:(nullable NSString *)program;
+/// Programma in onda con la sua immagine (nil: nessun programma, oppure va in onda un brano).
+- (void)onAirProgram:(nullable NSString *)program cover:(nullable NSString *)cover;
 @end
 
 @interface RTOnAir : NSObject
@@ -26,10 +26,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary<NSString *, NSString *> *)songFromGediJSON:(nullable NSData *)data;
 /// {"title", "artist", "cover"} dal servizio "now_playing" di Radio Paradise (testabile).
 + (nullable NSDictionary<NSString *, NSString *> *)songFromRadioParadiseJSON:(nullable NSData *)data;
-/// {"title", "artist"} dal servizio "onAir" di Radio Italia; solo "title" (il programma) se non c'è un brano (testabile).
+/// {"title", "artist"} dal servizio "onAir" di Radio Italia; senza "artist" (il programma, con "cover") se non c'è un brano (testabile).
 + (nullable NSDictionary<NSString *, NSString *> *)songFromRadioItaliaJSON:(nullable NSData *)data;
 /// "ESTATE" → "Estate": i titoli tutti maiuscoli diventano normali; gli altri restano come sono (testabile).
 + (NSString *)sentence:(NSString *)text;
+/// {"title", "cover"} del programma Rai in onda in quel momento (immagine quadrata di RaiPlay Sound) (testabile).
++ (nullable NSDictionary<NSString *, NSString *> *)programInfoFromRaiJSON:(nullable NSData *)data atDate:(NSDate *)date;
 /// Titolo del programma Rai in onda in quel momento, dal palinsesto del giorno (testabile).
 + (nullable NSString *)programFromRaiJSON:(nullable NSData *)data atDate:(NSDate *)date;
 @end

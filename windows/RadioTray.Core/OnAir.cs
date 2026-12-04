@@ -83,8 +83,12 @@ namespace RadioTray
         }
 
         /// <summary>Titolo del programma Rai in onda in quel momento, dal palinsesto del giorno; null se non si sa.</summary>
-        public static string ProgramFromRaiJson(string json, DateTime utcNow)
+        public static string ProgramFromRaiJson(string json, DateTime utcNow) => ProgramInfoFromRaiJson(json, utcNow, out _);
+
+        /// <summary>Come sopra, con l'immagine quadrata del programma su RaiPlay Sound (indirizzo completo) o null.</summary>
+        public static string ProgramInfoFromRaiJson(string json, DateTime utcNow, out string cover)
         {
+            cover = null;
             Dictionary<string, object> d;
             try { d = Json.Parse(json) as Dictionary<string, object>; }
             catch (Json.JsonException) { return null; }
@@ -97,7 +101,14 @@ namespace RadioTray
                 {
                     string title = (e.TryGetValue("title", out var t) ? t as string : null)?.Trim() ?? "";
                     if (title.Length == 0) title = (e.TryGetValue("name", out var n) ? n as string : null)?.Trim() ?? "";
-                    return title.Length > 0 ? title : null;
+                    if (title.Length == 0) return null;
+                    string image = e.TryGetValue("images", out var im) && im is Dictionary<string, object> images &&
+                                   images.TryGetValue("square", out var sq) ? sq as string : null;
+                    if (string.IsNullOrEmpty(image)) image = e.TryGetValue("image", out var i1) ? i1 as string : null;
+                    if (!string.IsNullOrEmpty(image) && image.StartsWith("/", StringComparison.Ordinal))
+                        image = "https://www.raiplaysound.it" + (image.StartsWith("/dl/", StringComparison.Ordinal) ? "/resizegd/600x-" : "") + image;   // 600 pixel invece di 2048
+                    if (!string.IsNullOrEmpty(image) && image.StartsWith("http", StringComparison.OrdinalIgnoreCase)) cover = image;
+                    return title;
                 }
             }
             return null;
@@ -138,8 +149,12 @@ namespace RadioTray
         /// Dal servizio di Radio Italia: (titolo, artista) del brano, oppure il programma (artista vuoto) se non c'è un
         /// brano; null se il JSON non va.
         /// </summary>
-        public static (string title, string artist)? SongFromRadioItaliaJson(string json)
+        public static (string title, string artist)? SongFromRadioItaliaJson(string json) => SongFromRadioItaliaJson(json, out _);
+
+        /// <summary>Come sopra, con l'immagine del programma (solo quando non c'è un brano).</summary>
+        public static (string title, string artist)? SongFromRadioItaliaJson(string json, out string cover)
         {
+            cover = null;
             Dictionary<string, object> d;
             try { d = Json.Parse(json) as Dictionary<string, object>; }
             catch (Json.JsonException) { return null; }
@@ -147,8 +162,10 @@ namespace RadioTray
             string Get(string k) => (d.TryGetValue(k, out var v) ? v as string : null)?.Trim() ?? "";
             string title = Sentence(Get("title")), artist = Get("artist"), program = Get("program");
             if (title.Length > 0 && artist.Length > 0) return (title, artist);
-            if (program.Length > 0) return (program, "");
-            return null;
+            if (program.Length == 0) return null;
+            string img = Get("image");
+            if (img.StartsWith("http", StringComparison.OrdinalIgnoreCase)) cover = img;
+            return (program, "");
         }
 
         /// <summary>Parola tutta maiuscola ("SARAH", "GLOCKENBACH,", "&amp;").</summary>

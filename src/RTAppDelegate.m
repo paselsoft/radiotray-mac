@@ -110,6 +110,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *watchItem;
 @property (nonatomic, strong) RTOnAir *onAir;                        // titoli dai siti delle radio
 @property (nonatomic, copy, nullable) NSString *onAirProgram;        // programma in onda (Rai, parlato)
+@property (nonatomic, copy, nullable) NSString *onAirProgramCover;   // indirizzo della sua immagine
+@property (nonatomic, strong, nullable) NSImage *programImage;
+@property (nonatomic, strong, nullable) NSImage *programImageThumb;
 @property (nonatomic, strong, nullable) NSTimer *fadeOutTimer;     // spegnimento graduale del timer
 @property (nonatomic) BOOL pausedByLock;
 @property (nonatomic, strong, nullable) NSImage *stationLogo;       // logo della stazione corrente
@@ -778,7 +781,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
                 attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:0] }]];
     }
     self.trackItem.attributedTitle = status;
-    self.trackItem.image = state == RTPlayerStatePlaying ? (self.trackArtwork ?: self.showImageThumb ?: self.stationLogoThumb) : nil;
+    self.trackItem.image = state == RTPlayerStatePlaying
+        ? (self.trackArtwork ?: self.showImageThumb ?: (self.currentShow ? nil : self.programImageThumb) ?: self.stationLogoThumb) : nil;
     self.trackItem.enabled = state == RTPlayerStatePlaying && !self.track.isEmpty;
     self.trackItem.toolTip = nil;
     if (self.trackItem.enabled) {
@@ -979,7 +983,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     if (!groupName) self.adhocStation = station;
     [[RTScrobbler shared] stop];   // il brano della stazione di prima finisce qui
     [self.onAir stop];
-    self.onAirProgram = nil;
+    [self setProgram:nil cover:nil];
     self.currentShow = nil;
     self.showImage = nil;
     self.showImageThumb = nil;
@@ -1044,13 +1048,35 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)onAirSong:(NSString *)title artist:(NSString *)artist cover:(NSString *)cover
 {
     if (self.player.state == RTPlayerStateStopped) return;
-    self.onAirProgram = nil;
+    [self setProgram:nil cover:nil];
     NSString *raw = [NSString stringWithFormat:@"%@ - %@", artist, title];
     if (cover) [self player:self.player didReceiveCoverURL:cover forStreamTitle:raw];
     [self player:self.player didReceiveStreamTitle:raw];
 }
 
-- (void)onAirProgram:(NSString *)program
+/// Programma in onda dal sito della radio e la sua immagine (scaricata e messa in cache).
+- (void)setProgram:(NSString *)program cover:(NSString *)cover
+{
+    self.onAirProgram = program;
+    if (!program) cover = nil;
+    if ([cover isEqualToString:self.onAirProgramCover ?: @""] || (!cover && !self.onAirProgramCover)) return;
+    self.onAirProgramCover = cover;
+    self.programImage = nil;
+    self.programImageThumb = nil;
+    if (!cover) return;
+    __weak typeof(self) weakSelf = self;
+    [[RTArtwork shared] imageAtURL:cover completion:^(NSData *data) {
+        typeof(self) strongSelf = weakSelf;
+        if (!strongSelf || !data || ![cover isEqualToString:strongSelf.onAirProgramCover ?: @""]) return;
+        NSImage *image = [[NSImage alloc] initWithData:data];
+        if (image.size.width < 8) return;
+        strongSelf.programImage = image;
+        strongSelf.programImageThumb = [strongSelf menuThumbnail:image];
+        [strongSelf refresh];
+    }];
+}
+
+- (void)onAirProgram:(NSString *)program cover:(NSString *)cover
 {
     if (self.player.state == RTPlayerStateStopped) return;
     if (program && !self.track.isEmpty) {
@@ -1060,8 +1086,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.trackArtwork = nil;
         self.trackArtworkFull = nil;
     }
-    if ([program isEqualToString:self.onAirProgram ?: @""] || (!program && !self.onAirProgram)) return;
-    self.onAirProgram = program;
+    if (([program isEqualToString:self.onAirProgram ?: @""] || (!program && !self.onAirProgram))
+        && ([cover isEqualToString:self.onAirProgramCover ?: @""] || (!cover && !self.onAirProgramCover))) return;
+    [self setProgram:program cover:cover];
     [self refresh];
 }
 
@@ -1080,7 +1107,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 {
     [[RTScrobbler shared] stop];
     [self.onAir stop];
-    self.onAirProgram = nil;
+    [self setProgram:nil cover:nil];
     self.userStopped = YES;
     [self.resolver cancel];
     [self.player stop];
@@ -2206,7 +2233,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSArray *stations = [self currentGroupStations:&index];
     [self.nowPlayingWindow updateTitle:title artist:artist station:self.currentStation
                                quality:playing ? [self qualityText] : nil
-                               artwork:(playing ? (self.trackArtworkFull ?: self.showImage) : nil) ?: self.stationLogo playing:playing active:active
+                               artwork:(playing ? (self.trackArtworkFull ?: self.showImage ?: (self.currentShow ? nil : self.programImage)) : nil) ?: self.stationLogo playing:playing active:active
                               favorite:playing && [self currentTrackIsFavorite]
                            canFavorite:playing && !self.track.isEmpty
                            hasPrevious:index != NSNotFound && index > 0

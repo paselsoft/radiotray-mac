@@ -189,6 +189,34 @@
     } completion:completion];
 }
 
+- (void)imageAtURL:(NSString *)url completion:(RTArtworkCompletion)completion
+{
+    NSString *key = url.length ? [@"url|" stringByAppendingString:url] : nil;
+    NSData *cached = key ? [self cachedDataForKey:key] : nil;
+    if (cached || !key || [self.missing containsObject:key] || ![NSURL URLWithString:url]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(cached); });
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]];
+    req.timeoutInterval = 15;
+    [req setValue:@"RadioTray-Mac" forHTTPHeaderField:@"User-Agent"];
+    [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *image, NSURLResponse *r, NSError *e) {
+        NSInteger code = [r isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)r statusCode] : 0;
+        NSData *ok = code == 200 && image.length > 100 ? image : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (strongSelf && ok) {
+                [strongSelf.memory setObject:ok forKey:key];
+                [ok writeToFile:[strongSelf fileForKey:key] atomically:YES];
+            } else if (strongSelf && !e) {
+                [strongSelf.missing addObject:key];
+            }
+            completion(ok);
+        });
+    }] resume];
+}
+
 /// Cerca nel catalogo di Apple, sceglie l'immagine con pick e la scarica; cache in memoria e su disco.
 - (void)loadKey:(NSString *)key query:(NSArray<NSURLQueryItem *> *)query pick:(NSString *(^)(NSData *json))pick
      completion:(RTArtworkCompletion)completion

@@ -57,7 +57,8 @@ namespace RadioTray
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
         private bool _checkingUpdates;
         private ShowsWindow _showsWindow;
-        private string _serviceProgram;       // programma in onda dal servizio della radio (Rai), se c'è
+        private string _serviceProgram;       // programma in onda dal servizio della radio (Rai, Radio Italia), se c'è
+        private string _serviceCover;         // la sua immagine (indirizzo)
         private Show _currentShow;            // programma in onda (palinsesto personale o già pronto), se non c'è un brano
         private static readonly List<Shows.Radio> BuiltInSchedules = LoadBuiltInSchedules();               // mese della skin applicata: a mezzanotte del primo si cambia
 
@@ -221,6 +222,7 @@ namespace RadioTray
             _pausedByLock = false;
             _player.Play(_url, _direct, _mirrors);
             _serviceProgram = null;
+            _serviceCover = null;
             _onAir.StartFor(_url);
             UpdateTooltip();
         }
@@ -282,6 +284,7 @@ namespace RadioTray
                 _track = TrackInfo.Create(null, null);
                 _onAir.Stop();
                 _serviceProgram = null;
+                _serviceCover = null;
                 if (_sleepAt != null) CancelSleep(false);
                 _fadeTarget = -1;
             }
@@ -327,11 +330,22 @@ namespace RadioTray
         }
 
         /// <summary>Programma Rai in onda (dal palinsesto di RaiPlay Sound): si mostra come quello del palinsesto già pronto.</summary>
-        private void OnAirProgram(string program)
+        private void OnAirProgram(string program, string cover)
         {
+            if (_player.State == PlayerState.Stopped) return;
+            if (program != null && !_track.IsEmpty)
+            {
+                // finito il brano, va in onda un programma
+                _track = TrackInfo.Create(null, null);
+                _officialCover = null;
+                _trackCover = null;
+                UpdateTooltip();
+            }
+            if (program != _serviceProgram && program != null) Log.Write($"Programma (servizio): {program}");
             _serviceProgram = program;
-            if (program != null) Log.Write($"Programma (servizio): {program}");
+            _serviceCover = program == null ? null : cover;
             UpdateCurrentShow(DateTime.Now);
+            RefreshImage();
         }
 
         /// <summary>Chiave della stazione attuale per le impostazioni per stazione.</summary>
@@ -906,6 +920,8 @@ namespace RadioTray
                 {
                     try { if (File.Exists(showImage)) data = File.ReadAllBytes(showImage); } catch (Exception) { }
                 }
+                if (data == null && playing && showOnAir != null && !string.IsNullOrEmpty(showOnAir.Cover))
+                    data = await ImageCache.CoverAsync(null, null, showOnAir.Cover, cts.Token).ConfigureAwait(false);
                 if (data == null && playing && showOnAir != null && showOnAir.BuiltIn)
                     data = await ImageCache.ShowCoverAsync(showOnAir, cts.Token).ConfigureAwait(false);
                 if (data == null && url != null) data = await ImageCache.LogoAsync(station, url, image, cts.Token).ConfigureAwait(false);
@@ -1275,10 +1291,11 @@ namespace RadioTray
                     if (radio != null) show = Shows.OnAir(radio.Shows, now);
                 }
                 if (show == null && !string.IsNullOrEmpty(_serviceProgram))
-                    show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true };
+                    show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true, Cover = _serviceCover };
             }
             if (ReferenceEquals(show, _currentShow) || (show != null && _currentShow != null && show.Name == _currentShow.Name &&
-                                                        show.Station == _currentShow.Station && show.Image == _currentShow.Image)) return;
+                                                        show.Station == _currentShow.Station && show.Image == _currentShow.Image &&
+                                                        show.Cover == _currentShow.Cover)) return;
             _currentShow = show;
             if (show != null) Log.Write($"In onda: {show.Name}" + (show.BuiltIn ? " (palinsesto già pronto)" : ""));
             UpdateTooltip();
