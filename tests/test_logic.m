@@ -1114,6 +1114,26 @@ int main(int argc, const char *argv[])
             CHECK([RTShows builtInShowsForURL:@"https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist.m3u8" schedules:sched].count == 1);
             CHECK([RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:sched] == nil);
             CHECK([RTShows builtInShowsForURL:@"http://x/radio24" schedules:nil] == nil);
+            // 1.20.1: copertina del programma dal suo podcast (editore "podcasts" della radio)
+            NSData *sched2 = D(@"{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\"],\"podcasts\":\"Radio 24\","
+                               "\"shows\":[{\"name\":\"Melog (replica)\",\"days\":127,\"slots\":\"00:00-24:00\"},"
+                               "{\"name\":\"GR\",\"podcast\":\"-\",\"days\":127,\"slots\":\"00:00-24:00\"}]}]}");
+            NSArray *built2 = [RTShows builtInShowsForURL:@"http://shoutcast.radio24.it:8000/listen.pls" schedules:sched2];
+            CHECK_EQ(built2[0][@"publisher"], @"Radio 24");
+            CHECK_EQ([RTArtwork podcastNameForShow:built2[0]], @"Melog");
+            CHECK([RTArtwork podcastNameForShow:built2[1]] == nil);
+            CHECK([RTArtwork podcastNameForShow:built[0]] == nil);   // senza editore
+            CHECK([RTArtwork podcastNameForShow:(@{ @"name": @"Melog", @"publisher": @"Radio 24" })] == nil);   // personale
+            CHECK_EQ([RTArtwork podcastNameForShow:(@{ @"name": @"GR", @"podcast": @"Radio 24 – GR", @"publisher": @"Radio 24", @"builtIn": @YES })], @"Radio 24 – GR");
+            NSData *pod = D(@"{\"results\":[{\"collectionName\":\"24 Mattino\",\"artistName\":\"Radio 24\",\"artworkUrl600\":\"https://x/a.jpg\"},"
+                            "{\"collectionName\":\"24 Mattino - Le interviste\",\"artistName\":\"Radio 24\",\"artworkUrl600\":\"https://x/b.jpg\"},"
+                            "{\"collectionName\":\"Melog\",\"artistName\":\"Radio 24\",\"artworkUrl100\":\"https://x/100x100bb.jpg\"}]}");
+            CHECK_EQ([RTArtwork podcastArtworkURLFromJSON:pod name:@"24 Mattino – Le interviste" publisher:@"Radio 24"], @"https://x/b.jpg");
+            CHECK_EQ([RTArtwork podcastArtworkURLFromJSON:pod name:@"24 Mattino" publisher:@"Radio 24"], @"https://x/a.jpg");
+            CHECK_EQ([RTArtwork podcastArtworkURLFromJSON:pod name:@"Melog" publisher:@"Radio 24"], @"https://x/600x600bb.jpg");
+            CHECK([RTArtwork podcastArtworkURLFromJSON:pod name:@"Mattino" publisher:@"Radio 24"] == nil);
+            CHECK([RTArtwork podcastArtworkURLFromJSON:pod name:@"24 Mattino" publisher:@"Radio 105"] == nil);
+            CHECK([RTArtwork podcastArtworkURLFromJSON:nil name:@"Melog" publisher:@"Radio 24"] == nil);
             CHECK_EQ([RTShows showOnAir:shows group:@"Radio italiane" station:@"Radio 24" date:at(21, 0, 30) calendar:cal][@"name"], @"Notte");  // venerdì notte
         }
         // 1.16.0: motore ffmpeg per Ogg, Opus e FLAC

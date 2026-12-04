@@ -16,6 +16,8 @@ namespace RadioTray
         public string Slots = "";     // "12:15-13:00, 23:10-24:00"
         public string Image;          // foto (percorso), facoltativa
         public bool BuiltIn;          // dal palinsesto già pronto (palinsesti.json), non personale
+        public string Podcast = "";   // palinsesto già pronto: nome del podcast se diverso dal programma, "-" se non c'è
+        public string Publisher = ""; // palinsesto già pronto: editore su Apple Podcasts ("Radio 24"), per la copertina
 
         /// <summary>"con Giuseppe Cruciani", oppure "in onda adesso" (come sul Mac).</summary>
         public string Subtitle => Host.Length > 0 ? "con " + Host : "in onda adesso";
@@ -107,6 +109,7 @@ namespace RadioTray
             Days = Int(d, "days", Alarm.Weekdays) & Alarm.EveryDay,
             Slots = Str(d, "slots"),
             Image = Str(d, "image").Length > 0 ? Str(d, "image") : null,
+            Podcast = Str(d, "podcast"),
         };
 
         /// <summary>Nel formato della versione per Mac (impostazione "shows").</summary>
@@ -139,7 +142,13 @@ namespace RadioTray
                 if (d.TryGetValue("match", out var m) && m is List<object> ml)
                     radio.Match = ml.OfType<string>().Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length >= 4).ToList();
                 radio.Shows = ShowsFromJson(d.TryGetValue("shows", out var s) ? s : null);
-                foreach (var show in radio.Shows) show.BuiltIn = true;
+                string publisher = Str(d, "podcasts");
+                foreach (var show in radio.Shows)
+                {
+                    show.BuiltIn = true;
+                    show.Publisher = publisher;
+                    if (show.Station.Length == 0) show.Station = radio.Name;
+                }
                 if (radio.Match.Count > 0) radios.Add(radio);
             }
             return radios;

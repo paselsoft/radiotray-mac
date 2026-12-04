@@ -886,6 +886,7 @@ namespace RadioTray
             var track = _track;
             string official = _trackCover, station = _station, url = _url, image = _image;
             string showImage = track.IsEmpty ? _currentShow?.Image : null;
+            var showOnAir = track.IsEmpty ? _currentShow : null;
             bool playing = _player.State != PlayerState.Stopped;
             Task.Run(async () =>
             {
@@ -895,6 +896,8 @@ namespace RadioTray
                 {
                     try { if (File.Exists(showImage)) data = File.ReadAllBytes(showImage); } catch (Exception) { }
                 }
+                if (data == null && playing && showOnAir != null && showOnAir.BuiltIn)
+                    data = await ImageCache.ShowCoverAsync(showOnAir, cts.Token).ConfigureAwait(false);
                 if (data == null && url != null) data = await ImageCache.LogoAsync(station, url, image, cts.Token).ConfigureAwait(false);
                 return data;
             }, cts.Token).ContinueWith(t =>

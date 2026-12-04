@@ -69,6 +69,7 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
             NSMutableDictionary *m = [show mutableCopy];
             m[@"builtIn"] = @YES;
             m[@"station"] = radio[@"name"] ?: @"";
+            if ([radio[@"podcasts"] isKindOfClass:[NSString class]]) m[@"publisher"] = radio[@"podcasts"];
             [out addObject:m];
         }
         return out;

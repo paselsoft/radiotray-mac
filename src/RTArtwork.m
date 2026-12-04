@@ -106,10 +106,8 @@
     return [self.cacheDir stringByAppendingPathComponent:[hex stringByAppendingString:@".jpg"]];
 }
 
-- (NSData *)cachedArtworkForTitle:(NSString *)title artist:(NSString *)artist
+- (NSData *)cachedDataForKey:(NSString *)key
 {
-    if (artist.length == 0 || title.length == 0) return nil;
-    NSString *key = [self keyForTitle:title artist:artist];
     NSData *data = [self.memory objectForKey:key];
     if (!data) {
         data = [NSData dataWithContentsOfFile:[self fileForKey:key]];
@@ -118,10 +116,84 @@
     return data;
 }
 
+- (NSData *)cachedArtworkForTitle:(NSString *)title artist:(NSString *)artist
+{
+    if (artist.length == 0 || title.length == 0) return nil;
+    return [self cachedDataForKey:[self keyForTitle:title artist:artist]];
+}
+
 - (void)artworkForTitle:(NSString *)title artist:(NSString *)artist completion:(RTArtworkCompletion)completion
 {
-    NSData *cached = [self cachedArtworkForTitle:title artist:artist];
     NSString *key = (artist.length && title.length) ? [self keyForTitle:title artist:artist] : nil;
+    NSArray *query = @[[NSURLQueryItem queryItemWithName:@"term" value:[NSString stringWithFormat:@"%@ %@", artist, [RTArtwork coreTitle:title]]],
+                       [NSURLQueryItem queryItemWithName:@"media" value:@"music"],
+                       [NSURLQueryItem queryItemWithName:@"entity" value:@"song"],
+                       [NSURLQueryItem queryItemWithName:@"limit" value:@"10"]];
+    [self loadKey:key query:query pick:^NSString *(NSData *json) {
+        return [RTArtwork artworkURLFromJSON:json title:title artist:artist];
+    } completion:completion];
+}
+
++ (NSString *)podcastNameForShow:(NSDictionary *)show
+{
+    if (![show[@"builtIn"] boolValue]) return nil;
+    NSString *publisher = [show[@"publisher"] isKindOfClass:[NSString class]] ? show[@"publisher"] : @"";
+    if ([RTArtwork normalized:publisher].length == 0) return nil;
+    NSString *name = [show[@"podcast"] isKindOfClass:[NSString class]]
+        ? [show[@"podcast"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] : @"";
+    if ([name isEqualToString:@"-"]) return nil;
+    if (name.length == 0) {
+        name = [show[@"name"] isKindOfClass:[NSString class]]
+            ? [show[@"name"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] : @"";
+        NSRange r = [name rangeOfString:@" (" options:NSBackwardsSearch];
+        if (r.location != NSNotFound && r.location > 0 && [name hasSuffix:@")"]) {
+            name = [[name substringToIndex:r.location] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        }
+    }
+    return [RTArtwork normalized:name].length ? name : nil;
+}
+
++ (NSString *)podcastArtworkURLFromJSON:(NSData *)data name:(NSString *)name publisher:(NSString *)publisher
+{
+    if (!data) return nil;
+    id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    NSArray *results = [root isKindOfClass:[NSDictionary class]] ? root[@"results"] : nil;
+    if (![results isKindOfClass:[NSArray class]]) return nil;
+    NSString *n = [RTArtwork normalized:name ?: @""], *p = [RTArtwork normalized:publisher ?: @""];
+    if (!n.length || !p.length) return nil;
+    for (NSDictionary *item in results) {
+        if (![item isKindOfClass:[NSDictionary class]]) continue;
+        NSString *collection = [item[@"collectionName"] isKindOfClass:[NSString class]] ? item[@"collectionName"] : @"";
+        NSString *artist = [item[@"artistName"] isKindOfClass:[NSString class]] ? item[@"artistName"] : @"";
+        if (![[RTArtwork normalized:collection] isEqualToString:n] || ![[RTArtwork normalized:artist] isEqualToString:p]) continue;
+        NSString *big = [item[@"artworkUrl600"] isKindOfClass:[NSString class]] ? item[@"artworkUrl600"] : nil;
+        if (big.length) return big;
+        NSString *small = [item[@"artworkUrl100"] isKindOfClass:[NSString class]] ? item[@"artworkUrl100"] : nil;
+        if (small.length) return [small stringByReplacingOccurrencesOfString:@"100x100" withString:@"600x600"];
+    }
+    return nil;
+}
+
+- (void)artworkForShow:(NSDictionary *)show completion:(RTArtworkCompletion)completion
+{
+    NSString *name = [RTArtwork podcastNameForShow:show];
+    NSString *publisher = show[@"publisher"];
+    NSString *key = name ? [NSString stringWithFormat:@"podcast|%@|%@", [RTArtwork normalized:publisher], [RTArtwork normalized:name]] : nil;
+    NSArray *query = @[[NSURLQueryItem queryItemWithName:@"term" value:name ?: @""],
+                       [NSURLQueryItem queryItemWithName:@"media" value:@"podcast"],
+                       [NSURLQueryItem queryItemWithName:@"entity" value:@"podcast"],
+                       [NSURLQueryItem queryItemWithName:@"country" value:@"it"],
+                       [NSURLQueryItem queryItemWithName:@"limit" value:@"15"]];
+    [self loadKey:key query:query pick:^NSString *(NSData *json) {
+        return [RTArtwork podcastArtworkURLFromJSON:json name:name publisher:publisher];
+    } completion:completion];
+}
+
+/// Cerca nel catalogo di Apple, sceglie l'immagine con pick e la scarica; cache in memoria e su disco.
+- (void)loadKey:(NSString *)key query:(NSArray<NSURLQueryItem *> *)query pick:(NSString *(^)(NSData *json))pick
+     completion:(RTArtworkCompletion)completion
+{
+    NSData *cached = key ? [self cachedDataForKey:key] : nil;
     if (cached || !key || [self.missing containsObject:key]) {
         dispatch_async(dispatch_get_main_queue(), ^{ completion(cached); });
         return;
@@ -134,16 +206,13 @@
     self.pending[key] = [NSMutableArray arrayWithObject:[completion copy]];
 
     NSURLComponents *c = [NSURLComponents componentsWithString:@"https://itunes.apple.com/search"];
-    c.queryItems = @[[NSURLQueryItem queryItemWithName:@"term" value:[NSString stringWithFormat:@"%@ %@", artist, [RTArtwork coreTitle:title]]],
-                     [NSURLQueryItem queryItemWithName:@"media" value:@"music"],
-                     [NSURLQueryItem queryItemWithName:@"entity" value:@"song"],
-                     [NSURLQueryItem queryItemWithName:@"limit" value:@"10"]];
+    c.queryItems = query;
     NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:c.URL];
     req.timeoutInterval = 10;
     [req setValue:@"RadioTray-Mac" forHTTPHeaderField:@"User-Agent"];
     __weak typeof(self) weakSelf = self;
     [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *json, NSURLResponse *r1, NSError *e1) {
-        NSString *imageURL = [RTArtwork artworkURLFromJSON:json title:title artist:artist];
+        NSString *imageURL = pick(json);
         void (^finish)(NSData *) = ^(NSData *image) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 typeof(self) strongSelf = weakSelf;

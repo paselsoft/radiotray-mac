@@ -75,6 +75,52 @@ namespace RadioTray
             return best?.Replace("100x100", "600x600");
         }
 
+        /// <summary>
+        /// Il podcast da cercare per la copertina di un programma del palinsesto già pronto: il campo "podcast", altrimenti
+        /// il nome senza le aggiunte tra parentesi ("Melog (replica)" → "Melog"); null se non c'è ("-") o manca l'editore.
+        /// </summary>
+        public static string PodcastName(Show show)
+        {
+            if (show == null || !show.BuiltIn || string.IsNullOrWhiteSpace(show.Publisher)) return null;
+            string name = (show.Podcast ?? "").Trim();
+            if (name == "-") return null;
+            if (name.Length == 0)
+            {
+                name = show.Name.Trim();
+                int i = name.LastIndexOf(" (", StringComparison.Ordinal);
+                if (i > 0 && name.EndsWith(")", StringComparison.Ordinal)) name = name.Substring(0, i).Trim();
+            }
+            return Normalized(name).Length > 0 ? name : null;
+        }
+
+        public static string PodcastSearchUrl(string name) =>
+            "https://itunes.apple.com/search?term=" + Uri.EscapeDataString(name ?? "") + "&media=podcast&entity=podcast&country=it&limit=15";
+
+        public static string PodcastCacheKey(string name, string publisher) => "podcast|" + Normalized(publisher) + "|" + Normalized(name);
+
+        /// <summary>
+        /// Copertina (600×600) del podcast con lo stesso nome (a parte maiuscole, accenti e punteggiatura) e dello stesso
+        /// editore, oppure null: niente somiglianze, per non mostrare la copertina di un altro programma.
+        /// </summary>
+        public static string PodcastArtworkFromJson(string json, string name, string publisher)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (root == null || !(root.TryGetValue("results", out var r) && r is List<object> results)) return null;
+            string n = Normalized(name), p = Normalized(publisher);
+            if (n.Length == 0 || p.Length == 0) return null;
+            foreach (var item in results.OfType<Dictionary<string, object>>())
+            {
+                string collection = item.TryGetValue("collectionName", out var c) ? c as string : null;
+                string artist = item.TryGetValue("artistName", out var a) ? a as string : null;
+                if (Normalized(collection) != n || Normalized(artist) != p) continue;
+                if (item.TryGetValue("artworkUrl600", out var big) && big is string b && b.Length > 0) return b;
+                if (item.TryGetValue("artworkUrl100", out var small) && small is string s && s.Length > 0) return s.Replace("100x100", "600x600");
+            }
+            return null;
+        }
+
         public static string LogoByUrlQuery(string server, string stationUrl) =>
             $"https://{server}/json/stations/byurl?url=" + Uri.EscapeDataString(stationUrl ?? "");
 

@@ -2855,6 +2855,19 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSImage *image = path.length ? [[NSImage alloc] initWithContentsOfFile:path] : nil;
     self.showImage = image.size.width >= 8 ? image : nil;
     self.showImageThumb = self.showImage ? [self menuThumbnail:self.showImage] : nil;
+    if (!self.showImage && [show[@"builtIn"] boolValue]) {
+        // palinsesto già pronto: la copertina del podcast del programma
+        __weak typeof(self) weakSelf = self;
+        [[RTArtwork shared] artworkForShow:show completion:^(NSData *data) {
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf || !data || ![show isEqualToDictionary:strongSelf.currentShow ?: @{}]) return;
+            NSImage *cover = [[NSImage alloc] initWithData:data];
+            if (cover.size.width < 8) return;
+            strongSelf.showImage = cover;
+            strongSelf.showImageThumb = [strongSelf menuThumbnail:cover];
+            [strongSelf refresh];
+        }];
+    }
     [self refresh];
 }
 

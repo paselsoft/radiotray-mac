@@ -862,7 +862,40 @@ static class Program
         Check(radios.Count >= 1, "palinsesti.json");
         Check(radios.Any(r => r.Name == "Radio 24"));
         foreach (var r in radios) foreach (var s in r.Shows) Check(Shows.SlotsFromString(s.Slots) != null, $"{r.Name}: {s.Name}");
+        var r24 = radios.First(r => r.Name == "Radio 24");
+        Check(r24.Shows.All(x => x.Publisher == "Radio 24" && x.Station == "Radio 24"));
+        Eq(Artwork.PodcastName(r24.Shows.First(x => x.Name.StartsWith("GR"))), null);
+        Eq(Artwork.PodcastName(r24.Shows.First(x => x.Name == "Melog (replica)")), "Melog");
         Console.WriteLine($"palinsesti.json: {radios.Count} radio, {radios.Sum(r => r.Shows.Count)} programmi");
+    }
+
+    static void TestShowCovers()
+    {
+        var show = new Show { Name = "24 Mattino – Le interviste", BuiltIn = true, Publisher = "Radio 24" };
+        Eq(Artwork.PodcastName(show), "24 Mattino – Le interviste");
+        Eq(Artwork.PodcastName(new Show { Name = "Melog (replica)", BuiltIn = true, Publisher = "Radio 24" }), "Melog");
+        Eq(Artwork.PodcastName(new Show { Name = "GR", Podcast = "-", BuiltIn = true, Publisher = "Radio 24" }), null);
+        Eq(Artwork.PodcastName(new Show { Name = "GR", Podcast = "Radio 24 – GR", BuiltIn = true, Publisher = "Radio 24" }), "Radio 24 – GR");
+        Eq(Artwork.PodcastName(new Show { Name = "Melog", BuiltIn = true }), null);             // senza editore
+        Eq(Artwork.PodcastName(new Show { Name = "Melog", Publisher = "Radio 24" }), null);    // palinsesto personale
+        Check(Artwork.PodcastSearchUrl("Due di denari").Contains("term=Due%20di%20denari&media=podcast&entity=podcast"));
+        Eq(Artwork.PodcastCacheKey("24 Mattino – Le interviste", "Radio 24"), "podcast|radio24|24mattinoleinterviste");
+        string json = @"{""resultCount"":3,""results"":[
+            {""collectionName"":""24 Mattino"",""artistName"":""Radio 24"",""artworkUrl600"":""https://x/a/600x600bb.jpg""},
+            {""collectionName"":""24 Mattino - Le interviste"",""artistName"":""Radio 24"",""artworkUrl600"":""https://x/b/600x600bb.jpg""},
+            {""collectionName"":""24 Mattino - Le interviste"",""artistName"":""Altro"",""artworkUrl600"":""https://x/c/600x600bb.jpg""}]}";
+        Eq(Artwork.PodcastArtworkFromJson(json, "24 Mattino – Le interviste", "Radio 24"), "https://x/b/600x600bb.jpg");
+        Eq(Artwork.PodcastArtworkFromJson(json, "24 Mattino", "Radio 24"), "https://x/a/600x600bb.jpg");
+        Eq(Artwork.PodcastArtworkFromJson(json, "Mattino", "Radio 24"), null);                 // niente somiglianze
+        Eq(Artwork.PodcastArtworkFromJson(json, "24 Mattino", "Radio 105"), null);
+        Eq(Artwork.PodcastArtworkFromJson(@"{""results"":[{""collectionName"":""Melog"",""artistName"":""Radio 24"",""artworkUrl100"":""https://x/100x100bb.jpg""}]}",
+                                          "Melog", "Radio 24"), "https://x/600x600bb.jpg");
+        Eq(Artwork.PodcastArtworkFromJson("non json", "Melog", "Radio 24"), null);
+        var parsed = Shows.ParseBuiltIn(@"{""radios"":[{""name"":""R"",""match"":[""radio-r""],""podcasts"":""Editore"",
+            ""shows"":[{""name"":""A"",""days"":127,""slots"":""00:00-24:00"",""podcast"":""-""}]}]}");
+        Eq(parsed[0].Shows[0].Publisher, "Editore");
+        Eq(parsed[0].Shows[0].Podcast, "-");
+        Eq(parsed[0].Shows[0].Station, "R");
     }
 
     static int Main(string[] args)
@@ -891,6 +924,7 @@ static class Program
         TestMonthSkins();
         TestUpdateCheck();
         TestShows();
+        TestShowCovers();
         foreach (var path in args)
         {
             if (path.EndsWith("palinsesti.json")) TestBundledSchedules(path);

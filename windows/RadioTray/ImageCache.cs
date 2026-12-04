@@ -107,6 +107,28 @@ namespace RadioTray
             return null;
         }
 
+        /// <summary>Copertina del programma in onda (palinsesto già pronto): quella del suo podcast su Apple Podcasts.</summary>
+        public static async Task<byte[]> ShowCoverAsync(Show show, CancellationToken ct)
+        {
+            string name = Artwork.PodcastName(show);
+            if (name == null) return null;
+            string key = Artwork.PodcastCacheKey(name, show.Publisher);
+            var hit = ReadCached(key);
+            if (hit != null) return hit;
+            if (Missing.ContainsKey(key)) return null;
+            try
+            {
+                string json = await GetString(Artwork.PodcastSearchUrl(name), ct).ConfigureAwait(false);
+                string url = json == null ? null : Artwork.PodcastArtworkFromJson(json, name, show.Publisher);
+                var data = url == null ? null : await GetImage(url, ct).ConfigureAwait(false);
+                if (data != null) { Store(key, data); return data; }
+                if (json != null) Missing[key] = true;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) { Log.Write("Copertina del programma non scaricata: " + e.Message); }
+            return null;
+        }
+
         /// <summary>Logo della stazione: il campo "image" del file delle stazioni (file o indirizzo), poi Radio Browser.</summary>
         public static async Task<byte[]> LogoAsync(string name, string stationUrl, string image, CancellationToken ct)
         {

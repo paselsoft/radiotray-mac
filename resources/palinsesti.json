@@ -1,6 +1,6 @@
 {
    "version": 1,
-   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo.",
+   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome del podcast se diverso dal programma, \"-\" se non c'è.",
    "radios": [
       {
          "name": "Radio 24",
@@ -10,12 +10,14 @@
          ],
          "source": "https://www.radio24.ilsole24ore.com/palinsesto",
          "updated": "2026-12",
+         "podcasts": "Radio 24",
          "shows": [
             {
                "name": "GR · Giornale Radio",
                "host": "",
                "days": 31,
-               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 11:00-11:05, 12:00-12:10, 15:00-15:05, 16:00-16:05, 17:00-17:05, 22:00-22:05, 23:00-23:05"
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 11:00-11:05, 12:00-12:10, 15:00-15:05, 16:00-16:05, 17:00-17:05, 22:00-22:05, 23:00-23:05",
+               "podcast": "-"
             },
             {
                "name": "Obiettivo salute risveglio",
@@ -183,7 +185,8 @@
                "name": "GR · Giornale Radio",
                "host": "",
                "days": 32,
-               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:15, 10:00-10:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 18:00-18:05, 19:00-19:10, 20:00-20:05, 21:00-21:05, 23:00-23:05"
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:15, 10:00-10:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 18:00-18:05, 19:00-19:10, 20:00-20:05, 21:00-21:05, 23:00-23:05",
+               "podcast": "-"
             },
             {
                "name": "Rassegna Stampa Europa",
@@ -339,7 +342,8 @@
                "name": "GR · Giornale Radio",
                "host": "",
                "days": 64,
-               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 10:00-10:05, 11:00-11:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 19:00-19:10, 20:00-20:05, 22:00-22:05, 23:00-23:05"
+               "slots": "06:00-06:10, 07:00-07:10, 08:00-08:10, 09:00-09:05, 10:00-10:05, 11:00-11:05, 12:00-12:10, 13:00-13:10, 16:00-16:05, 17:00-17:05, 19:00-19:10, 20:00-20:05, 22:00-22:05, 23:00-23:05",
+               "podcast": "-"
             },
             {
                "name": "Un libro tira l'altro",
@@ -507,7 +511,8 @@
                "name": "Le repliche di Radio 24",
                "host": "",
                "days": 127,
-               "slots": "00:00-06:00"
+               "slots": "00:00-06:00",
+               "podcast": "-"
             }
          ],
          "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione."
