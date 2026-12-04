@@ -1,32 +1,43 @@
 using System;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace RadioTray
 {
     /// <summary>
-    /// Legge ogni 20 secondi il servizio "in onda" delle radio che non mandano i titoli nello stream
-    /// (Deejay, Capital, m2o), attraverso il proxy come il resto. Gli eventi arrivano sul thread dell'interfaccia.
+    /// Legge a intervalli il servizio "in onda" delle radio che non mandano i titoli nello stream, attraverso il proxy
+    /// come il resto: Deejay, Capital e m2o e Radio Italia ogni 20 secondi (brano), le radio Rai ogni 2 minuti
+    /// (programma, dal palinsesto del giorno). Gli eventi arrivano sul thread dell'interfaccia.
     /// </summary>
     internal sealed class OnAirPoller : IDisposable
     {
-        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(20);
+        private enum Kind { Gedi, RadioItalia, Rai }
+
         private readonly SynchronizationContext _ui;
         private CancellationTokenSource _cts;
 
         /// <summary>Artista vuoto = nome del programma.</summary>
         public event Action<string, string, string> Song;   // titolo, artista, copertina
+        /// <summary>Programma in onda (Rai); null se non si sa.</summary>
+        public event Action<string> Program;
 
         public OnAirPoller(SynchronizationContext ui) { _ui = ui; }
 
-        public void Start(string serviceUrl)
+        /// <summary>Parte se la stazione ha un servizio "in onda"; vero se è partito.</summary>
+        public bool StartFor(string streamUrl)
         {
             Stop();
+            Kind kind;
+            string arg;
+            if ((arg = OnAir.ServiceUrl(streamUrl)) != null) kind = Kind.Gedi;
+            else if (OnAir.IsRadioItalia(streamUrl)) { kind = Kind.RadioItalia; arg = OnAir.RadioItaliaUrl; }
+            else if ((arg = OnAir.RaiChannel(streamUrl)) != null) kind = Kind.Rai;
+            else return false;
             var cts = new CancellationTokenSource();
             _cts = cts;
-            Log.Write("Titoli dal servizio " + new Uri(serviceUrl).Host);
-            Task.Run(() => Loop(serviceUrl, cts.Token));
+            Log.Write(kind == Kind.Rai ? "Programma dal palinsesto di RaiPlay Sound: " + arg : "Titoli dal servizio " + new Uri(arg).Host);
+            Task.Run(() => Loop(kind, arg, cts.Token));
+            return true;
         }
 
         public void Stop()
@@ -35,28 +46,43 @@ namespace RadioTray
             _cts = null;
         }
 
-        private async Task Loop(string url, CancellationToken ct)
+        private async Task Loop(Kind kind, string arg, CancellationToken ct)
         {
+            var interval = TimeSpan.FromSeconds(kind == Kind.Rai ? 120 : 20);
             string last = null;
             int errors = 0;
             while (!ct.IsCancellationRequested)
             {
                 try
                 {
+                    string url = kind == Kind.Rai ? OnAir.RaiScheduleUrl(arg, DateTime.UtcNow) : arg;
                     using (var r = await Net.GetHeadersAsync(new Uri(url), false, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false))
                     {
                         if (r.IsSuccessStatusCode)
                         {
                             string json = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
-                            var song = OnAir.SongFromGediJson(json, out string cover);
-                            string key = song == null ? null : song.Value.title + "\n" + song.Value.artist;
-                            if (song != null && key != last && !ct.IsCancellationRequested)
-                            {
-                                last = key;
-                                var s = song.Value;
-                                _ui.Post(_ => { if (!ct.IsCancellationRequested) Song?.Invoke(s.title, s.artist, cover); }, null);
-                            }
                             errors = 0;
+                            if (kind == Kind.Rai)
+                            {
+                                string program = OnAir.ProgramFromRaiJson(json, DateTime.UtcNow);
+                                if (program != last && !ct.IsCancellationRequested)
+                                {
+                                    last = program;
+                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(program); }, null);
+                                }
+                            }
+                            else
+                            {
+                                string cover = null;
+                                var song = kind == Kind.Gedi ? OnAir.SongFromGediJson(json, out cover) : OnAir.SongFromRadioItaliaJson(json);
+                                string key = song == null ? null : song.Value.title + "\n" + song.Value.artist;
+                                if (song != null && key != last && !ct.IsCancellationRequested)
+                                {
+                                    last = key;
+                                    var s = song.Value;
+                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Song?.Invoke(s.title, s.artist, cover); }, null);
+                                }
+                            }
                         }
                         else if (++errors == 3) Log.Write($"Servizio dei titoli: HTTP {(int)r.StatusCode}");
                     }
@@ -66,7 +92,7 @@ namespace RadioTray
                 {
                     if (++errors == 3) Log.Write("Servizio dei titoli non raggiungibile: " + e.Message);
                 }
-                try { await Task.Delay(Interval, ct).ConfigureAwait(false); }
+                try { await Task.Delay(interval, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
             }
         }

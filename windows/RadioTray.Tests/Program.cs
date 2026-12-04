@@ -501,6 +501,38 @@ static class Program
 
     static void TestOnAir()
     {
+        // Radio Italia: brano dal servizio del sito, programma se non c'è il brano
+        Check(OnAir.IsRadioItalia("https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/master.m3u8"));
+        Check(!OnAir.IsRadioItalia("https://str01.fluidstream.net/anni60.mp3"));
+        var ri = OnAir.SongFromRadioItaliaJson(@"{""__typename"":""OnAirInfo"",""program"":""Paoletta"",""title"":""ESTATE"",""artist"":""Negramaro"",""image"":""https://x/a.jpg""}");
+        Eq(ri.Value.title, "Estate");
+        Eq(ri.Value.artist, "Negramaro");
+        var rp = OnAir.SongFromRadioItaliaJson(@"{""program"":""Radio Italia News"",""title"":"""",""artist"":""""}");
+        Eq(rp.Value.title, "Radio Italia News");
+        Eq(rp.Value.artist, "");
+        Check(OnAir.SongFromRadioItaliaJson(@"{""title"":"""",""artist"":""""}") == null);
+        Check(OnAir.SongFromRadioItaliaJson("<html>") == null);
+        Eq(OnAir.Sentence("MADE IN ITALY"), "Made in italy");
+        Eq(OnAir.Sentence("Sere nere"), "Sere nere");
+        Eq(OnAir.Sentence("'O SOLE MIO"), "'O sole mio");
+        Eq(OnAir.Sentence("2024"), "2024");
+        // Rai: canale dall'indirizzo, programma dal palinsesto del giorno di RaiPlay Sound
+        Eq(OnAir.RaiChannel("https://icestreaming.rai.it/2.mp3"), "rai-radio-2");
+        Eq(OnAir.RaiChannel("http://icestreaming.rai.it/6.mp3"), "rai-isoradio");
+        Eq(OnAir.RaiChannel("https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=162841&output=16"), "rai-radio-3");
+        Eq(OnAir.RaiChannel("https://icestreaming.rai.it/9.mp3"), null);
+        Eq(OnAir.RaiChannel("http://icecast.unitedradio.it/Radio105.mp3"), null);
+        Eq(OnAir.RaiScheduleUrl("rai-radio-2", new DateTime(2026, 12, 3, 23, 30, 0, DateTimeKind.Utc)),
+           "https://www.raiplaysound.it/palinsesto/app/rai-radio-2/04-12-2026.json");   // già venerdì in Italia
+        Eq(OnAir.RaiScheduleUrl("rai-radio-1", new DateTime(2026, 7, 10, 21, 59, 0, DateTimeKind.Utc)),
+           "https://www.raiplaysound.it/palinsesto/app/rai-radio-1/10-07-2026.json");   // ora legale: 23:59
+        string rai = @"{""events"":[
+            {""title"":""Radio2 un'altra Notte"",""name"":""RADIO2 UN'ALTRA NOTTE"",""start_date"":""2026-12-03T23:00:00+0000"",""end_date"":""2026-12-04T01:00:00+0000""},
+            {""title"":"""",""name"":""Caterpillar AM"",""start_date"":""2026-12-04T05:00:00+0000"",""end_date"":""2026-12-04T06:30:00+0000""}]}";
+        Eq(OnAir.ProgramFromRaiJson(rai, new DateTime(2026, 12, 4, 0, 30, 0, DateTimeKind.Utc)), "Radio2 un'altra Notte");
+        Eq(OnAir.ProgramFromRaiJson(rai, new DateTime(2026, 12, 4, 5, 0, 0, DateTimeKind.Utc)), "Caterpillar AM");
+        Eq(OnAir.ProgramFromRaiJson(rai, new DateTime(2026, 12, 4, 6, 30, 0, DateTimeKind.Utc)), null);   // finito
+        Eq(OnAir.ProgramFromRaiJson("nulla", DateTime.UtcNow), null);
         Check(OnAir.ServiceUrl("https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/play1.m3u8").Contains("deejay.it"));
         Check(OnAir.ServiceUrl("https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8").Contains("capital.it"));
         Check(OnAir.ServiceUrl("https://x.msvdn.net/radiom2o/radiom2o/master_ma.m3u8").Contains("m2o.it"));

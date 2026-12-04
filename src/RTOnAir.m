@@ -39,6 +39,7 @@ static NSString *RTStr(id v) { return [v isKindOfClass:[NSString class]] ? v : @
                            : ([last hasPrefix:@"global"] || [last hasPrefix:@"world"] || [last hasPrefix:@"eclectic"]) ? @"3" : @"0";
             return [@"rp:" stringByAppendingString:chan];
         }
+        if ([u containsString:@"radioitaliasmi"]) return @"ri:";   // Radio Italia (Solo Musica Italiana)
         if ([u containsString:@"msvdn.net"]) {
             for (NSString *k in gedi) if ([u containsString:k]) return [@"gedi:" stringByAppendingString:gedi[k]];
         }
@@ -153,6 +154,29 @@ static BOOL RTIsUpperWord(NSString *w)
     return out;
 }
 
++ (NSString *)sentence:(NSString *)text
+{
+    NSString *t = [text ?: @"" stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!t.length || [t rangeOfCharacterFromSet:[NSCharacterSet letterCharacterSet]].location == NSNotFound
+        || ![t isEqualToString:t.uppercaseString]) return t;
+    NSString *lower = t.lowercaseString;
+    NSRange first = [lower rangeOfCharacterFromSet:[NSCharacterSet letterCharacterSet]];
+    return [lower stringByReplacingCharactersInRange:first withString:[lower substringWithRange:first].uppercaseString];
+}
+
++ (NSDictionary<NSString *, NSString *> *)songFromRadioItaliaJSON:(NSData *)data
+{
+    id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    if (![json isKindOfClass:[NSDictionary class]]) return nil;
+    NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    NSString *title = [RTOnAir sentence:RTStr(json[@"title"])];
+    NSString *artist = [RTStr(json[@"artist"]) stringByTrimmingCharactersInSet:ws];
+    NSString *program = [RTStr(json[@"program"]) stringByTrimmingCharactersInSet:ws];
+    if (title.length && artist.length) return @{ @"title": title, @"artist": artist };
+    if (program.length) return @{ @"title": program };
+    return nil;
+}
+
 + (NSString *)programFromRaiJSON:(NSData *)data atDate:(NSDate *)date
 {
     id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
@@ -198,7 +222,10 @@ static BOOL RTIsUpperWord(NSString *w)
     NSURL *url;
     BOOL rai = [source hasPrefix:@"rai:"];
     BOOL paradise = [source hasPrefix:@"rp:"];
-    if (paradise) {
+    BOOL italia = [source hasPrefix:@"ri:"];
+    if (italia) {
+        url = [NSURL URLWithString:@"https://www.radioitalia.it/onAir"];
+    } else if (paradise) {
         url = [NSURL URLWithString:[@"https://api.radioparadise.com/api/now_playing?chan=" stringByAppendingString:[source substringFromIndex:3]]];
     } else if (rai) {
         NSDateFormatter *f = [NSDateFormatter new];
@@ -223,7 +250,7 @@ static BOOL RTIsUpperWord(NSString *w)
                 if (rp) [strongSelf.delegate onAirSong:rp[@"title"] artist:rp[@"artist"] cover:rp[@"cover"]];
                 return;
             }
-            NSDictionary *song = [RTOnAir songFromGediJSON:data];
+            NSDictionary *song = italia ? [RTOnAir songFromRadioItaliaJSON:data] : [RTOnAir songFromGediJSON:data];
             if (!song) return;
             if ([song[@"artist"] length]) {
                 [strongSelf.delegate onAirSong:song[@"title"] artist:song[@"artist"] cover:song[@"cover"]];

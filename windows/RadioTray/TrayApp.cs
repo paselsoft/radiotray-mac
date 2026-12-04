@@ -57,6 +57,7 @@ namespace RadioTray
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
         private bool _checkingUpdates;
         private ShowsWindow _showsWindow;
+        private string _serviceProgram;       // programma in onda dal servizio della radio (Rai), se c'è
         private Show _currentShow;            // programma in onda (palinsesto personale o già pronto), se non c'è un brano
         private static readonly List<Shows.Radio> BuiltInSchedules = LoadBuiltInSchedules();               // mese della skin applicata: a mezzanotte del primo si cambia
 
@@ -76,6 +77,7 @@ namespace RadioTray
             _player.Notice += message => Notify(_station ?? "RadioTray", message, ToolTipIcon.Info);
             _onAir = new OnAirPoller(_ui);
             _onAir.Song += OnAirSong;
+            _onAir.Program += OnAirProgram;
             _player.CoverReceived += cover => _officialCover = cover;
 
             _menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
@@ -218,9 +220,8 @@ namespace RadioTray
             ApplyStationVolume();
             _pausedByLock = false;
             _player.Play(_url, _direct, _mirrors);
-            string service = OnAir.ServiceUrl(_url);
-            if (service != null) _onAir.Start(service);
-            else _onAir.Stop();
+            _serviceProgram = null;
+            _onAir.StartFor(_url);
             UpdateTooltip();
         }
 
@@ -280,6 +281,7 @@ namespace RadioTray
             {
                 _track = TrackInfo.Create(null, null);
                 _onAir.Stop();
+                _serviceProgram = null;
                 if (_sleepAt != null) CancelSleep(false);
                 _fadeTarget = -1;
             }
@@ -322,6 +324,14 @@ namespace RadioTray
             Log.Write($"Brano (servizio): {artist} - {title}");
             UpdateTooltip();
             if (artist.Length > 0) NewTrack(info);
+        }
+
+        /// <summary>Programma Rai in onda (dal palinsesto di RaiPlay Sound): si mostra come quello del palinsesto già pronto.</summary>
+        private void OnAirProgram(string program)
+        {
+            _serviceProgram = program;
+            if (program != null) Log.Write($"Programma (servizio): {program}");
+            UpdateCurrentShow(DateTime.Now);
         }
 
         /// <summary>Chiave della stazione attuale per le impostazioni per stazione.</summary>
@@ -1264,6 +1274,8 @@ namespace RadioTray
                     var radio = Shows.RadioForUrl(BuiltInSchedules, _url);
                     if (radio != null) show = Shows.OnAir(radio.Shows, now);
                 }
+                if (show == null && !string.IsNullOrEmpty(_serviceProgram))
+                    show = new Show { Name = _serviceProgram, Station = _station ?? "", Days = Alarm.EveryDay, BuiltIn = true };
             }
             if (ReferenceEquals(show, _currentShow) || (show != null && _currentShow != null && show.Name == _currentShow.Name &&
                                                         show.Station == _currentShow.Station && show.Image == _currentShow.Image)) return;

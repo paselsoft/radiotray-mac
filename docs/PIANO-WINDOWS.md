@@ -271,6 +271,13 @@ qualità, stazione, artista e, se stretta, la copertina.
 - Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
   descrizione dell'icona, finestra In riproduzione (con la foto, se c'è), telecomando del Mac.
 
+### 0.8.0: Radio Italia e Rai
+- `OnAirPoller.StartFor(url)` sceglie il servizio: GEDI e Radio Italia ogni 20 secondi (brano; per Radio Italia
+  `https://www.radioitalia.it/onAir`, JSON con `title`, `artist`, `program`; i titoli tutti maiuscoli diventano normali),
+  Rai ogni 2 minuti (palinsesto del giorno, in ora italiana, `raiplaysound.it/palinsesto/app/<canale>/<gg-mm-aaaa>.json`,
+  canale da `icestreaming.rai.it/N.mp3` o dal `cont=` di mediapolis, come `src/RTOnAir.m`). Il programma Rai si mostra
+  come quello del palinsesto già pronto (dopo quello personale e quello di palinsesti.json).
+
 ### 0.7.1: copertine dei programmi
 - Per il palinsesto già pronto, la copertina del programma è quella del suo podcast (iTunes Search API, `media=podcast`):
   editore dal campo `podcasts` della radio ("Radio 24"), nome del podcast dal campo `podcast` del programma o dal nome

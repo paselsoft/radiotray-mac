@@ -56,7 +56,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] **20. Titoli di Radio Italia** e programma Rai anche su Windows
+- [ ] 🚧 **20. Titoli di Radio Italia** e programma Rai anche su Windows — in preparazione per la 1.21
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee

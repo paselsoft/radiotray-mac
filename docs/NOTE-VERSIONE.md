@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.21 (Mac e Windows 0.8.0)
+- **Titoli di Radio Italia**: Radio Italia non manda i titoli nello stream; ora arrivano dal servizio "in onda" del suo
+  sito (titolo, artista e copertina; quando non c'è un brano, il programma). Radio Italia è anche tra le radio italiane
+  consigliate
+- **Programma in onda sulle radio Rai anche su Windows** (Radio 1, 2, 3, Isoradio…), dal palinsesto di RaiPlay Sound,
+  come sul Mac
+
 ### Novità della 1.20.1 (Mac e Windows 0.7.1)
 - **Copertina del programma in onda su Radio 24**: è quella del suo podcast su Apple Podcasts (lo stesso servizio delle
   copertine dei brani), presa solo se il nome e l'editore corrispondono; salvata, si scarica una volta sola. Il GR e le

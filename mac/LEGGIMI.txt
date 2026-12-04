@@ -60,7 +60,7 @@ Uso
 - Sottomenu del brano > Condividi: Messaggi, Mail, AirDrop, Note…
 - Icona nel Dock: clic per la finestra In riproduzione, clic destro per i comandi e per
   "Opzioni > Mantieni nel Dock" (così RadioTray si apre anche dal Dock). Si toglie da Preferenze.
-- Radio Deejay, Capital e m2o: titoli e copertine presi dal sito della radio; per le radio Rai
+- Radio Deejay, Capital, m2o e Radio Italia: titoli presi dal sito della radio; per le radio Rai
   si vede il programma in onda.
 - Radiosveglia…: ora, giorni, stazione e volume crescente. Il Mac deve essere acceso
   (lo stop dello schermo va bene, lo stop del computer no).
@@ -87,7 +87,7 @@ Uso
   Il menu a sinistra del campo cambia il tipo di ricerca: "Per genere" (jazz, rock, classica,
   news, anni 80…) oppure "Più ascoltate" del paese scelto.
 - Preferenze > Aggiungi le radio italiane consigliate: aggiunge RTL 102.5, RDS, Deejay, 105,
-  Virgin, R101, RMC, Kiss Kiss, Capital, m2o, Radio 24, Radiofreccia, Subasio e le Rai
+  Virgin, R101, RMC, Kiss Kiss, Capital, m2o, Radio 24, Radiofreccia, Subasio, Radio Italia e le Rai
   (solo quelle che non hai già).
 - Aggiungi alle stazioni…: compare mentre ascolti un indirizzo aperto con Apri URL…;
   chiede nome e gruppo (esistente o nuovo) e lo salva in bookmarks.json.

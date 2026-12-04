@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 
 namespace RadioTray
 {
     /// <summary>
-    /// Titoli dai servizi "in onda" delle radio che non li mandano nello stream: Deejay, Capital e m2o (GEDI).
+    /// Titoli dai servizi "in onda" delle radio che non li mandano nello stream: Deejay, Capital e m2o (GEDI),
+    /// Radio Italia; programma in onda delle radio Rai dal palinsesto di RaiPlay Sound (come src/RTOnAir.m).
+    /// Gli indirizzi dei siti non sono ufficiali: se cambiano, semplicemente non arriva nulla.
     /// </summary>
     public static class OnAir
     {
@@ -16,6 +20,134 @@ namespace RadioTray
             if (u.Contains("/radiodeejay/")) return "https://www.deejay.it/api/pub/v2/all/gdwc-audio-player/onair?format=json";
             if (u.Contains("/radiocapital/")) return "https://www.capital.it/api/pub/v2/all/gdwc-audio-player/onair?format=json";
             if (u.Contains("/radiom2o/")) return "https://www.m2o.it/api/pub/v2/all/gdwc-audio-player/onair?format=json";
+            return null;
+        }
+
+        /// <summary>Servizio "in onda" di Radio Italia: brano, artista e programma.</summary>
+        public const string RadioItaliaUrl = "https://www.radioitalia.it/onAir";
+
+        /// <summary>Lo stream di Radio Italia (Solo Musica Italiana)?</summary>
+        public static bool IsRadioItalia(string streamUrl) => (streamUrl ?? "").ToLowerInvariant().Contains("radioitaliasmi");
+
+        private static readonly Dictionary<string, string> RaiCont = new Dictionary<string, string>
+        {
+            ["162834"] = "rai-radio-1", ["162063"] = "rai-radio-2", ["162841"] = "rai-radio-3", ["173875"] = "rai-isoradio",
+            ["8842124"] = "rai-radio-1-sport", ["173832"] = "rai-radio-3-classica", ["174078"] = "rai-radio-techete",
+            ["174086"] = "rai-radio-kids", ["173799"] = "rai-radio-tutta-italiana",
+        };
+
+        private static readonly Dictionary<string, string> RaiIce = new Dictionary<string, string>
+        {
+            ["/1.mp3"] = "rai-radio-1", ["/2.mp3"] = "rai-radio-2", ["/3.mp3"] = "rai-radio-3", ["/6.mp3"] = "rai-isoradio",
+        };
+
+        /// <summary>Canale Rai ("rai-radio-2") per l'indirizzo dello stream, oppure null.</summary>
+        public static string RaiChannel(string streamUrl)
+        {
+            string u = (streamUrl ?? "").ToLowerInvariant();
+            if (u.Contains("icestreaming.rai.it"))
+            {
+                string path = u.Split('?')[0];
+                foreach (var kv in RaiIce) if (path.EndsWith(kv.Key, StringComparison.Ordinal)) return kv.Value;
+            }
+            if (u.Contains("mediapolis.rai.it"))
+            {
+                int q = u.IndexOf('?');
+                if (q >= 0)
+                {
+                    foreach (var part in u.Substring(q + 1).Split('&'))
+                    {
+                        int eq = part.IndexOf('=');
+                        if (eq > 0 && part.Substring(0, eq) == "cont" && RaiCont.TryGetValue(part.Substring(eq + 1), out var ch)) return ch;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static TimeZoneInfo Rome()
+        {
+            foreach (var id in new[] { "W. Europe Standard Time", "Europe/Rome" })
+            {
+                try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+                catch (Exception) { }
+            }
+            return TimeZoneInfo.Local;
+        }
+
+        /// <summary>Il palinsesto del giorno (ora italiana) di quel canale Rai su RaiPlay Sound.</summary>
+        public static string RaiScheduleUrl(string channel, DateTime utcNow)
+        {
+            var rome = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), Rome());
+            return $"https://www.raiplaysound.it/palinsesto/app/{channel}/{rome.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}.json";
+        }
+
+        /// <summary>Titolo del programma Rai in onda in quel momento, dal palinsesto del giorno; null se non si sa.</summary>
+        public static string ProgramFromRaiJson(string json, DateTime utcNow)
+        {
+            Dictionary<string, object> d;
+            try { d = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (d == null || !(d.TryGetValue("events", out var ev) && ev is List<object> events)) return null;
+            var now = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
+            foreach (var e in events.OfType<Dictionary<string, object>>())
+            {
+                if (!TryDate(e, "start_date", out var start) || !TryDate(e, "end_date", out var stop)) continue;
+                if (now >= start && now < stop)
+                {
+                    string title = (e.TryGetValue("title", out var t) ? t as string : null)?.Trim() ?? "";
+                    if (title.Length == 0) title = (e.TryGetValue("name", out var n) ? n as string : null)?.Trim() ?? "";
+                    return title.Length > 0 ? title : null;
+                }
+            }
+            return null;
+        }
+
+        private static bool TryDate(Dictionary<string, object> e, string key, out DateTime utc)
+        {
+            utc = default;
+            string s = e.TryGetValue(key, out var v) ? v as string : null;
+            if (string.IsNullOrEmpty(s)) return false;
+            // "2026-12-03T23:00:00+0000"
+            if (!DateTimeOffset.TryParseExact(s, new[] { "yyyy-MM-dd'T'HH:mm:sszzz", "yyyy-MM-dd'T'HH:mm:ssK" },
+                                              CultureInfo.InvariantCulture, DateTimeStyles.None, out var dto))
+            {
+                if (s.Length >= 5 && (s[s.Length - 5] == '+' || s[s.Length - 5] == '-'))
+                {
+                    string fixedS = s.Substring(0, s.Length - 2) + ":" + s.Substring(s.Length - 2);
+                    if (!DateTimeOffset.TryParse(fixedS, CultureInfo.InvariantCulture, DateTimeStyles.None, out dto)) return false;
+                }
+                else return false;
+            }
+            utc = dto.UtcDateTime;
+            return true;
+        }
+
+        /// <summary>"ESTATE" → "Estate": i titoli tutti maiuscoli diventano normali; gli altri restano come sono.</summary>
+        public static string Sentence(string text)
+        {
+            string t = (text ?? "").Trim();
+            if (t.Length == 0 || !t.Any(char.IsLetter) || t != t.ToUpperInvariant()) return t;
+            string lower = t.ToLowerInvariant();
+            int i = 0;
+            while (i < lower.Length && !char.IsLetter(lower[i])) i++;
+            return i < lower.Length ? lower.Substring(0, i) + char.ToUpperInvariant(lower[i]) + lower.Substring(i + 1) : lower;
+        }
+
+        /// <summary>
+        /// Dal servizio di Radio Italia: (titolo, artista) del brano, oppure il programma (artista vuoto) se non c'è un
+        /// brano; null se il JSON non va.
+        /// </summary>
+        public static (string title, string artist)? SongFromRadioItaliaJson(string json)
+        {
+            Dictionary<string, object> d;
+            try { d = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (d == null) return null;
+            string Get(string k) => (d.TryGetValue(k, out var v) ? v as string : null)?.Trim() ?? "";
+            string title = Sentence(Get("title")), artist = Get("artist"), program = Get("program");
+            if (title.Length > 0 && artist.Length > 0) return (title, artist);
+            if (program.Length > 0) return (program, "");
             return null;
         }
 

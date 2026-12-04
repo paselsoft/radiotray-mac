@@ -1023,6 +1023,18 @@ int main(int argc, const char *argv[])
                      @"gedi:https://www.deejay.it");
             CHECK_EQ([RTOnAir sourceForURLs:@[@"https://x.msvdn.net/radiocapital/radiocapital/master_ma2.m3u8"]], @"gedi:https://www.capital.it");
             CHECK_EQ([RTOnAir sourceForURLs:@[@"https://icestreaming.rai.it/2.mp3"]], @"rai:rai-radio-2");
+            // 1.21: Radio Italia
+            CHECK_EQ([RTOnAir sourceForURLs:@[@"https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/master.m3u8"]], @"ri:");
+            NSDictionary *ri = [RTOnAir songFromRadioItaliaJSON:D(@"{\"program\":\"Paoletta\",\"title\":\"ESTATE\",\"artist\":\"Negramaro\"}")];
+            CHECK_EQ(ri[@"title"], @"Estate");
+            CHECK_EQ(ri[@"artist"], @"Negramaro");
+            NSDictionary *rprog = [RTOnAir songFromRadioItaliaJSON:D(@"{\"program\":\"Radio Italia News\",\"title\":\"\",\"artist\":\"\"}")];
+            CHECK_EQ(rprog[@"title"], @"Radio Italia News");
+            CHECK(rprog[@"artist"] == nil);
+            CHECK([RTOnAir songFromRadioItaliaJSON:D(@"{\"title\":\"\"}")] == nil);
+            CHECK_EQ([RTOnAir sentence:@"MADE IN ITALY"], @"Made in italy");
+            CHECK_EQ([RTOnAir sentence:@"'O SOLE MIO"], @"'O sole mio");
+            CHECK_EQ([RTOnAir sentence:@"Sere nere"], @"Sere nere");
             CHECK_EQ([RTOnAir sourceForURLs:@[@"https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=162841"]], @"rai:rai-radio-3");
             CHECK([RTOnAir sourceForURLs:@[@"http://icecast.unitedradio.it/Virgin.mp3"]] == nil);
             NSDictionary *song = [RTOnAir songFromGediJSON:D(@"{\"title\":\"Affinché nessuno ci cancelli SARAH TOSCANO\",\"author\":\"Say Waaad?\","
