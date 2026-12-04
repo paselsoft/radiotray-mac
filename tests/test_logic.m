@@ -50,15 +50,15 @@ static void testStationTools(void)
     CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Venice Classic Radio" tags:@"classical,opera" country:@"IT" groups:groups], @"Classica");
     CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Radio Kiss Kiss" tags:@"pop,hits" country:@"IT" groups:groups], @"Radio italiane");
     CHECK([RTRadioBrowser suggestedGroupForName:@"BBC Radio 4" tags:@"news,talk" country:@"GB" groups:groups] == nil);
-    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"BBC Radio 4" tags:@"news,talk" country:@"GB" groups:@[@"Notizie", @"Musica"]], @"Notizie");
-    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Radio 80" tags:@"80s,pop" country:@"IT" groups:@[@"Anni 80", @"Rock"]], @"Anni 80");
-    CHECK([RTRadioBrowser suggestedGroupForName:@"Rock FM" tags:@"classic rock" country:@"ES" groups:@[@"Classica"]] == nil);
-    CHECK_EQ([RTRadioBrowser suggestedGroupForName:@"Virgin Radio" tags:@"rock,classic rock" country:@"IT" groups:@[@"Classica", @"Rock"]], @"Rock");
+    CHECK_EQ(([RTRadioBrowser suggestedGroupForName:@"BBC Radio 4" tags:@"news,talk" country:@"GB" groups:@[@"Notizie", @"Musica"]]), @"Notizie");
+    CHECK_EQ(([RTRadioBrowser suggestedGroupForName:@"Radio 80" tags:@"80s,pop" country:@"IT" groups:@[@"Anni 80", @"Rock"]]), @"Anni 80");
+    CHECK(([RTRadioBrowser suggestedGroupForName:@"Rock FM" tags:@"classic rock" country:@"ES" groups:@[@"Classica"]]) == nil);
+    CHECK_EQ(([RTRadioBrowser suggestedGroupForName:@"Virgin Radio" tags:@"rock,classic rock" country:@"IT" groups:@[@"Classica", @"Rock"]]), @"Rock");
 
     RTFoundStation *a = [RTFoundStation new], *b = [RTFoundStation new], *c = [RTFoundStation new];
     a.bitrate = 64; b.bitrate = 128; c.bitrate = 0;
-    CHECK([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:128].count == 2);
-    CHECK([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:0].count == 3);
+    CHECK(([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:128].count == 2));
+    CHECK(([RTRadioBrowser stations:@[a, b, c] withMinimumBitrate:0].count == 3));
 
     NSArray *st = @[@{ @"name": @"Radio 24", @"url": @"https://a/r24.mp3" }, @{ @"name": @"Rai\nRadio 3", @"url": @"http://b/3" }];
     CHECK_EQ([RTPlaylistParser m3uForStations:st], @"#EXTM3U\r\n#EXTINF:-1,Radio 24\r\nhttps://a/r24.mp3\r\n#EXTINF:-1,Rai Radio 3\r\nhttp://b/3\r\n");
