@@ -264,7 +264,8 @@ qualità, stazione, artista e, se stretta, la copertina.
   che non mandano né titoli né programma, riconosciute da una parte dell'indirizzo (`match`). Primo: Radio 24 (lo stream
   non ha metadati e il palinsesto del sito arriva da un servizio interno, non pubblico, quindi va trascritto a mano).
   Settimana tipo di dicembre 2026 (83 voci): prima bozza raccolta con Gemini da fonti non ufficiali, poi controllata
-  sulla pagina ufficiale del palinsesto (screenshot e trascrizione dei giorni dal 3 al 10 dicembre); la fine di ogni
+  sulla pagina ufficiale del palinsesto (screenshot e trascrizione dei giorni dal 3 al 10 dicembre, in
+  [palinsesto-radio24.md](palinsesto-radio24.md)); la fine di ogni
   programma è l'inizio del successivo. Le feste (8 dicembre) hanno un palinsesto a parte e non sono considerate.
   Un controllo automatico ha verificato che non ci siano sovrapposizioni. Da aggiornare a ogni cambio di stagione.
 - Il programma in onda (personale, poi già pronto) si vede al posto di "In riproduzione" quando non c'è un brano: menu,
