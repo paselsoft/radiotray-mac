@@ -49,6 +49,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **18. Skin del mese** per la finestra In riproduzione, una colorazione per mese, su Mac e Windows (1.19)
 - [x] **19. Programma in onda su Radio 24** (palinsesto già pronto) e palinsesto personale su Windows (1.20)
 - [x] Copertina del programma in onda su Radio 24, dal suo podcast (1.20.1)
+- [x] **20. Titoli di Radio Italia** e programma Rai anche su Windows, con l'immagine del programma (1.21)
 
 ## Da fare
 
@@ -56,7 +57,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **20. Titoli di Radio Italia** e programma Rai anche su Windows — in preparazione per la 1.21
 - [ ] **17. Comandi AppleScript**
 
 ### Altre idee
