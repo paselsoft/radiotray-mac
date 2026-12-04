@@ -61,6 +61,3 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ### Idee nuove
 - [ ] **17. Comandi AppleScript**
-
-### Altre idee
-- [ ] Proporre all'archivio Radio Browser le stazioni che mancano
