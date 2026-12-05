@@ -18,6 +18,7 @@ namespace RadioTray
         private readonly Button _toggle = new Button { Width = 44, Height = 32 };
         private readonly Button _prev = new Button { Width = 44, Height = 32 };
         private readonly Button _next = new Button { Width = 44, Height = 32 };
+        private readonly Button _follow = new Button { Width = 44, Height = 32, Visible = false };   // 🔔 segui il programma in onda
         private readonly TrackBar _volume = new TrackBar { Minimum = 0, Maximum = 100, TickStyle = TickStyle.None, AutoSize = false, Height = 28, Width = 140 };
 
         // icone di Windows 10 (Segoe MDL2 Assets); se il font manca, simboli di Segoe UI Symbol
@@ -25,12 +26,13 @@ namespace RadioTray
         private static string Glyph(string mdl2, string symbol) => Mdl2 ? mdl2 : symbol;
         private static readonly string StarEmpty = Glyph("\uE734", "☆"), StarFull = Glyph("\uE735", "★");
         private static readonly string PlayGlyph = Glyph("\uE768", "▶"), StopGlyph = Glyph("\uE71A", "■");
+        private static readonly string BellEmpty = Glyph("\uE7ED", "🔔"), BellFull = Glyph("\uEA8F", "🔔");
         private static readonly string PrevGlyph = Glyph("\uE892", "⏮"), NextGlyph = Glyph("\uE893", "⏭");
         private readonly CheckBox _onTop = new CheckBox { Text = "Sempre in primo piano", AutoSize = true };
         private readonly ToolTip _tips = new ToolTip();
         private bool _updating;
 
-        public event Action Favorite, Toggle, Previous, Next;
+        public event Action Favorite, Toggle, Previous, Next, Follow;
         public event Action<int> VolumeChanged;
         public event Action<bool> OnTopChanged;
 
@@ -94,10 +96,11 @@ namespace RadioTray
             _title.Font = _titleBig;
             _artist.Font = new Font(Font.FontFamily, Font.Size + 1);
             _star.Text = StarEmpty;
+            _follow.Text = BellEmpty;
             _prev.Text = PrevGlyph;
             _toggle.Text = PlayGlyph;
             _next.Text = NextGlyph;
-            foreach (var b in new[] { _star, _prev, _toggle, _next })
+            foreach (var b in new[] { _star, _prev, _toggle, _next, _follow })
             {
                 b.Font = Mdl2 ? new Font("Segoe MDL2 Assets", 12f) : new Font("Segoe UI Symbol", 12f);
                 Controls.Add(b);
@@ -113,6 +116,7 @@ namespace RadioTray
             _toggle.Click += (s, e) => Toggle?.Invoke();
             _prev.Click += (s, e) => Previous?.Invoke();
             _next.Click += (s, e) => Next?.Invoke();
+            _follow.Click += (s, e) => Follow?.Invoke();
             _volume.ValueChanged += (s, e) =>
             {
                 _volumeText.Text = _volume.Value + "%";   // anche mentre si trascina
@@ -309,9 +313,10 @@ namespace RadioTray
             _volume.SetBounds(vx, y, Math.Max(60, x + w - 44 - vx), 28);
             int buttonH = small ? 28 : 32;
             y -= buttonH + (small ? 6 : 10);
-            int buttonW = Math.Max(40, Math.Min(72, (w - 3 * 6) / 4));
+            var buttons = _follow.Visible ? new[] { _star, _prev, _toggle, _next, _follow } : new[] { _star, _prev, _toggle, _next };
+            int buttonW = Math.Max(36, Math.Min(72, (w - (buttons.Length - 1) * 6) / buttons.Length));
             int bx = x;
-            foreach (var b in new[] { _star, _prev, _toggle, _next })
+            foreach (var b in buttons)
             {
                 b.SetBounds(bx, y, buttonW, buttonH);
                 bx += buttonW + 6;
@@ -334,24 +339,38 @@ namespace RadioTray
 
         /// <param name="active">accesa (anche mentre si collega)</param>
         /// <param name="format">qualità dello stream, per esempio "AAC (HLS) 129 kbps"</param>
-        public void Show(string title, string artist, string station, string format, string state, bool playing, bool active, bool favorite, int volume)
+        public void Show(string title, string artist, string station, string format, string state, bool playing, bool active, bool favorite, int volume, bool? follow = null, bool canFavorite = true)
         {
             _updating = true;
             _title.Text = string.IsNullOrEmpty(title) ? (playing ? "In riproduzione" : state) : title;
             _artist.Text = artist ?? "";
             _station.Text = station ?? "";   // lo stato (Spenta, Connessione…) è già nel titolo
             _quality.Text = playing && !string.IsNullOrEmpty(format) ? format : "";
-            _star.Enabled = playing && !string.IsNullOrEmpty(title);
+            _star.Enabled = canFavorite && playing && !string.IsNullOrEmpty(title);   // ★ solo per i brani, non per i programmi
             _star.Text = favorite ? StarFull : StarEmpty;
             _star.ForeColor = favorite ? (_skin != null ? Hex(_skin.Star) : Color.DarkOrange) : (_skin != null ? Hex(_skin.ButtonText) : SystemColors.ControlText);
             _toggle.Text = active ? StopGlyph : PlayGlyph;
             _toggle.ForeColor = _skin != null ? Hex(_skin.AccentText) : (active ? Color.Firebrick : Color.ForestGreen);
             _tips.SetToolTip(_toggle, (active ? "Spegni" : "Accendi") + " (Ctrl+Alt+P)");
             _tips.SetToolTip(_star, favorite ? "Già nei brani preferiti" : "Aggiungi ai brani preferiti (Ctrl+Alt+F)");
+            ShowFollow(follow);
             int v = Math.Max(0, Math.Min(100, volume));
             if (_volume.Value != v) _volume.Value = v;
             _volumeText.Text = v + "%";
             _updating = false;
+        }
+
+        /// <summary>Pulsante 🔔 del programma in onda: null = nascosto, false = da seguire, true = seguito.</summary>
+        private void ShowFollow(bool? follow)
+        {
+            bool visible = follow.HasValue;
+            if (_follow.Visible != visible) { _follow.Visible = visible; LayoutControls(); }
+            if (!visible) return;
+            bool on = follow.Value;
+            _follow.Text = on ? BellFull : BellEmpty;
+            _follow.ForeColor = on ? (_skin != null ? Hex(_skin.Star) : Color.DarkOrange) : (_skin != null ? Hex(_skin.ButtonText) : SystemColors.ControlText);
+            _tips.SetToolTip(_follow, on ? "Programma seguito: ti avviso prima che inizi (clic: non seguire più)"
+                                         : "Segui questo programma: ti avviso prima che inizi");
         }
 
         /// <summary>Bianco o quasi nero, quello che si legge meglio su quel colore.</summary>
@@ -381,7 +400,7 @@ namespace RadioTray
             _onTop.ForeColor = text;
             _onTop.BackColor = bg;
             _volume.BackColor = bg;
-            foreach (var b in new[] { _star, _prev, _toggle, _next })
+            foreach (var b in new[] { _star, _prev, _toggle, _next, _follow })
             {
                 if (!on)
                 {

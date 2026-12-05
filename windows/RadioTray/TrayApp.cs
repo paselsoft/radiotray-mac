@@ -935,6 +935,7 @@ namespace RadioTray
                 _nowPlaying.Toggle += TogglePlay;
                 _nowPlaying.Previous += () => Step(-1);
                 _nowPlaying.Next += () => Step(+1);
+                _nowPlaying.Follow += () => { if (_currentShow != null && !_currentShow.FromService) ToggleFollow(_currentShow); };
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
                 _nowPlaying.FormClosing += (s, e) =>
@@ -967,7 +968,9 @@ namespace RadioTray
             if (showOnAir)
             {
                 _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _nextText != null ? _station + " · " + _nextText : _station,
-                                 _player.Format, stateText, true, true, false, _player.Volume);
+                                 _player.Format, stateText, true, true, false, _player.Volume,
+                                 _currentShow.FromService ? (bool?)null : _settings.FollowedShows.Contains(Shows.FollowKey(_currentShow)),
+                                 canFavorite: false);
                 return;
             }
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
@@ -1463,6 +1466,7 @@ namespace RadioTray
             Notify(on ? "★ Programma seguito" : "Programma non più seguito",
                    on ? $"{show.Name}: ti avviso {(_settings.ShowAlertMinutes == 0 ? "quando inizia" : $"{_settings.ShowAlertMinutes} minuti prima")}" : show.Name,
                    ToolTipIcon.Info, force: true);
+            UpdateNowPlaying();
         }
 
         /// <summary>"Palinsesto di oggi": i programmi della stazione in ascolto, con la ★ su quelli seguiti.</summary>

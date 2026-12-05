@@ -10,6 +10,7 @@
 @property (nonatomic, strong) NSButton *playButton;
 @property (nonatomic, strong) NSButton *nextButton;
 @property (nonatomic, strong) NSButton *favoriteButton;
+@property (nonatomic, strong) NSButton *followButton;
 @property (nonatomic, strong) NSButton *lyricsButton;
 @property (nonatomic, strong) NSSlider *volumeSlider;
 @property (nonatomic, strong) NSTextField *volumeValue;
@@ -125,7 +126,12 @@ static NSString *const kOriginKey = @"now-playing-origin";
     self.previousButton = [self button:@"◀︎" action:@selector(previous:) frame:NSMakeRect(x - 6, 52, 52, 32) tip:@"Stazione precedente"];
     self.playButton = [self button:@"▶︎" action:@selector(togglePlay:) frame:NSMakeRect(x + 44, 52, 60, 32) tip:@"Accendi / spegni"];
     self.nextButton = [self button:@"▶︎▶︎" action:@selector(next:) frame:NSMakeRect(x + 102, 52, 56, 32) tip:@"Stazione successiva"];
-    self.favoriteButton = [self button:@"☆" action:@selector(favorite:) frame:NSMakeRect(x + 162, 52, 52, 32) tip:@"Aggiungi ai brani preferiti"];
+    self.favoriteButton = [self button:@"☆" action:@selector(favorite:) frame:NSMakeRect(x + 160, 52, 50, 32) tip:@"Aggiungi ai brani preferiti"];
+    // 🔔 segui il programma in onda: si vede solo quando c'è un programma del palinsesto (premuto = seguito)
+    self.followButton = [self button:@"🔔" action:@selector(follow:) frame:NSMakeRect(x + 208, 52, 50, 32) tip:@"Segui questo programma"];
+    [self.followButton setButtonType:NSButtonTypePushOnPushOff];
+    self.followButton.font = [NSFont systemFontOfSize:13];
+    self.followButton.hidden = YES;
 
     NSTextField *vol = [self label:[NSFont systemFontOfSize:11] frame:NSMakeRect(x, 30, 30, 16) color:[NSColor secondaryLabelColor]];
     vol.stringValue = @"🔈";
@@ -326,6 +332,14 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     self.volumeValue.stringValue = [NSString stringWithFormat:@"%ld%%", (long)volume];
 }
 
+- (void)setFollowState:(NSInteger)state
+{
+    self.followButton.hidden = state < 0;
+    self.followButton.state = state > 0 ? NSControlStateValueOn : NSControlStateValueOff;
+    self.followButton.toolTip = state > 0 ? @"Programma seguito: ti avviso prima che inizi (clic: non seguire più)"
+                                          : @"Segui questo programma: ti avviso prima che inizi";
+}
+
 /// Al posto della copertina: l'icona della radio in grigio su fondo chiaro.
 - (NSImage *)placeholder:(BOOL)playing
 {
@@ -345,6 +359,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 - (void)togglePlay:(id)sender { [self.delegate nowPlayingTogglePlay]; }
 - (void)next:(id)sender { [self.delegate nowPlayingNext]; }
 - (void)favorite:(id)sender { [self.delegate nowPlayingFavorite]; }
+- (void)follow:(id)sender { [self.delegate nowPlayingFollow]; }
 - (void)lyrics:(id)sender { [self.delegate nowPlayingLyrics]; }
 - (void)volumeChanged:(NSSlider *)sender
 {

@@ -1,5 +1,5 @@
 // Finestra "In riproduzione": copertina grande, titolo, artista, stazione, formato,
-// pulsanti ◀︎ ⏯ ▶︎ ★ e volume. Può restare sempre in primo piano.
+// pulsanti ◀︎ ⏯ ▶︎ ★ 🔔 e volume. Può restare sempre in primo piano.
 #import <Cocoa/Cocoa.h>
 #import "RTSkin.h"
 
@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingTogglePlay;
 - (void)nowPlayingNext;
 - (void)nowPlayingFavorite;
+/// Pulsante 🔔: segui (o non seguire più) il programma in onda.
+- (void)nowPlayingFollow;
 - (void)nowPlayingLyrics;
 - (void)nowPlayingVolumeChanged:(NSInteger)volume;
 - (void)nowPlayingFloatingChanged:(BOOL)floating;
@@ -26,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)applySkin:(nullable RTSkin *)skin;
 /// Barra del titolo solo al passaggio del mouse (sopra il contenuto) invece che sempre.
 - (void)setHidesTitleBar:(BOOL)hide;
+/// Pulsante 🔔 del programma in onda: -1 nascosto (nessun programma da seguire), 0 da seguire, 1 seguito.
+- (void)setFollowState:(NSInteger)state;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
 - (void)updateTitle:(NSString *)title artist:(nullable NSString *)artist station:(nullable NSString *)station

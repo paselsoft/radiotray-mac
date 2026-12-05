@@ -61,7 +61,7 @@ Uso
   onda li vedi al posto di "In riproduzione", nel menu e nella finestra. Per Radio 24, che non manda né titoli né
   programma, c'è già il palinsesto pronto, con la copertina del podcast del programma; il tuo ha la precedenza. Va anche nel backup, insieme al Mac.
   Sotto il programma in onda c'è il successivo con l'orario ("A seguire alle 20:00: La Zanzara"), anche per la Rai.
-- Programmi seguiti: "☆ Segui questo programma" sotto quello in onda, oppure un clic nel "Palinsesto di oggi".
+- Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva una notifica: un clic accende la radio (non arriva se la stai già
   ascoltando). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti.
 - Radiosveglia…: ora, giorni, stazione e volume crescente. Il PC deve essere acceso con RadioTray avviato.

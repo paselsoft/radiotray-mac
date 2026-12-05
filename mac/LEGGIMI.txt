@@ -25,7 +25,7 @@ Uso
 - Radio 24 non manda né titoli né il nome del programma: RadioTray ha il suo palinsesto già pronto e mostra
   il programma in onda con il conduttore e la copertina del suo podcast. Sotto c'è anche il programma
   successivo ("A seguire alle 20:00: La Zanzara"), come per le radio Rai e per il palinsesto personale.
-- Programmi seguiti: "☆ Segui questo programma" sotto quello in onda, oppure un clic nel "Palinsesto di oggi".
+- Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva l'avviso con il pulsante "Ascolta" (non se stai già ascoltando quella
   radio). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
 - Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura). Preferenze ▸

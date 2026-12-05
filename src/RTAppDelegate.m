@@ -2387,12 +2387,15 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
                            hasPrevious:index != NSNotFound && index > 0
                                hasNext:index != NSNotFound && index + 1 < stations.count
                                 volume:self.player.volume];
+    BOOL showOnAir = playing && self.track.isEmpty && self.currentShow;
+    [self.nowPlayingWindow setFollowState:showOnAir ? ([self isFollowing:self.currentShow] ? 1 : 0) : -1];
 }
 
 - (void)nowPlayingPrevious { [self previousStation:nil]; }
 - (void)nowPlayingNext { [self nextStation:nil]; }
 - (void)nowPlayingTogglePlay { [self togglePlay:nil]; }
 - (void)nowPlayingFavorite { [self addCurrentTrackToFavorites:nil]; }
+- (void)nowPlayingFollow { [self toggleFollowCurrentShow:nil]; }
 - (void)nowPlayingLyrics { [self showLyrics:nil]; }
 
 #pragma mark - Testo della canzone

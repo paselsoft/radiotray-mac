@@ -10,7 +10,7 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
 ### Novità della 1.26 (Mac e Windows 0.13.0)
-- **Programmi seguiti**: "☆ Segui questo programma" sotto il programma in onda, oppure un clic su un programma del
+- **Programmi seguiti**: "☆ Segui questo programma" sotto il programma in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic su un programma del
   nuovo sottomenu "Palinsesto di oggi" (Radio 24 e palinsesto personale). Qualche minuto prima che inizi arriva
   l'avviso "Tra 5 minuti su Radio 24: La Zanzara"; un clic (sul Mac il pulsante "Ascolta") accende la radio. Non arriva
   se la stai già ascoltando. "Programmi seguiti" nel menu li elenca (un clic smette di seguire); l'anticipo si sceglie
