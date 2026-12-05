@@ -57,6 +57,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **25. Gruppo proposto** dal nome, dal genere o dal paese quando aggiungi una stazione da Cerca stazioni (1.24)
 - [x] **26. Esporta una stazione o un gruppo** come playlist `.m3u` / `.pls` (1.24)
 - [x] **29. "A seguire" nel palinsesto**: dopo il programma in onda, il successivo con l'orario (menu e In riproduzione) (1.25)
+- [x] **30. Programmi seguiti**: ★ (o 🔔 nella finestra In riproduzione) su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta" (1.26)
 
 ## Da fare
 
@@ -68,4 +69,3 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
 - [ ] **27. Apri il sito della stazione**
 - [ ] **28. Trascina e ascolta**: un link o una playlist trascinati sulla finestra In riproduzione
-- [ ] 🚧 **30. Programmi seguiti**: ★ su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta"
