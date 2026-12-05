@@ -98,6 +98,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
 @property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
+@property (nonatomic, strong) NSMenuItem *siteItem;         // "Apri il sito di …"
+@property (nonatomic, strong) NSMutableDictionary<NSString *, id> *homepages;   // indirizzo → sito trovato (NSNull = nessuno)
 @property (nonatomic, strong) NSMenuItem *syncItem;         // Preferenze ▸ Sincronizza le stazioni
 @property (nonatomic) BOOL syncing;
 @property (nonatomic, strong) NSDate *nextSync;
@@ -492,6 +494,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.scheduleItem = [self addItem:@"Palinsesto…" action:@selector(openSchedule:) to:self.menu];
     self.scheduleItem.indentationLevel = 1;
     self.scheduleItem.toolTip = @"Apre nel browser la pagina ufficiale del palinsesto della radio";
+    self.siteItem = [self addItem:@"Apri il sito della stazione" action:@selector(openStationSite:) to:self.menu];
+    self.siteItem.indentationLevel = 1;
+    self.siteItem.toolTip = @"Il sito della radio: quello salvato nella stazione, oppure lo cerca RadioTray (e lo ricorda)";
     self.outputItem = [self addItem:@"Uscita audio" action:NULL to:self.menu];
     self.outputItem.indentationLevel = 1;
     self.outputItem.submenu = [[NSMenu alloc] initWithTitle:@"Uscita audio"];
@@ -1023,6 +1028,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }
     self.nowPlayingItem.state = self.nowPlayingWindow.window.isVisible ? NSControlStateValueOn : NSControlStateValueOff;
     self.ignoreTitlesItem.hidden = state != RTPlayerStatePlaying || ![self currentStationKey];
+    RTStation *siteStation = [self currentStationObject];
+    self.siteItem.hidden = !siteStation.url.length;
+    if (siteStation) self.siteItem.title = [NSString stringWithFormat:@"Apri il sito di %@", RTTruncate(siteStation.name ?: @"", 32)];
     self.ignoreTitlesItem.state = [self currentStationIgnoresTitles] ? NSControlStateValueOn : NSControlStateValueOff;
     [self updateNowPlaying];
 
@@ -1929,11 +1937,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 }
 
 - (void)searchWindowAddStation:(NSString *)name url:(NSString *)url tags:(NSString *)tags country:(NSString *)country
+                      homepage:(NSString *)homepage
 {
     NSMutableArray *groups = [NSMutableArray array];
     for (RTGroup *g in self.bookmarks.groups) if (!g.isRoot) [groups addObject:g.name];
     [self askToAddStationNamed:name url:url
-                        group:[RTRadioBrowser suggestedGroupForName:name tags:tags country:country groups:groups]];
+                        group:[RTRadioBrowser suggestedGroupForName:name tags:tags country:country groups:groups]
+                     homepage:homepage];
 }
 
 - (void)addCurrentStation:(id)sender
@@ -1945,11 +1955,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)askToAddStationNamed:(NSString *)stationName url:(NSString *)stationURL
 {
-    [self askToAddStationNamed:stationName url:stationURL group:nil];
+    [self askToAddStationNamed:stationName url:stationURL group:nil homepage:nil];
 }
 
-/// suggestedGroup: il gruppo proposto (da Cerca stazioni), altrimenti l'ultimo usato.
+/// suggestedGroup: il gruppo proposto (da Cerca stazioni), altrimenti l'ultimo usato. homepage: il sito, se si conosce.
 - (void)askToAddStationNamed:(NSString *)stationName url:(NSString *)stationURL group:(NSString *)suggestedGroup
+                    homepage:(NSString *)homepage
 {
     [NSApp activateIgnoringOtherApps:YES];
     NSAlert *alert = [NSAlert new];
@@ -2008,7 +2019,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [self showAlert:@"Stazione non aggiunta" text:writeError.localizedDescription];
         return;
     }
-    RTBookmarks *b = [RTBookmarks bookmarksWithData:updated error:NULL];
+    if (homepage.length) [self saveHomepage:homepage forStation:name group:group reload:NO];
+    RTBookmarks *b = [RTBookmarks bookmarksWithContentsOfFile:path error:NULL];
     [self.bookmarksWatcher rememberCurrentContents];
     if (b) {
         self.bookmarks = b;
@@ -2128,6 +2140,59 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.settings.alarmLastFired = now;
         [self fireAlarm];
     }
+}
+
+#pragma mark - Sito della stazione
+
+/// Il sito della stazione in ascolto: quello salvato, altrimenti lo si cerca (Radio Browser, poi icy-url) e lo si
+/// salva nella stazione; se non si trova, una ricerca sul web.
+- (void)openStationSite:(id)sender
+{
+    RTStation *station = [self currentStationObject];
+    if (!station.url.length) return;
+    if (station.homepage) { [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:station.homepage]]; return; }
+    NSString *name = station.name ?: @"", *group = self.currentGroup, *url = station.url;
+    if (!self.homepages) self.homepages = [NSMutableDictionary dictionary];
+    id known = self.homepages[url];
+    if (known) {
+        NSString *site = [known isKindOfClass:[NSString class]] ? known : [RTRadioBrowser homepageSearchURLForStation:name];
+        [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:site]];
+        return;
+    }
+    [RTRadioBrowser findHomepageForURL:url completion:^(NSString *site) {
+        self.homepages[url] = site ?: (id)[NSNull null];
+        NSLog(@"RadioTray: sito di %@: %@", name, site ?: @"non trovato, ricerca sul web");
+        if (site && group) [self saveHomepage:site forStation:name group:group reload:YES];
+        [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:site ?: [RTRadioBrowser homepageSearchURLForStation:name]]];
+    }];
+}
+
+/// Salva il sito nella stazione (campo "homepage"): così si sincronizza e la prossima volta si apre subito.
+- (void)saveHomepage:(NSString *)site forStation:(NSString *)name group:(NSString *)group reload:(BOOL)reload
+{
+    NSString *path = self.settings.bookmarksPath;
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:NULL] : nil;
+    if (![root isKindOfClass:[NSMutableArray class]]) return;
+    BOOL changed = NO;
+    for (id g in root) {
+        if (![g isKindOfClass:[NSMutableDictionary class]] || ![g[@"group"] isEqual:group]) continue;
+        for (id st in [g[@"stations"] isKindOfClass:[NSArray class]] ? g[@"stations"] : @[]) {
+            if ([st isKindOfClass:[NSMutableDictionary class]] && [st[@"name"] isEqual:name]) {
+                st[@"homepage"] = site;
+                changed = YES;
+            }
+        }
+    }
+    if (!changed) return;
+    NSData *out = [NSJSONSerialization dataWithJSONObject:root options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys error:NULL];
+    if (![out writeToFile:path atomically:YES]) return;
+    if (!reload) return;
+    RTBookmarks *b = [RTBookmarks bookmarksWithContentsOfFile:path error:NULL];
+    [self.bookmarksWatcher rememberCurrentContents];
+    if (b) self.bookmarks = b;
+    [self.stationEditor reloadFromDisk];
+    [self stationsChangedHere];   // va anche sugli altri computer
 }
 
 #pragma mark - Sincronizzazione delle stazioni
@@ -2569,6 +2634,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)nowPlayingTogglePlay { [self togglePlay:nil]; }
 - (void)nowPlayingFavorite { [self addCurrentTrackToFavorites:nil]; }
 - (void)nowPlayingFollow { [self toggleFollowCurrentShow:nil]; }
+- (void)nowPlayingOpenSite { [self openStationSite:nil]; }
 - (void)nowPlayingLyrics { [self showLyrics:nil]; }
 
 #pragma mark - Testo della canzone

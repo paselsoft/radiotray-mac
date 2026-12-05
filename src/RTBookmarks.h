@@ -13,6 +13,7 @@ extern NSString *const RTRootGroupName;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *url;
 @property (nonatomic, copy, nullable) NSString *image;
+@property (nonatomic, copy, nullable) NSString *homepage;   // sito della stazione (facoltativo)
 @property (nonatomic) BOOL notifications;   // predefinito YES
 @property (nonatomic) BOOL direct;          // predefinito NO: YES = non è una playlist
 @property (nonatomic, copy) NSArray<NSString *> *mirrors;   // server di riserva (stream diretti), può essere vuoto

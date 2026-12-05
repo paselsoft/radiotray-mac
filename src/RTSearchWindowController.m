@@ -11,7 +11,8 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
 @interface RTSearchWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate, NSWindowDelegate>
 @property (nonatomic, strong) NSSearchField *searchField;
 @property (nonatomic, strong) NSPopUpButton *countryPopup;
-@property (nonatomic, strong) NSPopUpButton *modePopup;   // 0 nome, 1 genere, 2 più ascoltate
+@property (nonatomic, strong) NSPopUpButton *sourcePopup;   // 0 Radio Browser, 1 SomaFM, 2 Xiph
+@property (nonatomic, strong) NSPopUpButton *modePopup;   // 0 nome, 1 genere, 2 più ascoltate (tutte per SomaFM e Xiph)
 @property (nonatomic, strong) NSPopUpButton *qualityPopup;   // tag = bitrate minimo
 @property (nonatomic, copy) NSArray<RTFoundStation *> *allResults;   // prima del filtro della qualità
 @property (nonatomic, copy) NSString *resultsMessage;
@@ -28,12 +29,12 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
 
 - (instancetype)init
 {
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 820, 460)
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 940, 460)
                                                    styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                                                              NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
                                                      backing:NSBackingStoreBuffered defer:YES];
     window.title = @"Cerca stazioni";
-    window.minSize = NSMakeSize(700, 300);
+    window.minSize = NSMakeSize(820, 300);
     window.releasedWhenClosed = NO;
     window.frameAutosaveName = @"RadioTraySearchWindow";
     if ((self = [super initWithWindow:window])) {
@@ -59,14 +60,22 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
     CGFloat w = content.bounds.size.width, h = content.bounds.size.height;
 
     // riga di ricerca
-    self.modePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(18, h - 46, 140, 26) pullsDown:NO];
+    self.sourcePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(18, h - 46, 140, 26) pullsDown:NO];
+    [self.sourcePopup addItemsWithTitles:@[@"Radio Browser", @"SomaFM", @"Xiph (Icecast)"]];
+    self.sourcePopup.toolTip = @"Dove cercare: l'archivio Radio Browser, i canali di SomaFM o l'elenco pubblico dei server Icecast (Xiph)";
+    self.sourcePopup.target = self;
+    self.sourcePopup.action = @selector(sourceChanged:);
+    self.sourcePopup.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+    [content addSubview:self.sourcePopup];
+
+    self.modePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(162, h - 46, 140, 26) pullsDown:NO];
     [self.modePopup addItemsWithTitles:@[@"Per nome", @"Per genere", @"Più ascoltate"]];
     self.modePopup.target = self;
     self.modePopup.action = @selector(modeChanged:);
     self.modePopup.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
     [content addSubview:self.modePopup];
 
-    self.searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(166, h - 44, w - 516, 24)];
+    self.searchField = [[NSSearchField alloc] initWithFrame:NSMakeRect(310, h - 44, w - 660, 24)];
     self.searchField.placeholderString = @"Nome della stazione (per esempio: Radio 24, RTL, RMC)";
     self.searchField.target = self;
     self.searchField.action = @selector(search:);
@@ -163,6 +172,41 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
 
 #pragma mark - Ricerca
 
+- (void)sourceChanged:(id)sender
+{
+    NSInteger source = self.sourcePopup.indexOfSelectedItem;
+    self.countryPopup.enabled = source == 0;   // SomaFM e Xiph non dicono il paese
+    [self.modePopup itemAtIndex:2].title = source == 0 ? @"Più ascoltate" : @"Tutte";
+    self.searchField.enabled = self.modePopup.indexOfSelectedItem != 2;
+    self.statusLabel.stringValue = source == 1 ? @"I canali di SomaFM, la radio indipendente di San Francisco senza pubblicità."
+                                 : source == 2 ? @"L'elenco pubblico dei server Icecast (Xiph): tante radio piccole o amatoriali, alcune rispondono solo a tratti."
+                                               : @"Scrivi il nome e premi Invio. Doppio clic per ascoltare.";
+    if (source == 1) [self search:nil];
+}
+
+/// SomaFM (1) o Xiph (2): l'elenco si scarica (Xiph al massimo una volta al giorno) e si cerca qui.
+- (void)searchDirectory:(NSInteger)source text:(NSString *)text byGenre:(BOOL)byGenre
+{
+    [self.spinner startAnimation:nil];
+    self.statusLabel.stringValue = source == 1 ? @"Leggo i canali di SomaFM…" : @"Leggo l'elenco di Xiph (la prima volta del giorno si scaricano circa 9 MB)…";
+    __weak typeof(self) weakSelf = self;
+    RTSearchCompletion done = ^(NSArray<RTFoundStation *> *stations, NSString *error) {
+        typeof(self) strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.sourcePopup.indexOfSelectedItem != source) return;
+        [strongSelf.spinner stopAnimation:nil];
+        if (!stations) {
+            strongSelf.statusLabel.stringValue = error ?: @"Elenco non disponibile.";
+            return;
+        }
+        NSUInteger limit = source == 2 ? 300 : NSUIntegerMax;
+        NSArray *found = [RTRadioBrowser search:stations text:text byGenre:byGenre limit:limit];
+        NSString *note = source == 2 && found.count == limit ? @" (le prime 300: scrivi qualcosa di più preciso)" : @"";
+        [strongSelf showAll:found message:note empty:@"Nessuna stazione trovata."];
+    };
+    if (source == 1) [RTRadioBrowser loadSomaFM:done];
+    else [RTRadioBrowser loadXiph:done];
+}
+
 - (void)modeChanged:(id)sender
 {
     NSInteger mode = self.modePopup.indexOfSelectedItem;
@@ -188,6 +232,11 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
 {
     NSString *text = [self.searchField.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     NSInteger mode = self.modePopup.indexOfSelectedItem;
+    NSInteger source = self.sourcePopup.indexOfSelectedItem;
+    if (source != 0) {
+        [self searchDirectory:source text:mode == 2 ? @"" : text byGenre:mode == 1];
+        return;
+    }
     if (mode == 2 || mode == 1) {
         if (mode == 1 && text.length < 2) {
             self.statusLabel.stringValue = @"Scrivi un genere, per esempio jazz, rock, classica, news.";
@@ -307,7 +356,7 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
 {
     RTFoundStation *s = [self selected];
     if (!s.playable) return;
-    [self.delegate searchWindowAddStation:s.name url:s.url tags:s.tags country:s.country];
+    [self.delegate searchWindowAddStation:s.name url:s.url tags:s.tags country:s.country homepage:s.homepage];
 }
 
 #pragma mark - Tabella
@@ -328,7 +377,7 @@ static NSString *const kMinBitrateKey = @"search-min-bitrate";
     else if ([column.identifier isEqualToString:kColTags]) value = s.tags;
     cell.textField.stringValue = value ?: @"";
     cell.normalColor = s.playable ? [NSColor labelColor] : [NSColor tertiaryLabelColor];
-    cell.toolTip = s.url;
+    cell.toolTip = s.details.length ? [NSString stringWithFormat:@"%@\n%@", s.details, s.url] : s.url;
     return cell;
 }
 

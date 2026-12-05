@@ -1,4 +1,5 @@
 #import "RTBookmarks.h"
+#import "RTRadioBrowser.h"
 
 NSString *const RTRootGroupName = @"root";
 
@@ -129,6 +130,7 @@ static BOOL RTBool(id value, BOOL fallback)
             station.name = name;
             station.url = url;
             station.image = RTString(s[@"image"]);
+            station.homepage = [RTRadioBrowser cleanHomepage:RTString(s[@"homepage"])];
             station.notifications = RTBool(s[@"notifications"], YES);
             station.direct = RTBool(s[@"direct"], NO);
             NSMutableArray<NSString *> *mirrors = [NSMutableArray array];

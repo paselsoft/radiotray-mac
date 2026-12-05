@@ -523,6 +523,8 @@ namespace RadioTray
                 perStation.DropDownItems.Add(ignore);
                 _menu.Items.Add(perStation);
             }
+            if (_url != null && _station != null)
+                _menu.Items.Add(Item($"Apri il sito di «{name}»", OpenStationSite));
 
             AddVolume();
             _menu.Items.Add(OutputMenu());
@@ -854,7 +856,9 @@ namespace RadioTray
                 if (r == null) return;
                 var group = r[1].Length == 0 || r[1] == "(senza gruppo)" ? doc.RootGroup() : doc.GroupNamed(r[1]);
                 string error = group == null ? doc.AddGroup(r[1], out group) : null;
-                if (error == null) error = doc.AddStation(group, r[0], url, out _);
+                BookmarksDocument.DocStation created = null;
+                if (error == null) error = doc.AddStation(group, r[0], url, out created);
+                if (error == null && found?.Homepage != null) doc.SetHomepage(created, found.Homepage);
                 if (error == null) error = SaveBookmarks(doc.ToJson());
                 if (error == null)
                 {
@@ -946,6 +950,7 @@ namespace RadioTray
                 _nowPlaying.Toggle += TogglePlay;
                 _nowPlaying.Previous += () => Step(-1);
                 _nowPlaying.Next += () => Step(+1);
+                _nowPlaying.OpenSite += () => { if (_url != null && _station != null) OpenStationSite(); };
                 _nowPlaying.Follow += () => { if (_currentShow != null && !_currentShow.FromService) ToggleFollow(_currentShow); };
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
@@ -1301,6 +1306,76 @@ namespace RadioTray
         }
 
         /// <summary>Guarda su GitHub (attraverso il proxy) se c'è una versione per Windows più nuova.</summary>
+        #region Sito della stazione
+
+        private readonly Dictionary<string, string> _homepages = new Dictionary<string, string>();   // indirizzo → sito trovato (null = nessuno)
+
+        /// <summary>
+        /// Il sito della stazione in ascolto: quello salvato nell'elenco, altrimenti lo si cerca (Radio Browser, poi
+        /// l'intestazione icy-url della radio) e lo si salva; se non si trova, una ricerca sul web.
+        /// </summary>
+        private void OpenStationSite()
+        {
+            string station = _station, group = _group, url = _url;
+            var st = !_openedUrl ? _bookmarks.StationNamed(station, group) : null;
+            if (st?.Homepage != null) { Ui.OpenInBrowser(st.Homepage); return; }
+            if (_homepages.TryGetValue(url, out var known)) { Ui.OpenInBrowser(known ?? Homepage.SearchUrl(station)); return; }
+            Task.Run(() => FindHomepage(url)).ContinueWith(t =>
+            {
+                string site = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+                _homepages[url] = site;
+                Log.Write($"Sito di {station}: {site ?? "non trovato, ricerca sul web"}");
+                if (site != null && st != null) SaveHomepage(group, station, site);
+                Ui.OpenInBrowser(site ?? Homepage.SearchUrl(station));
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private static string FindHomepage(string url)
+        {
+            foreach (var server in RadioBrowser.Servers.Take(2))
+            {
+                try
+                {
+                    using (var r = Net.GetHeadersAsync(new Uri(RadioBrowser.ByUrlUrl(server, url)), false, TimeSpan.FromSeconds(6), CancellationToken.None).GetAwaiter().GetResult())
+                    {
+                        if (!r.IsSuccessStatusCode) continue;
+                        string site = Homepage.FromRadioBrowserJson(r.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                        if (site != null) return site;
+                        break;   // il server risponde ma non la conosce
+                    }
+                }
+                catch (Exception e) { Log.Write($"Radio Browser {server}: {e.Message}"); }
+            }
+            try
+            {
+                // molte radio mandano il loro sito insieme all'audio
+                using (var r = Net.GetHeadersAsync(new Uri(url), true, TimeSpan.FromSeconds(6), CancellationToken.None).GetAwaiter().GetResult())
+                    return Homepage.Clean(Net.Header(r, "icy-url"));
+            }
+            catch (Exception e)
+            {
+                Log.Write("icy-url non letto: " + e.Message);
+                return null;
+            }
+        }
+
+        /// <summary>Salva il sito trovato nella stazione (così si sincronizza e la prossima volta si apre subito).</summary>
+        private void SaveHomepage(string group, string station, string site)
+        {
+            try
+            {
+                var doc = BookmarksDocument.Parse(File.ReadAllText(AppPaths.Bookmarks, Encoding.UTF8), out _);
+                var ds = doc?.GroupNamed(group)?.Stations.FirstOrDefault(x => x.Name == station);
+                if (ds == null) return;
+                doc.SetHomepage(ds, site);
+                string error = SaveBookmarks(doc.ToJson());
+                if (error != null) Log.Write("Sito non salvato: " + error);
+            }
+            catch (Exception e) { Log.Write("Sito non salvato: " + e.Message); }
+        }
+
+        #endregion
+
         #region Sincronizzazione delle stazioni
 
         private bool SyncEnabled => !string.IsNullOrEmpty(_settings.SyncToken);

@@ -19,6 +19,14 @@ static NSString *RTStr(id v)
 
 @implementation RTFoundStation
 
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _name = _url = _country = _codec = _tags = _favicon = _details = @"";
+    }
+    return self;
+}
+
 static int RTFFmpegState = -1;   // -1 da controllare, 0 no, 1 sì
 
 + (void)setFFmpegAvailable:(BOOL)available
@@ -44,6 +52,52 @@ static int RTFFmpegState = -1;   // -1 da controllare, 0 no, 1 sì
     return self.bitrate > 0 ? [NSString stringWithFormat:@"%@ %ld kbps", codec, (long)self.bitrate] : codec;
 }
 
+@end
+
+/// Lettura di yp.xml di Xiph: <entry><server_name>…</server_name><listen_url>…</listen_url>…</entry>
+@interface RTXiphParser : NSObject <NSXMLParserDelegate>
+@property (nonatomic, strong) NSMutableArray<RTFoundStation *> *stations;
+@property (nonatomic, strong) NSMutableSet<NSString *> *seen;
+@property (nonatomic, strong, nullable) NSMutableDictionary<NSString *, NSMutableString *> *entry;
+@property (nonatomic, copy, nullable) NSString *field;
+@end
+
+@implementation RTXiphParser
+- (instancetype)init
+{
+    if ((self = [super init])) { _stations = [NSMutableArray array]; _seen = [NSMutableSet set]; }
+    return self;
+}
+- (void)parser:(NSXMLParser *)parser didStartElement:(NSString *)name namespaceURI:(NSString *)ns qualifiedName:(NSString *)q attributes:(NSDictionary *)a
+{
+    if ([name isEqualToString:@"entry"]) self.entry = [NSMutableDictionary dictionary];
+    else if (self.entry) self.field = name;
+}
+- (void)parser:(NSXMLParser *)parser foundCharacters:(NSString *)string
+{
+    if (!self.entry || !self.field) return;
+    NSMutableString *v = self.entry[self.field];
+    if (!v) { v = [NSMutableString string]; self.entry[self.field] = v; }
+    [v appendString:string];
+}
+- (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)name namespaceURI:(NSString *)ns qualifiedName:(NSString *)q
+{
+    self.field = nil;
+    if (![name isEqualToString:@"entry"] || !self.entry) return;
+    NSDictionary *e = self.entry;
+    self.entry = nil;
+    NSString *url = RTStr(e[@"listen_url"]), *title = RTStr(e[@"server_name"]);
+    NSString *lower = url.lowercaseString;
+    if (!title.length || !([lower hasPrefix:@"http://"] || [lower hasPrefix:@"https://"]) || [self.seen containsObject:lower]) return;
+    [self.seen addObject:lower];
+    RTFoundStation *s = [RTFoundStation new];
+    s.name = title;
+    s.url = url;
+    s.codec = [RTRadioBrowser codecFromMime:RTStr(e[@"server_type"])];
+    s.bitrate = MAX(0, [RTStr(e[@"bitrate"]) integerValue]);
+    s.tags = RTStr(e[@"genre"]);
+    [self.stations addObject:s];
+}
 @end
 
 @interface RTRadioBrowser ()
@@ -103,6 +157,7 @@ static int RTFFmpegState = -1;   // -1 da controllare, 0 no, 1 sì
         s.votes = [RTStr(item[@"votes"]) integerValue];
         s.hls = [RTStr(item[@"hls"]) integerValue] != 0;
         s.favicon = RTStr(item[@"favicon"]);
+        s.homepage = [RTRadioBrowser cleanHomepage:RTStr(item[@"homepage"])];
         [(s.playable ? playable : other) addObject:s];
     }
     [playable addObjectsFromArray:other];
@@ -380,6 +435,216 @@ static BOOL RTSameRoot(NSString *a, NSString *b)
         for (NSString *w in words[i])
             for (NSString *c in cwords) if (RTSameRoot(w, c)) return names[i];
     return nil;
+}
+
+#pragma mark - SomaFM e Xiph
+
+static NSString *RTFold(NSString *s)
+{
+    return [(s ?: @"") stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:nil];
+}
+
++ (NSArray<RTFoundStation *> *)somaFMFromJSON:(NSData *)data
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    id channels = [root isKindOfClass:[NSDictionary class]] ? root[@"channels"] : nil;
+    if (![channels isKindOfClass:[NSArray class]]) return nil;
+    NSMutableArray *result = [NSMutableArray array];
+    for (id c in channels) {
+        if (![c isKindOfClass:[NSDictionary class]]) continue;
+        NSString *channelId = RTStr(c[@"id"]), *title = RTStr(c[@"title"]);
+        if (!channelId.length || !title.length) continue;
+        NSString *bestURL = nil, *bestFormat = nil;
+        NSInteger bestRank = -1;
+        id playlists = c[@"playlists"];
+        for (id p in [playlists isKindOfClass:[NSArray class]] ? playlists : @[]) {
+            if (![p isKindOfClass:[NSDictionary class]]) continue;
+            NSString *url = RTStr(p[@"url"]), *format = RTStr(p[@"format"]).lowercaseString, *quality = RTStr(p[@"quality"]).lowercaseString;
+            if (![url.lowercaseString hasPrefix:@"http"]) continue;
+            NSInteger rank = [quality isEqualToString:@"highest"] ? 3 : [quality isEqualToString:@"high"] ? 2 : [quality isEqualToString:@"low"] ? 1 : 0;
+            // qualità più alta; a parità, MP3
+            if (rank > bestRank || (rank == bestRank && [format isEqualToString:@"mp3"] && ![bestFormat isEqualToString:@"mp3"])) {
+                bestRank = rank; bestURL = url; bestFormat = format;
+            }
+        }
+        if (!bestURL) continue;
+        RTFoundStation *s = [RTFoundStation new];
+        s.name = [@"SomaFM " stringByAppendingString:title];
+        s.url = bestURL;
+        s.country = @"US";
+        s.codec = [bestFormat isEqualToString:@"mp3"] ? @"MP3" : @"AAC";
+        s.bitrate = bestRank == 3 ? 128 : bestRank == 2 ? 64 : bestRank == 1 ? 32 : 0;
+        s.tags = [RTStr(c[@"genre"]) stringByReplacingOccurrencesOfString:@"|" withString:@", "];
+        s.details = RTStr(c[@"description"]);
+        s.homepage = [NSString stringWithFormat:@"https://somafm.com/%@/", channelId];
+        [result addObject:s];
+    }
+    return result;
+}
+
++ (NSString *)codecFromMime:(NSString *)mime
+{
+    NSString *m = mime.lowercaseString ?: @"";
+    if ([m containsString:@"mpeg"] || [m containsString:@"mp3"]) return @"MP3";
+    if ([m containsString:@"aac"]) return @"AAC";
+    if ([m containsString:@"opus"]) return @"OPUS";
+    if ([m containsString:@"ogg"] || [m containsString:@"vorbis"]) return @"OGG";
+    if ([m containsString:@"flac"]) return @"FLAC";
+    return m.uppercaseString;
+}
+
++ (NSArray<RTFoundStation *> *)xiphFromXML:(NSData *)data
+{
+    if (!data.length) return nil;
+    RTXiphParser *handler = [RTXiphParser new];
+    NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
+    parser.delegate = handler;
+    BOOL ok = [parser parse];
+    if (!ok && handler.stations.count == 0) return nil;
+    return handler.stations;
+}
+
++ (NSArray<RTFoundStation *> *)search:(NSArray<RTFoundStation *> *)stations text:(NSString *)text byGenre:(BOOL)byGenre limit:(NSUInteger)limit
+{
+    NSArray *words = [[RTFold(text) componentsSeparatedByString:@" "] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
+    NSMutableArray *playable = [NSMutableArray array], *other = [NSMutableArray array];
+    for (RTFoundStation *s in stations) {
+        NSString *hay = byGenre ? RTFold(s.tags) : RTFold([NSString stringWithFormat:@"%@ %@ %@", s.name, s.details, s.tags]);
+        BOOL all = YES;
+        for (NSString *w in words) if (![hay containsString:w]) { all = NO; break; }
+        if (all) [(s.playable ? playable : other) addObject:s];
+    }
+    [playable addObjectsFromArray:other];
+    return playable.count > limit ? [playable subarrayWithRange:NSMakeRange(0, limit)] : playable;
+}
+
++ (NSURLSession *)directorySession
+{
+    static NSURLSession *session;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSURLSessionConfiguration *cfg = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+        cfg.timeoutIntervalForRequest = 20;
+        cfg.timeoutIntervalForResource = 180;
+        cfg.HTTPAdditionalHeaders = @{ @"User-Agent": @"RadioTray-Mac (https://github.com/paselsoft/radiotray-mac)" };
+        session = [NSURLSession sessionWithConfiguration:cfg];
+    });
+    return session;
+}
+
++ (void)loadSomaFM:(RTSearchCompletion)completion
+{
+    static NSArray<RTFoundStation *> *cached;
+    if (cached) { completion(cached, nil); return; }
+    [[[self directorySession] dataTaskWithURL:[NSURL URLWithString:@"https://somafm.com/channels.json"]
+                            completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSArray *list = data ? [RTRadioBrowser somaFMFromJSON:data] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (list.count) cached = list;
+            completion(list, list ? nil : @"SomaFM non risponde. Riprova tra poco.");
+        });
+    }] resume];
+}
+
++ (NSString *)xiphCachePath
+{
+    NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"RadioTray"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
+    return [dir stringByAppendingPathComponent:@"xiph-stazioni.xml"];
+}
+
++ (void)loadXiph:(RTSearchCompletion)completion
+{
+    static NSArray<RTFoundStation *> *cached;
+    static NSDate *loaded;
+    if (cached && loaded && -loaded.timeIntervalSinceNow < 24 * 3600) { completion(cached, nil); return; }
+    NSString *path = [self xiphCachePath];
+    NSDate *modified = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL].fileModificationDate;
+    void (^finish)(NSData *) = ^(NSData *data) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSArray *list = data ? [RTRadioBrowser xiphFromXML:data] : nil;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (list.count) { cached = list; loaded = [NSDate date]; }
+                completion(list, list ? nil : @"Xiph non risponde. Riprova tra poco.");
+            });
+        });
+    };
+    if (modified && -modified.timeIntervalSinceNow < 24 * 3600) { finish([NSData dataWithContentsOfFile:path]); return; }
+    [[[self directorySession] dataTaskWithURL:[NSURL URLWithString:@"https://dir.xiph.org/yp.xml"]
+                            completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger code = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (data.length > 1000 && code == 200) {
+            [data writeToFile:path atomically:YES];
+            finish(data);
+        } else {
+            NSLog(@"RadioTray: elenco di Xiph non scaricato (HTTP %ld, %@)", (long)code, error.localizedDescription);
+            finish([NSData dataWithContentsOfFile:path]);   // la copia vecchia, se c'è
+        }
+    }] resume];
+}
+
+#pragma mark - Sito della stazione
+
++ (NSString *)cleanHomepage:(NSString *)url
+{
+    NSString *u = [url stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+    if (!u.length) return nil;
+    if ([u.lowercaseString hasPrefix:@"www."]) u = [@"http://" stringByAppendingString:u];
+    NSURL *parsed = [NSURL URLWithString:u];
+    NSString *scheme = parsed.scheme.lowercaseString, *host = parsed.host.lowercaseString;
+    if (!([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) || ![host containsString:@"."]) return nil;
+    for (NSString *g in @[@"shoutcast.com", @"icecast.org", @"radionomy.com", @"localhost", @"127.0.0.1", @"example.com", @"streamtheworld.com"])
+        if ([host isEqualToString:g] || [host hasSuffix:[@"." stringByAppendingString:g]]) return nil;
+    return u;
+}
+
++ (NSString *)homepageFromJSON:(NSData *)data
+{
+    for (RTFoundStation *s in (data ? [self stationsFromJSON:data] : nil) ?: @[]) if (s.homepage) return s.homepage;
+    return nil;
+}
+
++ (NSString *)homepageSearchURLForStation:(NSString *)name
+{
+    NSString *q = [[name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] stringByAppendingString:@" radio sito ufficiale"];
+    NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"];
+    return [@"https://www.google.com/search?q=" stringByAppendingString:[q stringByAddingPercentEncodingWithAllowedCharacters:allowed]];
+}
+
++ (void)findHomepageForURL:(NSString *)url completion:(void (^)(NSString *))completion
+{
+    NSURLSession *session = [self directorySession];
+    NSURLComponents *byURL = [NSURLComponents new];
+    byURL.scheme = @"https";
+    byURL.host = RTServers().firstObject;
+    byURL.path = @"/json/stations/byurl";
+    byURL.queryItems = @[[NSURLQueryItem queryItemWithName:@"url" value:url]];
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:byURL.URL cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:6];
+    [[session dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *site = [RTRadioBrowser homepageFromJSON:data];
+        if (site) { dispatch_async(dispatch_get_main_queue(), ^{ completion(site); }); return; }
+        // molte radio mandano il loro sito insieme all'audio (intestazione icy-url): bastano le intestazioni
+        NSMutableURLRequest *probe = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:6];
+        [probe setValue:@"1" forHTTPHeaderField:@"Icy-MetaData"];
+        __block NSURLSessionDataTask *task = nil;
+        __block BOOL done = NO;
+        void (^answer)(NSURLResponse *) = ^(NSURLResponse *r) {
+            if (done) return;
+            done = YES;
+            NSDictionary *headers = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).allHeaderFields : @{};
+            NSString *icy = nil;
+            for (NSString *k in headers) if ([k caseInsensitiveCompare:@"icy-url"] == NSOrderedSame) icy = [headers[k] description];
+            NSString *found = [RTRadioBrowser cleanHomepage:icy];
+            [task cancel];
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(found); });
+        };
+        task = [session dataTaskWithRequest:probe completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+            dispatch_async(dispatch_get_main_queue(), ^{ answer(r); });
+        }];
+        [task resume];
+        // uno stream non finisce mai: dopo 3 secondi si leggono le intestazioni già arrivate
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ answer(task.response); });
+    }] resume];
 }
 
 @end

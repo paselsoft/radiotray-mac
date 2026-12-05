@@ -16,6 +16,8 @@ namespace RadioTray
         public string Tags = "";
         public int Votes;
         public bool Hls;
+        public string Homepage;          // sito della stazione, se l'archivio lo conosce
+        public string Description = "";  // SomaFM: descrizione del canale
 
         /// <summary>Su Windows: MP3, AAC e HLS sì; Ogg, Opus, FLAC e WMA non ancora.</summary>
         public bool Playable
@@ -62,6 +64,10 @@ namespace RadioTray
             return $"https://{server}/json/stations/search?" + string.Join("&", q);
         }
 
+        /// <summary>Indirizzo per cercare una stazione dall'indirizzo dello stream (per trovarne il sito).</summary>
+        public static string ByUrlUrl(string server, string streamUrl) =>
+            $"https://{server}/json/stations/byurl?url=" + Uri.EscapeDataString(streamUrl ?? "");
+
         private static string Str(object v)
         {
             if (v is string s) return s.Trim();
@@ -100,6 +106,7 @@ namespace RadioTray
                 s.Tags = Str(Get("tags")).Replace(",", ", ");
                 s.Votes = Int(Get("votes"));
                 s.Hls = Int(Get("hls")) != 0;
+                s.Homepage = Homepage.Clean(Str(Get("homepage")));
                 (s.Playable ? playable : other).Add(s);
             }
             playable.AddRange(other);
@@ -121,7 +128,7 @@ namespace RadioTray
             new[] { "radio 24 il sole 24 ore", "Radio 24" }, new[] { "radio ventiquattro", "Radio 24" },
         };
 
-        private static string RemoveAccents(string s)
+        internal static string RemoveAccents(string s)
         {
             var d = s.Normalize(NormalizationForm.FormD);
             var sb = new StringBuilder();

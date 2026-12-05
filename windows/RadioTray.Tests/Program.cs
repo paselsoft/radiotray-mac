@@ -1131,6 +1131,71 @@ static class Program
         Check(BookmarksSync.ApiError(500, "{\"message\":\"boom\"}").Contains("boom"));
     }
 
+    // --- 1.28: SomaFM, Xiph e sito della stazione ---
+    static void TestDirectories()
+    {
+        string soma = "{\"channels\":[{\"id\":\"groovesalad\",\"title\":\"Groove Salad\",\"description\":\"A nicely chilled plate of ambient beats.\",\"genre\":\"ambient|electronica\"," +
+                      "\"playlists\":[{\"url\":\"https://api.somafm.com/groovesalad64.pls\",\"format\":\"aacp\",\"quality\":\"high\"}," +
+                      "{\"url\":\"https://api.somafm.com/groovesalad130.pls\",\"format\":\"aac\",\"quality\":\"highest\"}," +
+                      "{\"url\":\"https://api.somafm.com/groovesalad.pls\",\"format\":\"mp3\",\"quality\":\"highest\"}]}," +
+                      "{\"id\":\"x\",\"title\":\"\"},{\"id\":\"lush\",\"title\":\"Lush\",\"genre\":\"electronica\",\"playlists\":[{\"url\":\"https://api.somafm.com/lush64.pls\",\"format\":\"aacp\",\"quality\":\"high\"}]}]}";
+        var ch = StationDirectories.SomaFmFromJson(soma);
+        Eq(ch.Count, 2);
+        Eq(ch[0].Name, "SomaFM Groove Salad");
+        Eq(ch[0].Url, "https://api.somafm.com/groovesalad.pls");
+        Eq(ch[0].FormatDescription, "MP3 128 kbps");
+        Eq(ch[0].Tags, "ambient, electronica");
+        Eq(ch[0].Homepage, "https://somafm.com/groovesalad/");
+        Eq(ch[1].FormatDescription, "AAC 64 kbps");
+        Check(StationDirectories.SomaFmFromJson("[]") == null);
+        Eq(StationDirectories.Search(ch, "", false).Count, 2);
+        Eq(StationDirectories.Search(ch, "chilled", false).Count, 1);           // nella descrizione
+        Eq(StationDirectories.Search(ch, "ELECTRONICA", true).Count, 2);
+        Eq(StationDirectories.Search(ch, "groove salad", false).Count, 1);
+        Eq(StationDirectories.Search(ch, "chilled", true).Count, 0);            // per genere: solo il genere
+
+        string yp = "<directory><entry><server_name>Senza indirizzo</server_name><server_type>audio/aac</server_type><bitrate>96</bitrate><listen_url></listen_url><genre>Trance</genre></entry>" +
+                    "<entry><server_name>Jazz &amp; Blues</server_name><server_type>audio/mpeg</server_type><bitrate>128</bitrate><listen_url>https://j.example/stream</listen_url><current_song>A - B</current_song><genre>Jazz Blues</genre></entry>" +
+                    "<entry><server_name>Ogg Rock</server_name><server_type>application/ogg</server_type><bitrate>0</bitrate><listen_url>http://o.example:8000/rock.ogg</listen_url><genre>Rock</genre></entry>" +
+                    "<entry><server_name>Doppia</server_name><server_type>audio/mpeg</server_type><listen_url>https://j.example/stream</listen_url></entry></directory>";
+        var x = StationDirectories.XiphFromXml(yp);
+        Eq(x.Count, 2);
+        Eq(x[0].Name, "Jazz & Blues");
+        Eq(x[0].FormatDescription, "MP3 128 kbps");
+        Eq(x[1].Codec, "OGG");
+        Check(!x[1].Playable);
+        Eq(StationDirectories.Search(x, "jazz", true).Count, 1);
+        Eq(StationDirectories.Search(x, "", false)[0].Name, "Jazz & Blues");   // prima quelle che si possono ascoltare
+        Eq(StationDirectories.Search(x, "", false, 1).Count, 1);
+        Check(StationDirectories.XiphFromXml("non è xml") == null);
+        Eq(StationDirectories.CodecFromMime("audio/aacp"), "AAC");
+        Eq(StationDirectories.CodecFromMime("audio/opus"), "OPUS");
+
+        // sito della stazione
+        Eq(Homepage.Clean("www.radio24.it"), "http://www.radio24.it");
+        Eq(Homepage.Clean(" https://www.raiplaysound.it/radio1 "), "https://www.raiplaysound.it/radio1");
+        Eq(Homepage.Clean("http://www.shoutcast.com"), null);
+        Eq(Homepage.Clean("https://icecast.org/"), null);
+        Eq(Homepage.Clean("N/A"), null);
+        Eq(Homepage.Clean("http://localhost:8000"), null);
+        Eq(Homepage.Clean("ftp://x.it"), null);
+        Eq(Homepage.FromRadioBrowserJson("[{\"name\":\"Radio 24\",\"url\":\"http://a\",\"homepage\":\"\"},{\"name\":\"Radio 24\",\"url\":\"http://b\",\"homepage\":\"https://www.radio24.it/\"}]"), "https://www.radio24.it/");
+        Eq(Homepage.FromRadioBrowserJson("[]"), null);
+        Check(Homepage.SearchUrl("Radio 24").StartsWith("https://www.google.com/search?q=Radio%2024"));
+        Check(RadioBrowser.ByUrlUrl("de1.api.radio-browser.info", "http://a/b?c=1").EndsWith("byurl?url=http%3A%2F%2Fa%2Fb%3Fc%3D1"));
+        Eq(RadioBrowser.StationsFromJson("[{\"name\":\"A\",\"url\":\"http://a\",\"homepage\":\"www.a.it\"}]")[0].Homepage, "http://www.a.it");
+        var bm = Bookmarks.Parse("[{\"group\":\"G\",\"stations\":[{\"name\":\"A\",\"url\":\"http://a\",\"homepage\":\"https://a.it\"},{\"name\":\"B\",\"url\":\"http://b\"}]}]", out _);
+        Eq(bm.Groups[0].Stations[0].Homepage, "https://a.it");
+        Eq(bm.Groups[0].Stations[1].Homepage, null);
+    }
+
+    static void TestXiphFile(string path)
+    {
+        var all = StationDirectories.XiphFromXml(File.ReadAllText(path));
+        Console.WriteLine($"yp.xml: {all.Count} stazioni, jazz: {StationDirectories.Search(all, "jazz", true).Count}");
+        Check(all.Count > 1000);
+    }
+
     static int Main(string[] args)
     {
         TestJson();
@@ -1160,9 +1225,11 @@ static class Program
         TestShows();
         TestShowCovers();
         TestBookmarksSync();
+        TestDirectories();
         foreach (var path in args)
         {
             if (path.EndsWith("palinsesti.json")) TestBundledSchedules(path);
+            else if (path.EndsWith("yp.xml")) TestXiphFile(path);
             else TestBundled(path);
         }
         Console.WriteLine($"{checks} controlli, {failures} falliti");

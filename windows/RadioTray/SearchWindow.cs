@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace RadioTray
 {
-    /// <summary>"Cerca stazioni": l'archivio pubblico Radio Browser, attraverso il proxy.</summary>
+    /// <summary>"Cerca stazioni": l'archivio pubblico Radio Browser, i canali di SomaFM o l'elenco Icecast di Xiph, attraverso il proxy.</summary>
     internal sealed class SearchWindow : Form
     {
         private readonly Action<string, string> _listen;     // nome, indirizzo
@@ -19,6 +19,10 @@ namespace RadioTray
         private List<FoundStation> _found;                   // risultati prima del filtro della qualità
         private string _note = "";
         private readonly TextBox _query = new TextBox { Width = 240 };
+        private readonly ComboBox _source = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
+        private static List<FoundStation> _somaFm;           // canali di SomaFM, letti una volta per sessione
+        private static List<FoundStation> _xiph;             // elenco di Xiph in memoria
+        private static DateTime _xiphLoaded;
         private readonly ComboBox _mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
         private readonly ComboBox _country = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
         private readonly Button _go = new Button { Text = "Cerca", AutoSize = true };
@@ -36,7 +40,7 @@ namespace RadioTray
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.Font;
             Font = SystemFonts.MessageBoxFont;
-            Size = new Size(880, 560);
+            Size = new Size(1000, 560);
             MinimumSize = new Size(600, 320);
 
             _mode.Items.AddRange(new object[] { "per nome", "per genere", "più ascoltate" });
@@ -44,6 +48,17 @@ namespace RadioTray
             _country.Items.AddRange(new object[] { "in Italia", "in tutto il mondo" });
             _country.SelectedIndex = 0;
             _mode.SelectedIndexChanged += (s, e) => _query.Enabled = _mode.SelectedIndex != 2;
+            _source.Items.AddRange(new object[] { "Radio Browser", "SomaFM", "Xiph (Icecast)" });
+            _source.SelectedIndex = 0;
+            _source.SelectedIndexChanged += (s, e) =>
+            {
+                _country.Enabled = _source.SelectedIndex == 0;   // SomaFM e Xiph non dicono il paese
+                _mode.Items[2] = _source.SelectedIndex == 0 ? "più ascoltate" : "tutte";
+                _status.Text = _source.SelectedIndex == 1 ? "I canali di SomaFM, la radio indipendente di San Francisco senza pubblicità: premi Cerca per vederli tutti."
+                             : _source.SelectedIndex == 2 ? "L'elenco pubblico dei server Icecast (Xiph): tante radio piccole o amatoriali, alcune rispondono solo a tratti."
+                             : "Scrivi il nome di una radio (per esempio \"Radio Italia\") o un genere (jazz, rock, news…). Doppio clic per ascoltare.";
+                if (_source.SelectedIndex == 1) Search();
+            };
             _quality.Items.AddRange(new object[] { "qualità: tutte", "almeno 64 kbps", "almeno 128 kbps", "almeno 192 kbps" });
             _quality.SelectedIndex = Math.Max(0, Array.IndexOf(Qualities, _settings.SearchMinBitrate));
             _quality.SelectedIndexChanged += (s, e) =>
@@ -54,7 +69,7 @@ namespace RadioTray
             };
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(8, 8, 8, 0), WrapContents = false };
-            top.Controls.AddRange(new Control[] { _query, _mode, _country, _quality, _go });
+            top.Controls.AddRange(new Control[] { _source, _query, _mode, _country, _quality, _go });
             _go.Click += (s, e) => Search();
             AcceptButton = _go;
 
@@ -63,6 +78,7 @@ namespace RadioTray
             _list.Columns.Add("Paese", 60);
             _list.Columns.Add("Genere", 330);
             _list.DoubleClick += (s, e) => Listen();
+            _list.ShowItemToolTips = true;
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 44, ColumnCount = 2, Padding = new Padding(8, 6, 8, 6) };
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -108,7 +124,13 @@ namespace RadioTray
         {
             var mode = (RadioBrowser.Mode)_mode.SelectedIndex;
             string text = _query.Text.Trim();
-            if (mode != RadioBrowser.Mode.Top && text.Length == 0) { _query.Focus(); return; }
+            int source = _source.SelectedIndex;
+            if (source == 0 && mode != RadioBrowser.Mode.Top && text.Length == 0) { _query.Focus(); return; }
+            if (source != 0)
+            {
+                await SearchDirectory(source, mode == RadioBrowser.Mode.Top ? "" : text, mode == RadioBrowser.Mode.Tag);
+                return;
+            }
             string country = _country.SelectedIndex == 0 ? "IT" : null;
             _cts?.Cancel();
             var cts = new CancellationTokenSource();
@@ -148,6 +170,96 @@ namespace RadioTray
             }
         }
 
+        /// <summary>SomaFM (1) o Xiph (2): l'elenco si scarica (Xiph al massimo una volta al giorno) e si cerca qui.</summary>
+        private async Task SearchDirectory(int source, string text, bool byGenre)
+        {
+            _cts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            _go.Enabled = false;
+            _list.Items.Clear();
+            _found = null;
+            try
+            {
+                List<FoundStation> all;
+                if (source == 1)
+                {
+                    _status.Text = "Leggo i canali di SomaFM…";
+                    all = _somaFm ?? (_somaFm = await Task.Run(() => StationDirectories.SomaFmFromJson(Download(StationDirectories.SomaFmUrl, 30, cts.Token))));
+                }
+                else
+                {
+                    if (_xiph == null || DateTime.Now - _xiphLoaded > StationDirectories.XiphMaxAge)
+                    {
+                        _status.Text = "Leggo l'elenco di Xiph (la prima volta del giorno si scaricano circa 9 MB)…";
+                        _xiph = await Task.Run(() => LoadXiph(cts.Token));
+                        _xiphLoaded = DateTime.Now;
+                    }
+                    all = _xiph;
+                }
+                if (cts.IsCancellationRequested) return;
+                if (all == null)
+                {
+                    _status.Text = (source == 1 ? "SomaFM" : "Xiph") + " non risponde. Riprova tra poco.";
+                    return;
+                }
+                _found = StationDirectories.Search(all, text, byGenre, source == 2 ? StationDirectories.XiphMaxResults : int.MaxValue);
+                _note = source == 2 && _found.Count == StationDirectories.XiphMaxResults ? $" (le prime {StationDirectories.XiphMaxResults}: scrivi qualcosa di più preciso)" : "";
+                ShowResults();
+            }
+            catch (Exception e) when (!(e is OperationCanceledException))
+            {
+                Log.Write("Ricerca nell'elenco non riuscita: " + e.Message);
+                if (!cts.IsCancellationRequested) _status.Text = "Ricerca non riuscita: " + e.Message;
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (_cts == cts) _go.Enabled = true;
+            }
+        }
+
+        private static string Download(string url, int seconds, CancellationToken ct)
+        {
+            using (var timer = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                timer.CancelAfter(TimeSpan.FromSeconds(seconds));
+                using (var r = Net.GetHeadersAsync(new Uri(url), false, TimeSpan.FromSeconds(20), timer.Token).GetAwaiter().GetResult())
+                {
+                    if (!r.IsSuccessStatusCode) throw new NetException($"HTTP {(int)r.StatusCode}");
+                    try { return r.Content.ReadAsStringAsync().GetAwaiter().GetResult(); }
+                    catch (Exception) when (timer.IsCancellationRequested && !ct.IsCancellationRequested) { throw new NetException("scaricamento troppo lento"); }
+                }
+            }
+        }
+
+        /// <summary>L'elenco di Xiph: dal file salvato se ha meno di un giorno, se no scaricato di nuovo (e salvato).</summary>
+        private static List<FoundStation> LoadXiph(CancellationToken ct)
+        {
+            string path = System.IO.Path.Combine(AppPaths.Folder, "xiph-stazioni.xml");
+            var info = new System.IO.FileInfo(path);
+            if (!info.Exists || DateTime.Now - info.LastWriteTime > StationDirectories.XiphMaxAge)
+            {
+                try
+                {
+                    string xml = Download(StationDirectories.XiphUrl, 180, ct);
+                    var list = StationDirectories.XiphFromXml(xml);
+                    if (list != null && list.Count > 0)
+                    {
+                        Ui.WriteText(path, xml);
+                        Log.Write($"Elenco di Xiph scaricato: {list.Count} stazioni");
+                        return list;
+                    }
+                }
+                catch (Exception e) when (!(e is OperationCanceledException))
+                {
+                    Log.Write("Elenco di Xiph non scaricato: " + e.Message);
+                    if (!info.Exists) return null;   // si usa la copia vecchia, se c'è
+                }
+            }
+            return StationDirectories.XiphFromXml(System.IO.File.ReadAllText(path));
+        }
+
         /// <summary>Mostra i risultati che passano il filtro della qualità.</summary>
         private void ShowResults()
         {
@@ -157,7 +269,7 @@ namespace RadioTray
             _list.Items.Clear();
             foreach (var s in shown)
             {
-                var item = new ListViewItem(new[] { s.Name, s.FormatDescription, s.Country, s.Tags }) { Tag = s };
+                var item = new ListViewItem(new[] { s.Name, s.FormatDescription, s.Country, s.Tags }) { Tag = s, ToolTipText = s.Description };
                 if (!s.Playable) { item.ForeColor = SystemColors.GrayText; item.ToolTipText = "Formato non ancora supportato su Windows"; }
                 _list.Items.Add(item);
             }

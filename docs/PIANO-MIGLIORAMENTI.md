@@ -67,6 +67,10 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ### Idee nuove
 - [ ] **17. Comandi AppleScript**
-- [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
-- [ ] **27. Apri il sito della stazione**
-- [ ] **28. Trascina e ascolta**: un link o una playlist trascinati sulla finestra In riproduzione
+- [ ] 🚧 **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
+- [ ] 🚧 **27. Apri il sito della stazione**
+- [ ] **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
+  sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
+- [ ] **32. Riascolta l'ultima puntata** (podcast): accanto al programma in onda, a quelli seguiti e al palinsesto di oggi,
+  le ultime puntate dal podcast del programma (Radio 24, poi RaiPlay Sound); in un secondo passo pausa, ±30 secondi
+  e "riprendi da dove eri"

@@ -32,7 +32,7 @@ namespace RadioTray
         private readonly ToolTip _tips = new ToolTip();
         private bool _updating;
 
-        public event Action Favorite, Toggle, Previous, Next, Follow;
+        public event Action Favorite, Toggle, Previous, Next, Follow, OpenSite;
         public event Action<int> VolumeChanged;
         public event Action<bool> OnTopChanged;
 
@@ -137,6 +137,10 @@ namespace RadioTray
             };
             var hideItem = new ToolStripMenuItem("Barra del titolo solo al passaggio del mouse") { Checked = hideTitle };
             hideItem.Click += (s, e) => HideTitleChanged?.Invoke(!_hideTitle);
+            var siteItem = new ToolStripMenuItem("Apri il sito della stazione");
+            siteItem.Click += (s, e) => OpenSite?.Invoke();
+            menu.Items.Add(siteItem);
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(onTopItem);
             menu.Items.Add(reset);
             menu.Items.Add(hideItem);

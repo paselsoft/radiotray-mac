@@ -176,6 +176,8 @@ static NSString *const kOriginKey = @"now-playing-origin";
 
     // tasto destro sulla finestra
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"In riproduzione"];
+    [menu addItemWithTitle:@"Apri il sito della stazione" action:@selector(openSite:) keyEquivalent:@""].target = self;
+    [menu addItem:[NSMenuItem separatorItem]];
     self.hideTitleItem = [menu addItemWithTitle:@"Barra del titolo solo al passaggio del mouse" action:@selector(toggleHideTitle:) keyEquivalent:@""];
     self.hideTitleItem.target = self;
     content.menu = menu;
@@ -360,6 +362,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 - (void)next:(id)sender { [self.delegate nowPlayingNext]; }
 - (void)favorite:(id)sender { [self.delegate nowPlayingFavorite]; }
 - (void)follow:(id)sender { [self.delegate nowPlayingFollow]; }
+- (void)openSite:(id)sender { [self.delegate nowPlayingOpenSite]; }
 - (void)lyrics:(id)sender { [self.delegate nowPlayingLyrics]; }
 - (void)volumeChanged:(NSSlider *)sender
 {

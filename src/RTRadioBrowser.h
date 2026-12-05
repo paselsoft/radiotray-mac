@@ -14,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) NSInteger votes;
 @property (nonatomic) BOOL hls;
 @property (nonatomic, copy) NSString *favicon;      // logo della stazione (indirizzo), può essere vuoto
+@property (nonatomic, copy, nullable) NSString *homepage;   // sito della stazione, se la fonte lo conosce
+@property (nonatomic, copy) NSString *details;      // SomaFM: descrizione del canale
 /// NO per i formati che macOS non sa riprodurre: WMA, e Ogg/Opus/FLAC se ffmpeg non è installato.
 @property (nonatomic, readonly) BOOL playable;
 /// Ogg/Opus/FLAC riproducibili con ffmpeg (di solito: ffmpeg è installato). Impostabile per i test.
@@ -60,6 +62,31 @@ typedef void (^RTSearchCompletion)(NSArray<RTFoundStation *> *_Nullable stations
 
 /// Decodifica la risposta JSON dell'archivio (testabile senza rete).
 + (nullable NSArray<RTFoundStation *> *)stationsFromJSON:(NSData *)data;
+
+// --- altre fonti: SomaFM e Xiph (elenco pubblico dei server Icecast); stessa logica di StationDirectories.cs ---
+/// I canali di SomaFM (channels.json), con la playlist di qualità più alta in MP3 (o AAC). nil se non è valido.
++ (nullable NSArray<RTFoundStation *> *)somaFMFromJSON:(NSData *)data;
+/// Le stazioni di yp.xml di Xiph che hanno un indirizzo. nil se non è XML valido.
++ (nullable NSArray<RTFoundStation *> *)xiphFromXML:(NSData *)data;
+/// "audio/mpeg" → "MP3" e così via.
++ (NSString *)codecFromMime:(nullable NSString *)mime;
+/// Ricerca locale: per nome (nome, descrizione e genere) o per genere; testo vuoto = tutte. Prima le riproducibili.
++ (NSArray<RTFoundStation *> *)search:(NSArray<RTFoundStation *> *)stations text:(nullable NSString *)text
+                              byGenre:(BOOL)byGenre limit:(NSUInteger)limit;
+/// I canali di SomaFM (letti una volta per sessione). Completamento sulla coda principale.
++ (void)loadSomaFM:(RTSearchCompletion)completion;
+/// L'elenco di Xiph: dal file in cache se ha meno di un giorno, se no scaricato (circa 9 MB).
++ (void)loadXiph:(RTSearchCompletion)completion;
+
+// --- sito della stazione ---
+/// Un indirizzo web valido ("www.radio.it" → "http://www.radio.it"), esclusi quelli generici dei server; nil altrimenti.
++ (nullable NSString *)cleanHomepage:(nullable NSString *)url;
+/// Il sito dalla risposta di Radio Browser "byurl": il primo che c'è.
++ (nullable NSString *)homepageFromJSON:(nullable NSData *)data;
+/// Ricerca sul web del sito della stazione.
++ (NSString *)homepageSearchURLForStation:(NSString *)name;
+/// Cerca il sito: Radio Browser per indirizzo, poi l'intestazione icy-url della radio. nil se non si trova.
++ (void)findHomepageForURL:(NSString *)url completion:(void (^)(NSString *_Nullable homepage))completion;
 
 @end
 

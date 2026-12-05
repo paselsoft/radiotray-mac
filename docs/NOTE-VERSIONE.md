@@ -9,6 +9,17 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.28 (Mac e Windows 0.15.0)
+- **Cerca stazioni anche su SomaFM e Xiph**: il nuovo menu Fonte sceglie fra Radio Browser (come prima), SomaFM (i
+  suoi canali ufficiali senza pubblicità, con descrizione e la qualità migliore) e Xiph, l'elenco pubblico dei server
+  Icecast (circa 13.000 stazioni, spesso piccole o amatoriali: alcune rispondono solo a tratti). L'elenco di Xiph si
+  scarica al massimo una volta al giorno (circa 9 MB). Per nome, per genere o tutte; filtro qualità e gruppo proposto
+  come prima
+- **Apri il sito della stazione**: nel menu, sotto la stazione, e nel tasto destro della finestra In riproduzione. Si
+  usa il sito salvato nella stazione (le stazioni aggiunte da Cerca stazioni lo salvano subito); altrimenti RadioTray
+  lo cerca in Radio Browser o nelle informazioni che manda la radio, e lo salva nella stazione (si sincronizza anche
+  sugli altri computer). Se non lo trova apre una ricerca sul web
+
 ### Novità della 1.27 (Mac e Windows 0.14.0)
 - **Sincronizza le stazioni**: lo stesso elenco di stazioni su tutti i computer con RadioTray, Mac e Windows.
   Preferenze ▸ Sincronizza le stazioni ▸ Attiva con GitHub…: serve una chiave di GitHub con il solo permesso "gist"

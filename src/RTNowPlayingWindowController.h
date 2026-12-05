@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingFavorite;
 /// Pulsante 🔔: segui (o non seguire più) il programma in onda.
 - (void)nowPlayingFollow;
+/// Tasto destro ▸ Apri il sito della stazione.
+- (void)nowPlayingOpenSite;
 - (void)nowPlayingLyrics;
 - (void)nowPlayingVolumeChanged:(NSInteger)volume;
 - (void)nowPlayingFloatingChanged:(BOOL)floating;

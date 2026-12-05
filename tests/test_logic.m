@@ -985,6 +985,66 @@ static void testBookmarksSync(void)
     CHECK([[RTBookmarksSync apiErrorForStatus:403 body:[@"{\"message\":\"API rate limit exceeded\"}" dataUsingEncoding:NSUTF8StringEncoding]] containsString:@"aspettare"]);
 }
 
+// --- 1.28: SomaFM, Xiph e sito della stazione (stessi casi di windows/RadioTray.Tests) ---
+static NSData *utf8(NSString *s) { return [s dataUsingEncoding:NSUTF8StringEncoding]; }
+
+static void testDirectories(void)
+{
+    [RTFoundStation setFFmpegAvailable:NO];
+    NSString *soma = @"{\"channels\":[{\"id\":\"groovesalad\",\"title\":\"Groove Salad\",\"description\":\"A nicely chilled plate of ambient beats.\",\"genre\":\"ambient|electronica\","
+                      "\"playlists\":[{\"url\":\"https://api.somafm.com/groovesalad64.pls\",\"format\":\"aacp\",\"quality\":\"high\"},"
+                      "{\"url\":\"https://api.somafm.com/groovesalad130.pls\",\"format\":\"aac\",\"quality\":\"highest\"},"
+                      "{\"url\":\"https://api.somafm.com/groovesalad.pls\",\"format\":\"mp3\",\"quality\":\"highest\"}]},"
+                      "{\"id\":\"x\",\"title\":\"\"},{\"id\":\"lush\",\"title\":\"Lush\",\"genre\":\"electronica\",\"playlists\":[{\"url\":\"https://api.somafm.com/lush64.pls\",\"format\":\"aacp\",\"quality\":\"high\"}]}]}";
+    NSArray<RTFoundStation *> *ch = [RTRadioBrowser somaFMFromJSON:utf8(soma)];
+    CHECK(ch.count == 2);
+    CHECK_EQ(ch[0].name, @"SomaFM Groove Salad");
+    CHECK_EQ(ch[0].url, @"https://api.somafm.com/groovesalad.pls");
+    CHECK_EQ(ch[0].formatDescription, @"MP3 128 kbps");
+    CHECK_EQ(ch[0].tags, @"ambient, electronica");
+    CHECK_EQ(ch[0].homepage, @"https://somafm.com/groovesalad/");
+    CHECK_EQ(ch[1].formatDescription, @"AAC 64 kbps");
+    CHECK([RTRadioBrowser somaFMFromJSON:utf8(@"[]")] == nil);
+    CHECK([RTRadioBrowser search:ch text:@"" byGenre:NO limit:NSUIntegerMax].count == 2);
+    CHECK([RTRadioBrowser search:ch text:@"chilled" byGenre:NO limit:NSUIntegerMax].count == 1);
+    CHECK([RTRadioBrowser search:ch text:@"ELECTRONICA" byGenre:YES limit:NSUIntegerMax].count == 2);
+    CHECK([RTRadioBrowser search:ch text:@"groove salad" byGenre:NO limit:NSUIntegerMax].count == 1);
+    CHECK([RTRadioBrowser search:ch text:@"chilled" byGenre:YES limit:NSUIntegerMax].count == 0);
+
+    NSString *yp = @"<directory><entry><server_name>Senza indirizzo</server_name><server_type>audio/aac</server_type><bitrate>96</bitrate><listen_url></listen_url><genre>Trance</genre></entry>"
+                    "<entry><server_name>Jazz &amp; Blues</server_name><server_type>audio/mpeg</server_type><bitrate>128</bitrate><listen_url>https://j.example/stream</listen_url><current_song>A - B</current_song><genre>Jazz Blues</genre></entry>"
+                    "<entry><server_name>Ogg Rock</server_name><server_type>application/ogg</server_type><bitrate>0</bitrate><listen_url>http://o.example:8000/rock.ogg</listen_url><genre>Rock</genre></entry>"
+                    "<entry><server_name>Doppia</server_name><server_type>audio/mpeg</server_type><listen_url>https://j.example/stream</listen_url></entry></directory>";
+    NSArray<RTFoundStation *> *x = [RTRadioBrowser xiphFromXML:utf8(yp)];
+    CHECK(x.count == 2);
+    CHECK_EQ(x[0].name, @"Jazz & Blues");
+    CHECK_EQ(x[0].formatDescription, @"MP3 128 kbps");
+    CHECK_EQ(x[1].codec, @"OGG");
+    CHECK(!x[1].playable);
+    CHECK([RTRadioBrowser search:x text:@"jazz" byGenre:YES limit:NSUIntegerMax].count == 1);
+    CHECK_EQ([RTRadioBrowser search:x text:@"" byGenre:NO limit:NSUIntegerMax][0].name, @"Jazz & Blues");
+    CHECK([RTRadioBrowser search:x text:@"" byGenre:NO limit:1].count == 1);
+    CHECK([RTRadioBrowser xiphFromXML:utf8(@"non è xml")] == nil);
+    CHECK_EQ([RTRadioBrowser codecFromMime:@"audio/aacp"], @"AAC");
+    CHECK_EQ([RTRadioBrowser codecFromMime:@"audio/opus"], @"OPUS");
+    [RTFoundStation setFFmpegAvailable:NO];
+
+    CHECK_EQ([RTRadioBrowser cleanHomepage:@"www.radio24.it"], @"http://www.radio24.it");
+    CHECK_EQ([RTRadioBrowser cleanHomepage:@" https://www.raiplaysound.it/radio1 "], @"https://www.raiplaysound.it/radio1");
+    CHECK([RTRadioBrowser cleanHomepage:@"http://www.shoutcast.com"] == nil);
+    CHECK([RTRadioBrowser cleanHomepage:@"https://icecast.org/"] == nil);
+    CHECK([RTRadioBrowser cleanHomepage:@"N/A"] == nil);
+    CHECK([RTRadioBrowser cleanHomepage:@"http://localhost:8000"] == nil);
+    CHECK([RTRadioBrowser cleanHomepage:@"ftp://x.it"] == nil);
+    CHECK_EQ([RTRadioBrowser homepageFromJSON:utf8(@"[{\"name\":\"Radio 24\",\"url\":\"http://a\",\"homepage\":\"\"},{\"name\":\"Radio 24\",\"url\":\"http://b\",\"homepage\":\"https://www.radio24.it/\"}]")], @"https://www.radio24.it/");
+    CHECK([RTRadioBrowser homepageFromJSON:utf8(@"[]")] == nil);
+    CHECK([[RTRadioBrowser homepageSearchURLForStation:@"Radio 24"] hasPrefix:@"https://www.google.com/search?q=Radio%2024"]);
+    CHECK_EQ([RTRadioBrowser stationsFromJSON:utf8(@"[{\"name\":\"A\",\"url\":\"http://a\",\"homepage\":\"www.a.it\"}]")][0].homepage, @"http://www.a.it");
+    RTBookmarks *bm = [RTBookmarks bookmarksWithData:utf8(@"[{\"group\":\"G\",\"stations\":[{\"name\":\"A\",\"url\":\"http://a\",\"homepage\":\"https://a.it\"},{\"name\":\"B\",\"url\":\"http://b\"}]}]") error:NULL];
+    CHECK_EQ(bm.groups[0].stations[0].homepage, @"https://a.it");
+    CHECK(bm.groups[0].stations[1].homepage == nil);
+}
+
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
@@ -1006,6 +1066,7 @@ int main(int argc, const char *argv[])
         testLoginItem();
         testFavorites();
         testBookmarksSync();
+        testDirectories();
         testHistoryAndUpdates();
         testAlarmAndArtwork();
         testBackup();

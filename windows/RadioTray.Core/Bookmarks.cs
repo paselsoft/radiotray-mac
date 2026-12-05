@@ -11,6 +11,7 @@ namespace RadioTray
         public string Name = "";
         public string Url = "";
         public string Image;
+        public string Homepage;          // sito della stazione (facoltativo)
         public bool Notifications = true;
         public bool Direct;
         public List<string> Mirrors = new List<string>();
@@ -143,6 +144,7 @@ namespace RadioTray
                         Name = name,
                         Url = url,
                         Image = Str(Get("image")),
+                        Homepage = RadioTray.Homepage.Clean(Str(Get("homepage"))),
                         Notifications = Bool(Get("notifications"), true),
                         Direct = Bool(Get("direct"), false),
                     };

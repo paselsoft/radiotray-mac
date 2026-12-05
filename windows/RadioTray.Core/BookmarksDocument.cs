@@ -154,6 +154,14 @@ namespace RadioTray
             else station.Raw["notifications"] = false;
         }
 
+        /// <summary>Sito della stazione (null = toglie).</summary>
+        public void SetHomepage(DocStation station, string url)
+        {
+            url = Homepage.Clean(url);
+            if (url == null) station.Raw.Remove("homepage");
+            else station.Raw["homepage"] = url;
+        }
+
         public void RemoveStation(DocStation station) => station.Group.StationList.Remove(station.Raw);
 
         public string MoveStation(DocStation station, int delta)
