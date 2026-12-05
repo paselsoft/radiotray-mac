@@ -51,7 +51,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.24.0 | filtro qualità e gruppo proposto in Cerca stazioni, esporta come playlist .m3u/.pls, Windows 0.11.0 | fatta (provata sul PC d'ufficio) |
 | 1.25.0 | "A seguire": il programma successivo con l'orario (Radio 24, Rai, palinsesto personale), Windows 0.12.0 | fatta (provata sul PC d'ufficio) |
 | 1.26.0 | programmi seguiti: palinsesto di oggi, avviso prima che inizino, Windows 0.13.0 | fatta (provata sul PC d'ufficio) |
-| 1.27.0 | sincronizzazione delle stazioni fra tutti i computer (Mac e Windows) attraverso GitHub, Windows 0.14.0 | in preparazione |
+| 1.27.0 | sincronizzazione delle stazioni fra tutti i computer (Mac e Windows) attraverso GitHub, Windows 0.14.0 | fatta (provata sul PC d'ufficio) |
 
 ## Scaricare
 

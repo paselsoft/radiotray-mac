@@ -58,6 +58,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **26. Esporta una stazione o un gruppo** come playlist `.m3u` / `.pls` (1.24)
 - [x] **29. "A seguire" nel palinsesto**: dopo il programma in onda, il successivo con l'orario (menu e In riproduzione) (1.25)
 - [x] **30. Programmi seguiti**: ★ (o 🔔 nella finestra In riproduzione) su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta" (1.26)
+- [x] **31. Sincronizza le stazioni** fra tutti i computer (Mac e Windows) attraverso un Gist segreto di GitHub (1.27)
 
 ## Da fare
 
@@ -65,7 +66,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **31. Sincronizza le stazioni** fra tutti i computer (Mac e Windows) attraverso un Gist segreto di GitHub
 - [ ] **17. Comandi AppleScript**
 - [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
 - [ ] **27. Apri il sito della stazione**
