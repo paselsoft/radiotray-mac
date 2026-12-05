@@ -307,6 +307,17 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.14.0: sincronizzazione delle stazioni
+- `BookmarksSync` (Core, stessa logica di `src/RTBookmarksSync.m`): unione a tre vie fra l'elenco di qui, quello su
+  GitHub e l'ultimo sincronizzato (`bookmarks-sincronizzato.json`). Stazione = gruppo + nome; aggiunte di tutti,
+  eliminazioni ovunque (salvo modifica altrove), modifica in tutti e due = vince la più recente (data del file contro
+  `updated_at` del Gist); ordine da chi l'ha cambiato, con gli elementi nuovi dopo il loro precedente. Prima volta
+  (senza base): unione senza doppioni di indirizzo. Gli `image` con un percorso locale non vanno su GitHub e si
+  rimettono dopo l'unione.
+- `StationSync` (app): Gist segreto `radiotray-bookmarks.json` (si cerca fra i Gist dell'utente, altrimenti si crea),
+  chiave cifrata con DPAPI (`syncToken`), sincronizzazione 15 secondi dopo l'avvio, ogni 5 minuti e 3 secondi dopo
+  ogni modifica del file. Copia `bookmarks-prima-della-sincronizzazione.json` alla prima unione che cambia l'elenco.
+
 ### 0.13.0: programmi seguiti
 - Chiave comune con il Mac `Shows.FollowKey` = "gruppo\tstazione\tnome" (gruppo vuoto per i palinsesti già pronti,
   stazione = nome della radio); impostazioni `followedShows` e `showAlertMinutes` (predefinito 5), nel backup come

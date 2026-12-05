@@ -40,6 +40,7 @@
 #import "RTRemote.h"
 #import "RTRemoteController.h"
 #import "RTSkin.h"
+#import "RTBookmarksSync.h"
 
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
@@ -97,6 +98,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
 @property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
+@property (nonatomic, strong) NSMenuItem *syncItem;         // Preferenze ▸ Sincronizza le stazioni
+@property (nonatomic) BOOL syncing;
+@property (nonatomic, strong) NSDate *nextSync;
+@property (nonatomic, copy) NSString *syncToken;            // letta dal portachiavi una volta sola
 @property (nonatomic, strong) NSMutableSet<NSString *> *showAlerts;   // avvisi già dati (chiave + ora di inizio)
 @property (nonatomic, strong) NSMenuItem *nowPlayingItem;
 @property (nonatomic, strong) RTRemoteController *remote;
@@ -192,6 +197,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.bookmarksWatcher = [[RTFileWatcher alloc] initWithPath:self.settings.bookmarksPath changeHandler:^{
         [weakSelf reloadBookmarksInteractive:NO];
         [weakSelf.stationEditor reloadFromDisk];
+        [weakSelf stationsChangedHere];
     }];
     [self.bookmarksWatcher start];
 
@@ -625,6 +631,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     report.tag = 20;
     report.toolTip = @"Come chiede l'archivio: aiuta a ordinare le stazioni per popolarità. Si manda solo l'indirizzo della stazione, una volta al giorno.";
     [self addItem:@"Azzera le stazioni più ascoltate" action:@selector(resetListening:) to:prefsMenu];
+    self.syncItem = [[NSMenuItem alloc] initWithTitle:@"Sincronizza le stazioni" action:NULL keyEquivalent:@""];
+    self.syncItem.submenu = [[NSMenu alloc] initWithTitle:@"Sincronizza"];
+    self.syncItem.submenu.autoenablesItems = NO;
+    self.syncItem.toolTip = @"Stesso elenco di stazioni su tutti i computer (Mac e Windows), attraverso GitHub";
+    [prefsMenu addItem:self.syncItem];
+    [self refreshSyncMenu];
     NSMenuItem *skinItem = [[NSMenuItem alloc] initWithTitle:@"Aspetto della finestra In riproduzione" action:NULL keyEquivalent:@""];
     NSMenu *skinMenu = [[NSMenu alloc] initWithTitle:@"Aspetto"];
     skinMenu.autoenablesItems = NO;
@@ -681,6 +693,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)menuWillOpen:(NSMenu *)menu
 {
     [self buildOutputMenu];
+    [self refreshSyncMenu];
     [self refresh];
 }
 
@@ -2105,6 +2118,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self updateCurrentShow];
     [self checkFollowedShows:now];
 
+    // sincronizzazione delle stazioni: poco dopo l'avvio, poi ogni 5 minuti
+    if (self.settings.syncEnabled && (!self.nextSync || [now compare:self.nextSync] != NSOrderedAscending)) [self syncStations:NO];
+
     // radiosveglia
     if (self.settings.alarmEnabled && self.settings.alarmStation &&
         [RTAlarm shouldFireAt:now minutes:self.settings.alarmMinutes days:self.settings.alarmDays
@@ -2112,6 +2128,163 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.settings.alarmLastFired = now;
         [self fireAlarm];
     }
+}
+
+#pragma mark - Sincronizzazione delle stazioni
+
+- (NSString *)syncBasePath
+{
+    return [[self.settings.bookmarksPath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"bookmarks-sincronizzato.json"];
+}
+
+/// Preferenze ▸ Sincronizza le stazioni (ricostruito a ogni apertura del menu).
+- (void)refreshSyncMenu
+{
+    NSMenu *m = self.syncItem.submenu;
+    if (!m) return;
+    [m removeAllItems];
+    if (!self.settings.syncEnabled) {
+        self.syncItem.title = @"Sincronizza le stazioni";
+        [self addItem:@"Attiva con GitHub…" action:@selector(setUpSync:) to:m];
+        [m addItemWithTitle:@"Stesso elenco su tutti i computer (Mac e Windows)" action:NULL keyEquivalent:@""].enabled = NO;
+        return;
+    }
+    self.syncItem.title = @"Sincronizza le stazioni ✓";
+    NSMenuItem *now = [self addItem:self.syncing ? @"Sincronizzazione in corso…" : @"Sincronizza adesso" action:@selector(syncNow:) to:m];
+    now.enabled = !self.syncing;
+    NSString *info = nil;
+    if (self.settings.syncError) {
+        info = [@"Non riuscita: " stringByAppendingString:self.settings.syncError];
+    } else if (self.settings.syncLast) {
+        NSDateFormatter *f = [NSDateFormatter new];
+        f.dateFormat = [[NSCalendar currentCalendar] isDateInToday:self.settings.syncLast] ? @"'Ultima: oggi alle' H:mm" : @"'Ultima:' d/M 'alle' H:mm";
+        info = [f stringFromDate:self.settings.syncLast];
+    }
+    if (info) [m addItemWithTitle:info action:NULL keyEquivalent:@""].enabled = NO;
+    if (self.settings.syncGistURL) [self addItem:@"Apri l'elenco su GitHub" action:@selector(openSyncGist:) to:m];
+    [m addItem:[NSMenuItem separatorItem]];
+    [self addItem:@"Cambia la chiave di GitHub…" action:@selector(setUpSync:) to:m];
+    [self addItem:@"Disattiva su questo Mac" action:@selector(disableSync:) to:m];
+}
+
+- (void)openSyncGist:(id)sender
+{
+    NSURL *url = self.settings.syncGistURL ? [NSURL URLWithString:self.settings.syncGistURL] : nil;
+    if (url) [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)syncNow:(id)sender { [self syncStations:YES]; }
+
+- (void)setUpSync:(id)sender
+{
+    [NSApp activateIgnoringOtherApps:YES];
+    NSAlert *intro = [NSAlert new];
+    intro.messageText = @"Sincronizza le stazioni";
+    intro.informativeText = @"Con la sincronizzazione tutti i computer con RadioTray (Mac e Windows) hanno lo stesso elenco di stazioni: "
+        "quando ne aggiungi, modifichi o elimini una, gli altri la ricevono entro pochi minuti.\n\n"
+        "L'elenco si salva in un Gist segreto sul tuo account GitHub. Serve una chiave di GitHub con il solo permesso \"gist\" "
+        "(la stessa per tutti i computer).\n\n"
+        "Per crearla: scegli la scadenza (anche \"No expiration\"), premi \"Generate token\" e copia la chiave che compare.";
+    [intro addButtonWithTitle:@"Crea la chiave su GitHub"];
+    [intro addButtonWithTitle:@"Ho già la chiave"];
+    [intro addButtonWithTitle:@"Annulla"];
+    NSModalResponse choice = [intro runModal];
+    if (choice == NSAlertThirdButtonReturn) return;
+    if (choice == NSAlertFirstButtonReturn) [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:RTSyncNewTokenURL]];
+
+    NSAlert *ask = [NSAlert new];
+    ask.messageText = @"Incolla la chiave di GitHub";
+    ask.informativeText = @"Comincia con ghp_ oppure github_pat_. Resta su questo Mac, nel portachiavi.";
+    NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 360, 24)];
+    field.placeholderString = @"ghp_…";
+    ask.accessoryView = field;
+    [ask addButtonWithTitle:@"Attiva"];
+    [ask addButtonWithTitle:@"Annulla"];
+    [ask.window setInitialFirstResponder:field];
+    [NSApp activateIgnoringOtherApps:YES];
+    if ([ask runModal] != NSAlertFirstButtonReturn) return;
+    NSString *token = [field.stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (token.length < 20 || [token rangeOfString:@" "].location != NSNotFound) {
+        [self showAlert:@"Sincronizza le stazioni" text:@"Questa non sembra una chiave di GitHub."];
+        return;
+    }
+    if (![RTBookmarksSync saveToken:token]) {
+        [self showAlert:@"Sincronizza le stazioni" text:@"Impossibile salvare la chiave nel portachiavi."];
+        return;
+    }
+    self.syncToken = token;
+    self.settings.syncEnabled = YES;
+    self.settings.syncError = nil;
+    [self syncStations:YES];
+}
+
+- (void)disableSync:(id)sender
+{
+    [RTBookmarksSync saveToken:nil];
+    self.syncToken = nil;
+    self.settings.syncEnabled = NO;
+    self.settings.syncGistId = nil;
+    self.settings.syncError = nil;
+    [[NSFileManager defaultManager] removeItemAtPath:[self syncBasePath] error:NULL];
+    [[RTNotifier shared] notifyTitle:@"Sincronizzazione disattivata"
+                             message:@"Le stazioni di questo Mac restano come sono; l'elenco su GitHub non si tocca."];
+}
+
+/// Il file delle stazioni è cambiato su questo Mac (editor, Aggiungi, Importa…): si manda subito su GitHub.
+- (void)stationsChangedHere
+{
+    if (!self.settings.syncEnabled || self.syncing) return;
+    if (![RTBookmarksSync localChangedAt:self.settings.bookmarksPath basePath:[self syncBasePath]]) return;
+    self.nextSync = [NSDate dateWithTimeIntervalSinceNow:3];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if ([[NSDate date] compare:self.nextSync] != NSOrderedAscending) [self syncStations:NO];
+    });
+}
+
+- (void)syncStations:(BOOL)manual
+{
+    self.nextSync = [NSDate dateWithTimeIntervalSinceNow:5 * 60];
+    if (self.syncing || !self.settings.syncEnabled) return;
+    NSString *token = self.syncToken ?: [RTBookmarksSync token];
+    if (!token) {
+        self.settings.syncError = @"la chiave di GitHub va inserita di nuovo";
+        return;
+    }
+    self.syncToken = token;
+    self.syncing = YES;
+    [RTBookmarksSync syncWithToken:token gistId:self.settings.syncGistId bookmarksPath:self.settings.bookmarksPath
+                          basePath:[self syncBasePath] completion:^(NSDictionary *result, NSString *error) {
+        self.syncing = NO;
+        if (!result) {
+            BOOL newError = ![error isEqualToString:self.settings.syncError ?: @""];
+            self.settings.syncError = error;
+            NSLog(@"RadioTray: sincronizzazione delle stazioni non riuscita: %@", error);
+            if (manual || newError) [[RTNotifier shared] notifyTitle:@"Sincronizzazione delle stazioni non riuscita" message:error];
+            return;
+        }
+        self.settings.syncGistId = result[@"gistId"];
+        if (result[@"gistURL"]) self.settings.syncGistURL = result[@"gistURL"];
+        self.settings.syncLast = [NSDate date];
+        self.settings.syncError = nil;
+        NSString *changes = result[@"changes"];
+        if (changes) {
+            // ricarica senza la notifica "Stazioni ricaricate"
+            RTBookmarks *b = [RTBookmarks bookmarksWithContentsOfFile:self.settings.bookmarksPath error:NULL];
+            [self.bookmarksWatcher rememberCurrentContents];
+            if (b) {
+                self.bookmarks = b;
+                [self buildMenu];
+                [self refresh];
+            }
+            [self.stationEditor reloadFromDisk];
+            if (manual || self.settings.notifications)
+                [[RTNotifier shared] notifyTitle:@"Stazioni sincronizzate" message:[changes stringByAppendingString:@" (dagli altri computer)"]];
+        } else if (manual) {
+            NSString *msg = [result[@"created"] boolValue] ? @"Elenco salvato su GitHub: ora attiva la sincronizzazione sugli altri computer con la stessa chiave."
+                          : [result[@"uploaded"] boolValue] ? @"Modifiche inviate a GitHub." : @"Nessuna novità: l'elenco è già uguale.";
+            [[RTNotifier shared] notifyTitle:@"Stazioni sincronizzate" message:msg];
+        }
+    }];
 }
 
 - (void)resetListening:(id)sender

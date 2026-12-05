@@ -1038,6 +1038,99 @@ static class Program
         Eq(parsed[0].Shows[0].Station, "R");
     }
 
+    // --- 1.27: sincronizzazione delle stazioni ---
+    static List<object> Doc(string json) => (List<object>)Json.Parse(json.Replace('\'', '"'));
+
+    static string Outline(List<object> doc) => string.Join(" | ", doc.OfType<Dictionary<string, object>>().Select(g =>
+        g["group"] + ":" + string.Join(",", ((List<object>)g["stations"]).OfType<Dictionary<string, object>>()
+            .Select(st => (string)st["name"] + (st.TryGetValue("url", out var u) && ((string)u).EndsWith("2") ? "*" : "")))));
+
+    static void TestBookmarksSync()
+    {
+        var b = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+
+        // nessuna modifica: uguale
+        Eq(Outline(BookmarksSync.Merge(b, b, b, true)), "Rai:R1,R2 | Jazz:J");
+        // aggiunta qui e aggiunta altrove: restano tutte e due, ognuna al suo posto
+        var l = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R1b','url':'http://r/1b'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        var r = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'},{'name':'R3','url':'http://r/3'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, l, r, true)), "Rai:R1,R1b,R2,R3 | Jazz:J");
+        // eliminata altrove, intatta qui: sparisce; eliminata qui: sparisce
+        var rDel = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, b, rDel, true)), "Rai:R1 | Jazz:J");
+        Eq(Outline(BookmarksSync.Merge(b, rDel, b, true)), "Rai:R1 | Jazz:J");
+        // eliminata qui ma cambiata altrove: resta (con la modifica)
+        var rMod = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, rDel, rMod, true)), "Rai:R1,R2* | Jazz:J");
+        // cambiata solo altrove: arriva qui
+        Eq(Outline(BookmarksSync.Merge(b, b, rMod, true)), "Rai:R1,R2* | Jazz:J");
+        // cambiata in tutti e due i posti: vince il più recente
+        var lMod = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2b'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, lMod, rMod, true)), "Rai:R1,R2 | Jazz:J");
+        Eq(Outline(BookmarksSync.Merge(b, lMod, rMod, false)), "Rai:R1,R2* | Jazz:J");
+        // gruppo eliminato qui; altrove ci hanno aggiunto una stazione: il gruppo resta con quella
+        var lNoJazz = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]}]");
+        var rJazz = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'},{'name':'K','url':'http://k'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, lNoJazz, rJazz, true)), "Rai:R1,R2 | Jazz:K");
+        Eq(Outline(BookmarksSync.Merge(b, lNoJazz, b, true)), "Rai:R1,R2");
+        // gruppi riordinati qui, stazione aggiunta altrove: vale l'ordine di qui
+        var lOrder = Doc("[{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]},{'group':'Rai','stations':[{'name':'R2','url':'http://r/2a'},{'name':'R1','url':'http://r/1'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, lOrder, r, true)), "Jazz:J | Rai:R2,R3,R1");   // R3 dopo R2, come altrove
+        // riordinati altrove: vale quell'ordine, con le aggiunte di qui
+        Eq(Outline(BookmarksSync.Merge(b, l, lOrder, true)), "Jazz:J | Rai:R2,R1,R1b");
+        // stazione spostata in un altro gruppo (qui): sparisce dal vecchio e compare nel nuovo
+        var lMove = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'},{'name':'R2','url':'http://r/2a'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, lMove, b, true)), "Rai:R1 | Jazz:J,R2");
+        // gruppo nuovo altrove
+        var rNew = Doc("[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Nuovo','stations':[{'name':'N','url':'http://n'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+        Eq(Outline(BookmarksSync.Merge(b, b, rNew, true)), "Rai:R1,R2 | Nuovo:N | Jazz:J");
+
+        // prima sincronizzazione: unione senza doppioni di indirizzo
+        var pc = Doc("[{'group':'Rai','stations':[{'name':'Rai Radio 1','url':'https://r/1'}]},{'group':'Ufficio','stations':[{'name':'U','url':'http://u'}]}]");
+        Eq(Outline(BookmarksSync.Merge(null, pc, b, true)), "Rai:Rai Radio 1,R2 | Jazz:J | Ufficio:U");
+        Eq(Outline(BookmarksSync.Merge(null, b, b, true)), "Rai:R1,R2 | Jazz:J");
+        Eq(Outline(BookmarksSync.Merge(null, Doc("[]"), b, true)), "Rai:R1,R2 | Jazz:J");
+        Eq(Outline(BookmarksSync.Merge(null, b, Doc("[]"), true)), "Rai:R1,R2 | Jazz:J");
+
+        // loghi locali: non vanno su GitHub, restano qui; quelli web sì
+        var withImg = Doc("[{'group':'Rai','image':'C:\\\\loghi\\\\rai.png','stations':[{'name':'R1','url':'http://r/1','image':'/Users/x/loghi/1.jpg'},{'name':'R2','url':'http://r/2a','image':'https://r/logo.png'}]},{'group':'Jazz','image':null,'stations':[{'name':'J','url':'http://j'}]}]");
+        var shared = BookmarksSync.Shared(withImg);
+        Check(!BookmarksSync.Canonical(shared).Contains("loghi"));
+        Check(BookmarksSync.Canonical(shared).Contains("https://r/logo.png"));
+        Check(BookmarksSync.SameList(withImg, b) == false);   // R2 ha un logo web
+        Check(BookmarksSync.Canonical(BookmarksSync.Merge(b, withImg, b, true)).Contains("logo.png"));
+        var back = BookmarksSync.WithLocalImages(BookmarksSync.Merge(b, withImg, rMod, true), withImg);
+        Check(BookmarksSync.Canonical(back).Contains("/Users/x/loghi/1.jpg"));
+        Check(BookmarksSync.Canonical(back).Contains("rai.png"));
+        // canonico: l'ordine delle chiavi e la formattazione non contano
+        Check(BookmarksSync.SameList(Doc("[{'stations':[{'url':'http://a','name':'A'}],'group':'G'}]"), Doc("[ {'group':'G', 'stations':[ {'name':'A', 'url':'http://a'} ] } ]")));
+        Check(BookmarksSync.IsLocalImage("C:\\x.png") && !BookmarksSync.IsLocalImage("https://x/y.png") && !BookmarksSync.IsLocalImage(null));
+
+        // riepilogo delle modifiche
+        Eq(BookmarksSync.DescribeChanges(b, l), "1 stazione nuova");
+        Eq(BookmarksSync.DescribeChanges(b, rDel), "1 eliminata");
+        Eq(BookmarksSync.DescribeChanges(b, rMod), "1 modificata");
+        Eq(BookmarksSync.DescribeChanges(b, lOrder), "elenco riordinato");
+        Eq(BookmarksSync.DescribeChanges(b, b), null);
+        Eq(BookmarksSync.DescribeChanges(Doc("[]"), b), "3 stazioni nuove");
+        // Gist
+        var gist = BookmarksSync.ParseGist("{\"id\":\"abc\",\"html_url\":\"https://gist.github.com/abc\",\"updated_at\":\"2026-12-05T10:00:00Z\",\"files\":{\"radiotray-bookmarks.json\":{\"content\":\"[]\",\"raw_url\":\"https://raw/x\",\"truncated\":false}}}");
+        Eq(gist.Id, "abc");
+        Eq(gist.Content, "[]");
+        Check(!gist.Truncated);
+        Eq(BookmarksSync.ParseTime(gist.UpdatedAt), (DateTime?)new DateTime(2026, 12, 5, 10, 0, 0, DateTimeKind.Utc));
+        Eq(BookmarksSync.ParseGist("{\"id\":\"x\",\"files\":{\"altro.txt\":{}}}").Content, null);
+        Eq(BookmarksSync.FindGistId("[{\"id\":\"1\",\"files\":{\"a.txt\":{}}},{\"id\":\"2\",\"files\":{\"radiotray-bookmarks.json\":{}}}]"), "2");
+        Eq(BookmarksSync.FindGistId("[]"), null);
+        var body = (Dictionary<string, object>)Json.Parse(BookmarksSync.GistBody("[1]", true));
+        Eq(body["public"], (object)false);
+        Eq((string)((Dictionary<string, object>)((Dictionary<string, object>)body["files"])["radiotray-bookmarks.json"])["content"], "[1]");
+        Check(!BookmarksSync.GistBody("[1]", false).Contains("public"));
+        Check(BookmarksSync.ApiError(401, "{}").Contains("non è valida"));
+        Check(BookmarksSync.ApiError(403, "{\"message\":\"API rate limit exceeded\"}").Contains("aspettare"));
+        Check(BookmarksSync.ApiError(500, "{\"message\":\"boom\"}").Contains("boom"));
+    }
+
     static int Main(string[] args)
     {
         TestJson();
@@ -1066,6 +1159,7 @@ static class Program
         TestStationTools();
         TestShows();
         TestShowCovers();
+        TestBookmarksSync();
         foreach (var path in args)
         {
             if (path.EndsWith("palinsesti.json")) TestBundledSchedules(path);

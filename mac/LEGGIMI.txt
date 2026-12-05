@@ -28,6 +28,9 @@ Uso
 - Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva l'avviso con il pulsante "Ascolta" (non se stai già ascoltando quella
   radio). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
+- Sincronizza le stazioni (Preferenze): lo stesso elenco su tutti i computer, Mac e Windows, attraverso un Gist
+  segreto del tuo account GitHub. Serve una chiave con il solo permesso "gist" (la stessa ovunque). Le modifiche
+  arrivano agli altri computer entro pochi minuti e si uniscono a quelle fatte altrove.
 - Skin del mese: la finestra In riproduzione cambia colori ogni mese (dicembre è scura). Preferenze ▸
   Aspetto della finestra In riproduzione: skin del mese, classica (colori di macOS) o un mese fisso.
 - La barra del titolo della finestra In riproduzione appare solo quando porti il mouse in alto; la finestra si

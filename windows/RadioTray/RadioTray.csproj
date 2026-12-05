@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>0.13.0</Version>
+    <Version>0.14.0</Version>
     <Product>RadioTray</Product>
     <Company>RadioTray</Company>
     <Description>Radio via Internet nell'area di notifica</Description>
@@ -29,6 +29,7 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Security" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RadioTray.Core\RadioTray.Core.csproj" />

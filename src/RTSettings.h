@@ -57,6 +57,12 @@ NS_ASSUME_NONNULL_BEGIN
 // backup
 @property (nonatomic) BOOL iCloudBackup;                      // copia giornaliera in iCloud Drive, predefinito YES
 @property (nonatomic, strong, nullable) NSDate *lastBackup;
+// sincronizzazione delle stazioni con GitHub (la chiave è nel portachiavi)
+@property (nonatomic) BOOL syncEnabled;                       // predefinito NO
+@property (nonatomic, copy, nullable) NSString *syncGistId;
+@property (nonatomic, copy, nullable) NSString *syncGistURL;
+@property (nonatomic, strong, nullable) NSDate *syncLast;     // ultima sincronizzazione riuscita
+@property (nonatomic, copy, nullable) NSString *syncError;    // ultimo errore, nil se l'ultima è riuscita
 
 /// Stazioni che scrivono "Titolo - Artista" al contrario (chiave come per il tempo di ascolto).
 @property (nonatomic, copy) NSArray<NSString *> *swappedStations;

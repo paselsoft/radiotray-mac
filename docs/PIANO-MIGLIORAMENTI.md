@@ -65,6 +65,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **31. Sincronizza le stazioni** fra tutti i computer (Mac e Windows) attraverso un Gist segreto di GitHub
 - [ ] **17. Comandi AppleScript**
 - [ ] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
 - [ ] **27. Apri il sito della stazione**

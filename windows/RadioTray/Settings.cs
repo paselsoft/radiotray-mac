@@ -44,6 +44,11 @@ namespace RadioTray
         public string AlarmGroup, AlarmStation;
         public bool AlarmFadeIn = true;
         public string AlarmLastFired;   // yyyy-MM-dd
+        // sincronizzazione delle stazioni con GitHub
+        public string SyncToken;        // chiave di GitHub cifrata per l'utente di Windows (DPAPI), base64
+        public string SyncGistId, SyncGistUrl;
+        public string SyncLast;         // ultima sincronizzazione riuscita, ISO 8601 (UTC)
+        public string SyncError;        // ultimo errore, null se l'ultima è riuscita
 
         public static Settings Load()
         {
@@ -95,6 +100,11 @@ namespace RadioTray
                 s.AlarmStation = Str("alarmStation");
                 s.AlarmFadeIn = Bool("alarmFadeIn", true);
                 s.AlarmLastFired = Str("alarmLastFired");
+                s.SyncToken = Str("syncToken");
+                s.SyncGistId = Str("syncGistId");
+                s.SyncGistUrl = Str("syncGistUrl");
+                s.SyncLast = Str("syncLast");
+                s.SyncError = Str("syncError");
             }
             catch (Exception e)
             {
@@ -142,6 +152,11 @@ namespace RadioTray
                 ["alarmStation"] = AlarmStation,
                 ["alarmFadeIn"] = AlarmFadeIn,
                 ["alarmLastFired"] = AlarmLastFired,
+                ["syncToken"] = SyncToken,
+                ["syncGistId"] = SyncGistId,
+                ["syncGistUrl"] = SyncGistUrl,
+                ["syncLast"] = SyncLast,
+                ["syncError"] = SyncError,
             };
             try
             {

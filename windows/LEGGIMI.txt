@@ -64,6 +64,9 @@ Uso
 - Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva una notifica: un clic accende la radio (non arriva se la stai già
   ascoltando). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti.
+- Sincronizza le stazioni (Preferenze): lo stesso elenco su tutti i computer, Mac e Windows, attraverso un Gist
+  segreto del tuo account GitHub. Serve una chiave con il solo permesso "gist" (la stessa ovunque). Le modifiche
+  arrivano agli altri computer entro pochi minuti e si uniscono a quelle fatte altrove.
 - Radiosveglia…: ora, giorni, stazione e volume crescente. Il PC deve essere acceso con RadioTray avviato.
 - Preferenze > Avvia RadioTray con Windows (solo per il tuo utente, senza permessi di amministratore).
 - Preferenze > Modifica stazioni…: gruppi e stazioni in un elenco; a destra nome, indirizzo e notifiche.

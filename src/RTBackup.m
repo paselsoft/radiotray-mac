@@ -100,7 +100,8 @@ static NSData *RTPrettyJSON(id object)
         // dati di sistema o legati a questo Mac
         if ([key hasPrefix:@"NS"] || [key hasPrefix:@"Apple"] || [key hasPrefix:@"com.apple"] ||
             [key isEqualToString:@"last-update-check"] || [key isEqualToString:@"alarm-last-fired"] ||
-            [key isEqualToString:@"remote-token"]) continue;   // il codice del telecomando resta su questo Mac
+            [key isEqualToString:@"remote-token"] ||   // il codice del telecomando resta su questo Mac
+            [key hasPrefix:@"sync-"]) continue;        // la sincronizzazione si attiva su ogni computer con la sua chiave
         id value = defaults[key];
         if ([self isJSONValue:value]) out[key] = value;
     }

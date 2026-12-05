@@ -54,6 +54,9 @@ namespace RadioTray
         private bool _sleepFading;
         private int _fadeTarget = -1;         // volume crescente della sveglia: volume da raggiungere
         private DateTime _lastAlarmCheck;
+        // sincronizzazione delle stazioni con GitHub
+        private bool _syncing, _quietReload;
+        private DateTime _nextSync = DateTime.Now.AddSeconds(15);   // la prima poco dopo l'avvio, poi ogni 5 minuti
         private int _skinMonth;
         private bool _pausedByLock;           // spenta perché il PC è stato bloccato: si riaccende allo sblocco
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
@@ -97,7 +100,14 @@ namespace RadioTray
             _icon.BalloonTipClicked += (s, e) => OnBalloonClicked();
             LoadTracks();
 
-            _reloadTimer.Tick += (s, e) => { _reloadTimer.Stop(); LoadBookmarks(true); };
+            _reloadTimer.Tick += (s, e) =>
+            {
+                _reloadTimer.Stop();
+                LoadBookmarks(!_quietReload);
+                _quietReload = false;
+                // stazioni cambiate qui: si mandano subito su GitHub
+                if (SyncEnabled && !_syncing && StationSync.LocalChanged()) _nextSync = DateTime.Now.AddSeconds(3);
+            };
             LoadBookmarks(false);
             WatchBookmarks();
             RestoreLastStation();
@@ -630,6 +640,7 @@ namespace RadioTray
             prefs.DropDownItems.Add(install);
             prefs.DropDownItems.Add(Item(_installing ? "Aggiornamento in corso…" : _checkingUpdates ? "Controllo in corso…" : "Controlla gli aggiornamenti ora",
                                          () => CheckForUpdates(true), !_checkingUpdates && !_installing));
+            prefs.DropDownItems.Add(SyncMenu());
             var backup = new ToolStripMenuItem("Backup");
             backup.DropDownItems.Add(Item("Esporta backup…", ExportBackup));
             backup.DropDownItems.Add(Item("Importa backup (anche dal Mac)…", ImportBackup));
@@ -1154,6 +1165,7 @@ namespace RadioTray
                 CheckAlarm(now);
                 CheckFollowedShows(now);
             }
+            if (now >= _nextSync) SyncStations(false);
         }
 
         private void CheckAlarm(DateTime now)
@@ -1289,6 +1301,127 @@ namespace RadioTray
         }
 
         /// <summary>Guarda su GitHub (attraverso il proxy) se c'è una versione per Windows più nuova.</summary>
+        #region Sincronizzazione delle stazioni
+
+        private bool SyncEnabled => !string.IsNullOrEmpty(_settings.SyncToken);
+
+        /// <summary>Preferenze ▸ Sincronizza le stazioni: stesso elenco su tutti i computer, attraverso GitHub.</summary>
+        private ToolStripMenuItem SyncMenu()
+        {
+            var menu = new ToolStripMenuItem("Sincronizza le stazioni");
+            if (!SyncEnabled)
+            {
+                menu.DropDownItems.Add(Item("Attiva con GitHub…", SetUpSync));
+                menu.DropDownItems.Add(Item("Stesso elenco su tutti i computer (Windows e Mac)", null, false));
+                return menu;
+            }
+            menu.Text = "Sincronizza le stazioni ✓";
+            menu.DropDownItems.Add(Item(_syncing ? "Sincronizzazione in corso…" : "Sincronizza adesso", () => SyncStations(true), !_syncing));
+            DateTime? last = string.IsNullOrEmpty(_settings.SyncLast) ? (DateTime?)null : FavoriteTracks.ParseDate(_settings.SyncLast);
+            if (_settings.SyncError != null)
+                menu.DropDownItems.Add(Item("Non riuscita: " + _settings.SyncError, null, false));
+            else if (last.HasValue)
+            {
+                var t = last.Value.ToLocalTime();
+                menu.DropDownItems.Add(Item($"Ultima: {(t.Date == DateTime.Today ? "oggi" : t.ToString("d/M"))} alle {t:H:mm}", null, false));
+            }
+            if (!string.IsNullOrEmpty(_settings.SyncGistUrl))
+                menu.DropDownItems.Add(Item("Apri l'elenco su GitHub", () => Ui.OpenInBrowser(_settings.SyncGistUrl)));
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            menu.DropDownItems.Add(Item("Cambia la chiave di GitHub…", SetUpSync));
+            menu.DropDownItems.Add(Item("Disattiva su questo computer", DisableSync));
+            return menu;
+        }
+
+        private void SetUpSync()
+        {
+            var answer = MessageBox.Show(
+                "Con la sincronizzazione tutti i computer con RadioTray (Windows e Mac) hanno lo stesso elenco di stazioni: " +
+                "quando ne aggiungi, modifichi o elimini una, gli altri la ricevono entro pochi minuti.\n\n" +
+                "L'elenco si salva in un Gist segreto sul tuo account GitHub. Serve una chiave di GitHub con il solo permesso \"gist\" " +
+                "(la stessa per tutti i computer).\n\n" +
+                "Apro la pagina di GitHub per creare la chiave? Scegli la scadenza (anche \"No expiration\"), premi \"Generate token\" " +
+                "e copia la chiave che compare.\n\n(No = ho già la chiave)",
+                "Sincronizza le stazioni", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
+            if (answer == DialogResult.Cancel) return;
+            if (answer == DialogResult.Yes) Ui.OpenInBrowser(BookmarksSync.NewTokenUrl);
+            string token = InputDialog.Ask("Sincronizza le stazioni",
+                "Incolla la chiave di GitHub (comincia con ghp_ oppure github_pat_). Resta su questo computer, cifrata.", "", "Attiva", 34);
+            if (string.IsNullOrWhiteSpace(token)) return;
+            token = token.Trim();
+            if (token.Length < 20 || token.IndexOf(' ') >= 0)
+            {
+                MessageBox.Show("Questa non sembra una chiave di GitHub.", "Sincronizza le stazioni", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            _settings.SyncToken = StationSync.Protect(token);
+            _settings.SyncError = null;
+            _settings.Save();
+            Log.Write("Sincronizzazione delle stazioni attivata");
+            SyncStations(true);
+        }
+
+        private void DisableSync()
+        {
+            _settings.SyncToken = null;
+            _settings.SyncGistId = null;
+            _settings.SyncError = null;
+            _settings.Save();
+            StationSync.Forget();
+            Log.Write("Sincronizzazione delle stazioni disattivata su questo computer");
+            Notify("Sincronizzazione disattivata", "Le stazioni di questo computer restano come sono; l'elenco su GitHub non si tocca.", ToolTipIcon.Info, force: true);
+        }
+
+        private void SyncStations(bool manual)
+        {
+            _nextSync = DateTime.Now.AddMinutes(5);
+            if (_syncing || !SyncEnabled) return;
+            string token = StationSync.Unprotect(_settings.SyncToken);
+            if (token == null)
+            {
+                _settings.SyncError = "la chiave di GitHub va inserita di nuovo";
+                _settings.Save();
+                return;
+            }
+            _syncing = true;
+            string gistId = _settings.SyncGistId;
+            Task.Run(() => StationSync.RunAsync(token, gistId)).ContinueWith(t =>
+            {
+                _syncing = false;
+                if (t.IsFaulted)
+                {
+                    string why = t.Exception?.GetBaseException().Message;
+                    bool newError = why != _settings.SyncError;
+                    _settings.SyncError = why;
+                    _settings.Save();
+                    Log.Write("Sincronizzazione delle stazioni non riuscita: " + why);
+                    if (manual || newError) Notify("Sincronizzazione delle stazioni non riuscita", why, ToolTipIcon.Warning, force: manual);
+                    return;
+                }
+                var res = t.Result;
+                _settings.SyncGistId = res.GistId;
+                _settings.SyncGistUrl = res.GistUrl;
+                _settings.SyncLast = FavoriteTracks.FormatDate(DateTime.UtcNow);
+                _settings.SyncError = null;
+                _settings.Save();
+                if (res.Changes != null)
+                {
+                    _quietReload = true;
+                    LoadBookmarks(false);
+                    Notify("Stazioni sincronizzate", res.Changes + " (dagli altri computer)", ToolTipIcon.Info, force: manual);
+                }
+                else if (manual)
+                {
+                    Notify("Stazioni sincronizzate",
+                           res.Created ? "Elenco salvato su GitHub: ora attiva la sincronizzazione sugli altri computer con la stessa chiave."
+                           : res.Uploaded ? "Modifiche inviate a GitHub." : "Nessuna novità: l'elenco è già uguale.",
+                           ToolTipIcon.Info, force: true);
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        #endregion
+
         private void CheckForUpdates(bool manual)
         {
             if (_checkingUpdates || _installing) return;

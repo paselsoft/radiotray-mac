@@ -25,6 +25,7 @@
 #import "../src/RTArtistWatcher.h"
 #import "../src/RTRemote.h"
 #import "../src/RTSkin.h"
+#import "../src/RTBookmarksSync.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -873,6 +874,7 @@ static void testRemote(void)
     // il codice del telecomando non va nei backup
     CHECK(([RTBackup exportableSettings:@{ @"remote-token": @"abc", @"remote-control": @YES }][@"remote-token"] == nil));
     CHECK_EQ([RTBackup exportableSettings:@{ @"remote-control": @YES }][@"remote-control"], @YES);
+    CHECK(([RTBackup exportableSettings:@{ @"sync-enabled": @YES, @"sync-gist-id": @"x" }].count == 0));
 }
 
 static void testSkins(void)
@@ -901,6 +903,88 @@ static void testSkins(void)
     CHECK_EQ(all[6].accent, @"#C24A28");
 }
 
+// --- 1.27: sincronizzazione delle stazioni (stessi casi di windows/RadioTray.Tests) ---
+static NSArray *syncDoc(NSString *json)
+{
+    NSData *d = [[json stringByReplacingOccurrencesOfString:@"'" withString:@"\""] dataUsingEncoding:NSUTF8StringEncoding];
+    return [NSJSONSerialization JSONObjectWithData:d options:0 error:NULL];
+}
+
+static NSString *syncOutline(NSArray *doc)
+{
+    NSMutableArray *groups = [NSMutableArray array];
+    for (NSDictionary *g in doc) {
+        NSMutableArray *names = [NSMutableArray array];
+        for (NSDictionary *s in g[@"stations"])
+            [names addObject:[s[@"name"] stringByAppendingString:[s[@"url"] hasSuffix:@"2"] ? @"*" : @""]];
+        [groups addObject:[NSString stringWithFormat:@"%@:%@", g[@"group"], [names componentsJoinedByString:@","]]];
+    }
+    return [groups componentsJoinedByString:@" | "];
+}
+
+static void testBookmarksSync(void)
+{
+    NSArray *b = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:b remote:b localWins:YES]), @"Rai:R1,R2 | Jazz:J");
+    NSArray *l = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R1b','url':'http://r/1b'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    NSArray *r = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'},{'name':'R3','url':'http://r/3'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:l remote:r localWins:YES]), @"Rai:R1,R1b,R2,R3 | Jazz:J");
+    NSArray *rDel = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:b remote:rDel localWins:YES]), @"Rai:R1 | Jazz:J");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:rDel remote:b localWins:YES]), @"Rai:R1 | Jazz:J");
+    NSArray *rMod = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:rDel remote:rMod localWins:YES]), @"Rai:R1,R2* | Jazz:J");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:b remote:rMod localWins:YES]), @"Rai:R1,R2* | Jazz:J");
+    NSArray *lMod = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2b'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lMod remote:rMod localWins:YES]), @"Rai:R1,R2 | Jazz:J");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lMod remote:rMod localWins:NO]), @"Rai:R1,R2* | Jazz:J");
+    NSArray *lNoJazz = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]}]");
+    NSArray *rJazz = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'},{'name':'K','url':'http://k'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lNoJazz remote:rJazz localWins:YES]), @"Rai:R1,R2 | Jazz:K");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lNoJazz remote:b localWins:YES]), @"Rai:R1,R2");
+    NSArray *lOrder = syncDoc(@"[{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]},{'group':'Rai','stations':[{'name':'R2','url':'http://r/2a'},{'name':'R1','url':'http://r/1'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lOrder remote:r localWins:YES]), @"Jazz:J | Rai:R2,R3,R1");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:l remote:lOrder localWins:YES]), @"Jazz:J | Rai:R2,R1,R1b");
+    NSArray *lMove = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'},{'name':'R2','url':'http://r/2a'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:lMove remote:b localWins:YES]), @"Rai:R1 | Jazz:J,R2");
+    NSArray *rNew = syncDoc(@"[{'group':'Rai','stations':[{'name':'R1','url':'http://r/1'},{'name':'R2','url':'http://r/2a'}]},{'group':'Nuovo','stations':[{'name':'N','url':'http://n'}]},{'group':'Jazz','stations':[{'name':'J','url':'http://j'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:b local:b remote:rNew localWins:YES]), @"Rai:R1,R2 | Nuovo:N | Jazz:J");
+    // prima sincronizzazione
+    NSArray *pc = syncDoc(@"[{'group':'Rai','stations':[{'name':'Rai Radio 1','url':'https://r/1'}]},{'group':'Ufficio','stations':[{'name':'U','url':'http://u'}]}]");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:nil local:pc remote:b localWins:YES]), @"Rai:Rai Radio 1,R2 | Jazz:J | Ufficio:U");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:nil local:@[] remote:b localWins:YES]), @"Rai:R1,R2 | Jazz:J");
+    CHECK_EQ(syncOutline([RTBookmarksSync mergeBase:nil local:b remote:@[] localWins:YES]), @"Rai:R1,R2 | Jazz:J");
+    // loghi locali
+    NSArray *withImg = syncDoc(@"[{'group':'Rai','image':'/Users/x/loghi/rai.png','stations':[{'name':'R1','url':'http://r/1','image':'/Users/x/loghi/1.jpg'},{'name':'R2','url':'http://r/2a','image':'https://r/logo.png'}]},{'group':'Jazz','image':null,'stations':[{'name':'J','url':'http://j'}]}]");
+    NSString *shared = [RTBookmarksSync canonical:[RTBookmarksSync sharedList:withImg]];
+    CHECK(![shared containsString:@"loghi"]);
+    CHECK([shared containsString:@"logo.png"]);
+    NSArray *back = [RTBookmarksSync list:[RTBookmarksSync mergeBase:b local:withImg remote:rMod localWins:YES] withLocalImagesFrom:withImg];
+    CHECK([[RTBookmarksSync canonical:back] containsString:@"1.jpg"]);
+    CHECK([[RTBookmarksSync canonical:back] containsString:@"rai.png"]);
+    CHECK([RTBookmarksSync sameList:syncDoc(@"[{'stations':[{'url':'http://a','name':'A'}],'group':'G'}]") as:syncDoc(@"[{'group':'G','stations':[{'name':'A','url':'http://a'}]}]")]);
+    CHECK([RTBookmarksSync isLocalImage:@"/x.png"] && ![RTBookmarksSync isLocalImage:@"https://x/y.png"] && ![RTBookmarksSync isLocalImage:nil]);
+    // riepilogo
+    CHECK_EQ([RTBookmarksSync describeChangesFrom:b to:l], @"1 stazione nuova");
+    CHECK_EQ([RTBookmarksSync describeChangesFrom:b to:rDel], @"1 eliminata");
+    CHECK_EQ([RTBookmarksSync describeChangesFrom:b to:rMod], @"1 modificata");
+    CHECK_EQ([RTBookmarksSync describeChangesFrom:b to:lOrder], @"elenco riordinato");
+    CHECK([RTBookmarksSync describeChangesFrom:b to:b] == nil);
+    // Gist
+    NSDictionary *gist = [RTBookmarksSync gistFromJSON:[@"{\"id\":\"abc\",\"html_url\":\"https://gist.github.com/abc\",\"updated_at\":\"2026-12-05T10:00:00Z\",\"files\":{\"radiotray-bookmarks.json\":{\"content\":\"[]\",\"raw_url\":\"https://raw/x\",\"truncated\":false}}}" dataUsingEncoding:NSUTF8StringEncoding]];
+    CHECK_EQ(gist[@"id"], @"abc");
+    CHECK_EQ(gist[@"content"], @"[]");
+    CHECK(![gist[@"truncated"] boolValue]);
+    CHECK_EQ(@([[RTBookmarksSync dateFromISO:gist[@"updated_at"]] timeIntervalSince1970]), @1796464800);
+    CHECK([RTBookmarksSync gistFromJSON:[@"{\"id\":\"x\",\"files\":{\"a.txt\":{}}}" dataUsingEncoding:NSUTF8StringEncoding]][@"content"] == nil);
+    CHECK_EQ([RTBookmarksSync gistIdInList:[@"[{\"id\":\"1\",\"files\":{\"a.txt\":{}}},{\"id\":\"2\",\"files\":{\"radiotray-bookmarks.json\":{}}}]" dataUsingEncoding:NSUTF8StringEncoding]], @"2");
+    NSDictionary *body = [NSJSONSerialization JSONObjectWithData:[RTBookmarksSync gistBody:@"[1]" create:YES] options:0 error:NULL];
+    CHECK_EQ(body[@"public"], @NO);
+    CHECK_EQ(body[@"files"][RTSyncGistFileName][@"content"], @"[1]");
+    CHECK([[RTBookmarksSync apiErrorForStatus:401 body:nil] containsString:@"non è valida"]);
+    CHECK([[RTBookmarksSync apiErrorForStatus:403 body:[@"{\"message\":\"API rate limit exceeded\"}" dataUsingEncoding:NSUTF8StringEncoding]] containsString:@"aspettare"]);
+}
+
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
@@ -921,6 +1005,7 @@ int main(int argc, const char *argv[])
         testDocument();
         testLoginItem();
         testFavorites();
+        testBookmarksSync();
         testHistoryAndUpdates();
         testAlarmAndArtwork();
         testBackup();

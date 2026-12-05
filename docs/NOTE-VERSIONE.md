@@ -9,6 +9,17 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.27 (Mac e Windows 0.14.0)
+- **Sincronizza le stazioni**: lo stesso elenco di stazioni su tutti i computer con RadioTray, Mac e Windows.
+  Preferenze ▸ Sincronizza le stazioni ▸ Attiva con GitHub…: serve una chiave di GitHub con il solo permesso "gist"
+  (RadioTray apre la pagina per crearla), la stessa per tutti i computer. L'elenco si salva in un Gist segreto del tuo
+  account. Quando aggiungi, modifichi o elimini una stazione, gli altri computer la ricevono entro pochi minuti; se
+  due computer cambiano l'elenco prima di sincronizzarsi, le modifiche si uniscono (le aggiunte di tutti restano, le
+  eliminazioni valgono ovunque). Alla prima sincronizzazione gli elenchi si uniscono senza doppioni (stesso
+  indirizzo = stessa stazione) e resta una copia, bookmarks-prima-della-sincronizzazione.json. I loghi presi da un
+  file restano sul computer dove li hai scelti. La chiave resta sul computer (portachiavi del Mac, cifrata su Windows)
+  e non va nel backup
+
 ### Novità della 1.26 (Mac e Windows 0.13.0)
 - **Programmi seguiti**: "☆ Segui questo programma" sotto il programma in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic su un programma del
   nuovo sottomenu "Palinsesto di oggi" (Radio 24 e palinsesto personale). Qualche minuto prima che inizi arriva

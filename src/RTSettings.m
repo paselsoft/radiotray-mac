@@ -15,6 +15,11 @@ static NSString *const kCheckUpdates = @"check-for-updates";
 static NSString *const kInstallUpdates = @"install-updates";
 static NSString *const kFollowedShows = @"followed-shows";
 static NSString *const kShowAlertMinutes = @"show-alert-minutes";
+static NSString *const kSyncEnabled = @"sync-enabled";
+static NSString *const kSyncGistId = @"sync-gist-id";
+static NSString *const kSyncGistURL = @"sync-gist-url";
+static NSString *const kSyncLast = @"sync-last";
+static NSString *const kSyncError = @"sync-error";
 static NSString *const kLastUpdateCheck = @"last-update-check";
 static NSString *const kTitleInBar = @"tag-info-in-label";
 static NSString *const kArtwork = @"artwork";
@@ -140,6 +145,16 @@ static NSString *const kRemoteToken = @"remote-token";
 
 - (NSInteger)showAlertMinutes { return MAX(0, MIN(60, [self.d integerForKey:kShowAlertMinutes])); }
 - (void)setShowAlertMinutes:(NSInteger)v { [self.d setInteger:v forKey:kShowAlertMinutes]; }
+- (BOOL)syncEnabled { return [self.d boolForKey:kSyncEnabled]; }
+- (void)setSyncEnabled:(BOOL)v { [self.d setBool:v forKey:kSyncEnabled]; }
+- (NSString *)syncGistId { return [self.d stringForKey:kSyncGistId]; }
+- (void)setSyncGistId:(NSString *)v { [self.d setObject:v forKey:kSyncGistId]; }
+- (NSString *)syncGistURL { return [self.d stringForKey:kSyncGistURL]; }
+- (void)setSyncGistURL:(NSString *)v { [self.d setObject:v forKey:kSyncGistURL]; }
+- (NSDate *)syncLast { return [self.d objectForKey:kSyncLast]; }
+- (void)setSyncLast:(NSDate *)v { [self.d setObject:v forKey:kSyncLast]; }
+- (NSString *)syncError { return [self.d stringForKey:kSyncError]; }
+- (void)setSyncError:(NSString *)v { [self.d setObject:v forKey:kSyncError]; }
 
 - (BOOL)installUpdates { return [self.d boolForKey:kInstallUpdates]; }
 - (void)setInstallUpdates:(BOOL)v { [self.d setBool:v forKey:kInstallUpdates]; }
