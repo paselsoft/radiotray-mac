@@ -307,6 +307,13 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.16.0: Radio Monte Carlo
+- palinsesti.json: Radio Monte Carlo (solo la diretta, `match` "unitedradio.it/rmc.", "radiomontecarlo.net/rmc.";
+  le web radio rmcweb… mandano i titoli), settimana tipo controllata sul sito il 5 dicembre 2026. Campo nuovo
+  `cover` per programma: foto dal sito, usata al posto della copertina del podcast (`Show.PresetCover` → `Cover`).
+- TrackInfo: il formato Mediaset a 11 o più campi ("Titolo~Artista~~anno~ISRC~durata~inizio~fine~stazione~secondi~
+  codice", web radio RMC e 105) ha prima il titolo; quello a 9 campi (105, R101, Virgin, Subasio) prima l'artista.
+
 ### 0.15.0: SomaFM, Xiph e sito della stazione
 - `StationDirectories` (Core): `SomaFmFromJson` (somafm.com/channels.json; playlist di qualità più alta, MP3 a parità),
   `XiphFromXml` (dir.xiph.org/yp.xml, solo le voci con `listen_url`, senza doppioni), `Search` locale per nome

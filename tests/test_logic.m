@@ -401,6 +401,9 @@ static void testItalianExtras(void)
     t = [RTTrackInfo infoWithStreamTitle:@"U2~SILENCIO~CARNAVAL DE LUZ~2026~~144~a~b~Virgin Radio" split:YES];
     CHECK_EQ(t.artist, @"U2");
     CHECK_EQ(t.title, @"Silencio");
+    t = [RTTrackInfo infoWithStreamTitle:@"Make Someone Happy~Dianne Reeves~~1999~USBN29900060~440~2026-12-05T22:21:29~2026-12-05T22:26:32~Radio Monte Carlo Jazz~303.52~d3d9ca4a-7a00-472d-ad3b-f3c7c3abb91f" split:YES];
+    CHECK_EQ(t.title, @"Make Someone Happy");
+    CHECK_EQ(t.artist, @"Dianne Reeves");
     t = [RTTrackInfo infoWithStreamTitle:@"U2~SILENCIO~X~2026" split:NO];
     CHECK_EQ(t.title, @"U2 - Silencio");
     // maiuscole solo se tutto il testo è maiuscolo
@@ -1326,6 +1329,18 @@ int main(int argc, const char *argv[])
             CHECK([RTShows builtInShowsForURL:@"https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist.m3u8" schedules:sched].count == 1);
             CHECK([RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:sched] == nil);
             CHECK([RTShows builtInShowsForURL:@"http://x/radio24" schedules:nil] == nil);
+            // 1.29: Radio Monte Carlo dal vero palinsesti.json (solo la diretta principale)
+            NSData *real = [NSData dataWithContentsOfFile:@"resources/palinsesti.json"];
+            NSArray *rmc = [RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/RMC.mp3" schedules:real];
+            CHECK(rmc.count >= 20);
+            CHECK([RTShows builtInShowsForURL:@"https://icy.unitedradio.it/rmcweb020" schedules:real] == nil);
+            CHECK([rmc[0][@"cover"] hasPrefix:@"https://"]);
+            CHECK_EQ([RTShows showOnAir:rmc date:at(16, 8, 0) calendar:cal][@"name"], @"Bonjour Bonjour");
+            CHECK_EQ([RTShows showOnAir:rmc date:at(16, 0, 30) calendar:cal][@"name"], @"Monte Carlo Nights Story");
+            CHECK_EQ([RTShows showOnAir:rmc date:at(17, 0, 30) calendar:cal][@"name"], @"Monte Carlo Nights");
+            CHECK_EQ([RTShows showOnAir:rmc date:at(20, 23, 0) calendar:cal][@"name"], @"Monte Carlo Nights Story");
+            CHECK_EQ([RTShows showOnAir:rmc date:at(21, 0, 30) calendar:cal][@"name"], @"Buddha Bar Monte Carlo");
+            CHECK_EQ([RTShows showOnAir:rmc date:at(22, 20, 0) calendar:cal][@"host"], @"Giorgia Venturini");
             // 1.20.1: copertina del programma dal suo podcast (editore "podcasts" della radio)
             NSData *sched2 = D(@"{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\"],\"podcasts\":\"Radio 24\","
                                "\"shows\":[{\"name\":\"Melog (replica)\",\"days\":127,\"slots\":\"00:00-24:00\"},"

@@ -80,11 +80,13 @@ namespace RadioTray
         {
             string raw = (streamTitle ?? "").Trim();
 
-            // radio Mediaset (105, Virgin, R101, RMC…): "ARTISTA~TITOLO~ALBUM~ANNO~ISRC~DURATA~inizio~fine~STAZIONE"
+            // radio Mediaset (105, Virgin, R101, RMC…): "ARTISTA~TITOLO~ALBUM~ANNO~ISRC~DURATA~inizio~fine~STAZIONE";
+            // le web radio (RMC VIP Lounge, 105 Hits…) aggiungono "~secondi~codice" e mettono prima il titolo
             var fields = raw.Split('~');
             if (fields.Length >= 3)
             {
-                string a = fields[0].Trim(), t = fields[1].Trim();
+                bool titleFirst = fields.Length >= 11;
+                string a = fields[titleFirst ? 1 : 0].Trim(), t = fields[titleFirst ? 0 : 1].Trim();
                 if (t.Length == 0) return Create(a, null);
                 // Radio 105 a volte: "~ARTISTA - TITOLO~~0~~122~…" (artista vuoto, tutto nel secondo campo)
                 if (a.Length == 0) return FromStreamTitle(t.Replace("~", " "), split);

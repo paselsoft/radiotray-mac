@@ -199,6 +199,12 @@ static class Program
         t = TrackInfo.FromStreamTitle("~GAZZELLE - OGNI VOLTA CHE SEI QUI~~0~~122~2026-11-23T09:58:40~2026-11-23T09:58:40~Radio 105");
         Eq(t.Artist, "Gazzelle");
         Eq(t.Title, "Ogni Volta Che Sei Qui");
+        t = TrackInfo.FromStreamTitle("Cada Vez [Grant Nelson Club Mix [RMC Edit]]~Negrocan~~1996~~219~2026-12-04T03:00:18~2026-12-04T03:02:40~Radio Monte Carlo Vip Lounge~142.41~1656cdaa-fd2d-4801-af85-53fd6cdfcde5");
+        Eq(t.Artist, "Negrocan");
+        Eq(t.Title, "Cada Vez [Grant Nelson Club Mix [RMC Edit]]");
+        t = TrackInfo.FromStreamTitle("Imposter~Louis Tomlinson~~2026~GB5KW2501851~154~2026-12-05T22:26:54~2026-12-05T22:28:16~Radio 105 Hits~82.01~e2a719f4-76b2-4c3f-92c0-e1523f688802");
+        Eq(t.Artist, "Louis Tomlinson");
+        Eq(t.Title, "Imposter");
         t = TrackInfo.FromStreamTitle("Azzurro * Adriano Celentano * 11712");
         Eq(t.Title, "Azzurro");
         Eq(t.Artist, "Adriano Celentano");
@@ -1006,6 +1012,22 @@ static class Program
         Check(r24.Shows.All(x => x.Publisher == "Radio 24" && x.Station == "Radio 24"));
         Eq(Artwork.PodcastName(r24.Shows.First(x => x.Name.StartsWith("GR"))), null);
         Eq(Artwork.PodcastName(r24.Shows.First(x => x.Name == "Melog (replica)")), "Melog");
+        // 1.29: Radio Monte Carlo (solo la diretta principale; le web radio mandano i titoli)
+        var rmc = Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/RMC.mp3");
+        Eq(rmc?.Name, "Radio Monte Carlo");
+        Eq(Shows.RadioForUrl(radios, "https://icy.unitedradio.it/RMC.aac")?.Name, "Radio Monte Carlo");
+        Eq(Shows.RadioForUrl(radios, "https://icy.unitedradio.it/rmcweb020"), null);
+        Eq(Shows.RadioForUrl(radios, "http://edge.radiomontecarlo.net/rmcweb001"), null);
+        Check(rmc.Shows.All(x => x.Cover != null && x.Cover.StartsWith("https://")));
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 16, 8, 0, 0))?.Name, "Bonjour Bonjour");          // lunedì
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 16, 0, 30, 0))?.Name, "Monte Carlo Nights Story"); // dalla domenica sera
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 17, 0, 30, 0))?.Name, "Monte Carlo Nights");       // martedì notte
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 20, 23, 0, 0))?.Name, "Monte Carlo Nights Story"); // venerdì sera
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 21, 0, 30, 0))?.Name, "Buddha Bar Monte Carlo");   // sabato notte
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 22, 20, 0, 0))?.Name, "Sunday Music");
+        Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 22, 20, 0, 0))?.Subtitle, "con Giorgia Venturini");
+        for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
+            Check(Shows.OnAir(rmc.Shows, t) != null, "RMC senza programma alle " + t.ToString("ddd HH:mm"));
         Console.WriteLine($"palinsesti.json: {radios.Count} radio, {radios.Sum(r => r.Shows.Count)} programmi");
     }
 

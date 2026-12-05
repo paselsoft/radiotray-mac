@@ -33,7 +33,7 @@ static NSColor *RTColor(NSString *hex);
 - (instancetype)initFloating:(BOOL)floating
 {
     NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 440, 170)
-                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable |
                                                           NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskUtilityWindow
                                                   backing:NSBackingStoreBuffered defer:YES];
     panel.title = @"In riproduzione";
@@ -41,6 +41,7 @@ static NSColor *RTColor(NSString *hex);
     panel.hidesOnDeactivate = NO;   // resta visibile anche quando si usa un'altra app
     panel.becomesKeyOnlyIfNeeded = YES;
     panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces;
+    panel.contentMinSize = NSMakeSize(300, 112);   // la più piccola: titolo, comandi e volume
     if ((self = [super initWithWindow:panel])) {
         panel.delegate = self;
         [self buildContent];
@@ -51,6 +52,112 @@ static NSColor *RTColor(NSString *hex);
 }
 
 static NSString *const kOriginKey = @"now-playing-origin";
+static NSString *const kSizeKey = @"now-playing-size";
+
+/// La dimensione scelta trascinando i bordi (quella predefinita la prima volta).
+- (NSSize)savedContentSize
+{
+    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:kSizeKey];
+    NSSize size = saved.length ? NSSizeFromString(saved) : NSZeroSize;
+    if (size.width < 300 || size.height < 112) size = NSMakeSize(440, 170);
+    return size;
+}
+
+- (void)windowDidResize:(NSNotification *)notification
+{
+    [self layoutContent];
+}
+
+- (void)windowDidEndLiveResize:(NSNotification *)notification
+{
+    NSSize size = [self.window contentRectForFrameRect:self.window.frame].size;
+    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromSize(size) forKey:kSizeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromPoint(self.window.frame.origin) forKey:kOriginKey];
+}
+
+/// Rimette la dimensione predefinita (tasto destro sulla finestra).
+- (void)resetSize:(id)sender
+{
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:kSizeKey];
+    [self.window setContentSize:[self savedContentSize]];
+    [self layoutContent];
+}
+
+/// Copertina quadrata a sinistra, alta quanto la finestra (al massimo metà della larghezza); a destra i testi in alto e
+/// i comandi in basso. Rimpicciolendo spariscono, nell'ordine, le caselle in basso, la stazione, l'artista e la copertina.
+- (void)layoutContent
+{
+    NSView *content = self.window.contentView;
+    CGFloat W = NSWidth(content.bounds), H = NSHeight(content.bounds);
+    if (W < 10 || H < 10) return;
+    CGFloat m = 14;
+    CGFloat side = MIN(H - 2 * m, (W - 3 * m) / 2);
+    BOOL picture = side >= 64 && W - side - 3 * m >= 220;
+    self.artworkView.hidden = !picture;
+    if (picture) self.artworkView.frame = NSMakeRect(m, m, side, side);
+    CGFloat x = picture ? m + side + m : m;
+    CGFloat w = MAX(120, W - x - m);
+
+    // dal basso: caselle, volume, pulsanti
+    BOOL boxes = H >= 150;
+    self.floatingBox.hidden = self.atLaunchBox.hidden = !boxes;
+    CGFloat y = 6;
+    if (boxes) {
+        self.floatingBox.frame = NSMakeRect(x, y, NSWidth(self.floatingBox.frame), 18);
+        CGFloat bx = NSMaxX(self.floatingBox.frame) + 12;
+        self.atLaunchBox.frame = NSMakeRect(bx, y, MAX(40, x + w - bx), 18);
+        y += 22;
+    } else {
+        y = 8;
+    }
+    self.volumeIcon.frame = NSMakeRect(x, y + 2, 30, 16);
+    self.volumeSlider.frame = NSMakeRect(x + 22, y, w - 70, 20);
+    self.volumeValue.frame = NSMakeRect(x + w - 42, y + 2, 42, 16);
+    y += 24;
+    NSMutableArray<NSButton *> *buttons = [@[self.previousButton, self.playButton, self.nextButton, self.favoriteButton] mutableCopy];
+    if (!self.followButton.hidden) [buttons addObject:self.followButton];
+    CGFloat step = MIN(76, (w + 12) / buttons.count);
+    CGFloat bx = x - 6;
+    for (NSButton *b in buttons) {
+        b.frame = NSMakeRect(bx, y, step + 2, 32);
+        bx += step;
+    }
+    CGFloat buttonsTop = y + 32;
+
+    // dall'alto: titolo, artista, stazione (con "Testo") finché c'è posto
+    CGFloat top = H - 18;
+    BOOL big = H >= 230 && w >= 300;
+    self.titleLabel.font = [NSFont boldSystemFontOfSize:big ? 19 : 15];
+    CGFloat titleH = big ? 24 : 20;
+    self.titleLabel.frame = NSMakeRect(x, top - titleH, w, titleH);
+    CGFloat ty = top - titleH;
+    BOOL artist = ty - 20 >= buttonsTop + 2;
+    self.artistLabel.hidden = !artist;
+    if (artist) { self.artistLabel.frame = NSMakeRect(x, ty - 20, w, 18); ty -= 20; }
+    BOOL station = ty - 20 >= buttonsTop + 2;
+    self.stationLabel.hidden = self.lyricsButton.hidden = !station;
+    if (station) {
+        self.stationLabel.frame = NSMakeRect(x, ty - 20, w - 56, 16);
+        self.lyricsButton.frame = NSMakeRect(x + w - 52, ty - 21, 52, 18);
+    }
+    [self updateTopArea];
+}
+
+/// Senza la barra del titolo: la zona in alto che la fa apparire segue la dimensione della finestra.
+- (void)updateTopArea
+{
+    NSWindow *w = self.window;
+    NSView *content = w.contentView;
+    if (self.topArea) [content removeTrackingArea:self.topArea];
+    self.topArea = nil;
+    if (!self.titleHidden) return;
+    CGFloat bar = MAX(NSHeight(w.frame) - NSHeight(w.contentLayoutRect), 16);
+    self.titleBack.frame = NSMakeRect(0, NSHeight(content.bounds) - bar, NSWidth(content.bounds), bar);
+    self.topArea = [[NSTrackingArea alloc] initWithRect:NSMakeRect(0, NSHeight(content.bounds) - bar - 14, NSWidth(content.bounds), bar + 14)
+                                                options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways
+                                                  owner:self userInfo:nil];
+    [content addTrackingArea:self.topArea];
+}
 
 /// Dove l'hai lasciata l'ultima volta; la prima volta al centro, sul lato destro dello schermo.
 - (void)placeWindow
@@ -174,12 +281,15 @@ static NSString *const kOriginKey = @"now-playing-origin";
     self.titleBack.hidden = YES;
     [content addSubview:self.titleBack];
 
+    [self layoutContent];
+
     // tasto destro sulla finestra
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"In riproduzione"];
     [menu addItemWithTitle:@"Apri il sito della stazione" action:@selector(openSite:) keyEquivalent:@""].target = self;
     [menu addItem:[NSMenuItem separatorItem]];
     self.hideTitleItem = [menu addItemWithTitle:@"Barra del titolo solo al passaggio del mouse" action:@selector(toggleHideTitle:) keyEquivalent:@""];
     self.hideTitleItem.target = self;
+    [menu addItemWithTitle:@"Dimensione predefinita" action:@selector(resetSize:) keyEquivalent:@""].target = self;
     content.menu = menu;
 }
 
@@ -195,23 +305,14 @@ static NSString *const kOriginKey = @"now-playing-origin";
     self.titleHidden = hide;
     self.hideTitleItem.state = hide ? NSControlStateValueOn : NSControlStateValueOff;
     NSWindow *w = self.window;
-    NSSize size = NSMakeSize(440, 170);
+    NSSize size = [self savedContentSize];
     if (hide) w.styleMask |= NSWindowStyleMaskFullSizeContentView;
     else w.styleMask &= ~NSWindowStyleMaskFullSizeContentView;
     w.titlebarAppearsTransparent = hide || self.skin != nil;
     w.movableByWindowBackground = hide;
     [w setContentSize:size];   // l'angolo in basso resta dov'era (la posizione salvata non si sposta a ogni avvio)
     NSView *content = w.contentView;
-    if (self.topArea) [content removeTrackingArea:self.topArea];
-    self.topArea = nil;
-    if (hide) {
-        CGFloat bar = MAX(NSHeight(w.frame) - NSHeight(w.contentLayoutRect), 16);
-        self.titleBack.frame = NSMakeRect(0, NSHeight(content.bounds) - bar, NSWidth(content.bounds), bar);
-        self.topArea = [[NSTrackingArea alloc] initWithRect:NSMakeRect(0, NSHeight(content.bounds) - bar - 14, NSWidth(content.bounds), bar + 14)
-                                                    options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways
-                                                      owner:self userInfo:nil];
-        [content addTrackingArea:self.topArea];
-    }
+    [self layoutContent];
     NSPoint mouse = [w mouseLocationOutsideOfEventStream];
     [self showTitleBar:!hide || (self.topArea && NSPointInRect([content convertPoint:mouse fromView:nil], self.topArea.rect))];
 }
@@ -336,7 +437,9 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 
 - (void)setFollowState:(NSInteger)state
 {
+    BOOL wasHidden = self.followButton.hidden;
     self.followButton.hidden = state < 0;
+    if (wasHidden != self.followButton.hidden) [self layoutContent];
     self.followButton.state = state > 0 ? NSControlStateValueOn : NSControlStateValueOff;
     self.followButton.toolTip = state > 0 ? @"Programma seguito: ti avviso prima che inizi (clic: non seguire più)"
                                           : @"Segui questo programma: ti avviso prima che inizi";

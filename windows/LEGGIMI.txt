@@ -64,6 +64,7 @@ Uso
 - Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva una notifica: un clic accende la radio (non arriva se la stai già
   ascoltando). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti.
+- Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).
 - Cerca stazioni: menu Fonte per cercare anche fra i canali di SomaFM e nell'elenco Icecast di Xiph (molte radio
   piccole; l'elenco si scarica una volta al giorno).
 - Apri il sito della stazione (menu e tasto destro su In riproduzione): se la stazione non ha il sito salvato,

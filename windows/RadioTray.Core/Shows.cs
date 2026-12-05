@@ -20,6 +20,7 @@ namespace RadioTray
         public bool FromService;      // arriva dal servizio della radio (Rai, Radio Italia): non si può seguire
         public string Podcast = "";   // palinsesto già pronto: nome del podcast se diverso dal programma, "-" se non c'è
         public string Publisher = ""; // palinsesto già pronto: editore su Apple Podcasts ("Radio 24"), per la copertina
+        public string PresetCover;    // palinsesto già pronto: foto del programma (campo "cover", indirizzo)
 
         /// <summary>"con Giuseppe Cruciani", oppure "in onda adesso" (come sul Mac).</summary>
         public string Subtitle => Host.Length > 0 ? "con " + Host : "in onda adesso";
@@ -191,6 +192,7 @@ namespace RadioTray
             Slots = Str(d, "slots"),
             Image = Str(d, "image").Length > 0 ? Str(d, "image") : null,
             Podcast = Str(d, "podcast"),
+            PresetCover = Str(d, "cover").StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Str(d, "cover") : null,
         };
 
         /// <summary>Nel formato della versione per Mac (impostazione "shows").</summary>
@@ -228,6 +230,8 @@ namespace RadioTray
                 {
                     show.BuiltIn = true;
                     show.Publisher = publisher;
+                    // foto del programma indicata nel palinsesto (campo "cover"), al posto della copertina del podcast
+                    if (show.Cover == null && show.PresetCover != null) show.Cover = show.PresetCover;
                     if (show.Station.Length == 0) show.Station = radio.Name;
                 }
                 if (radio.Match.Count > 0) radios.Add(radio);

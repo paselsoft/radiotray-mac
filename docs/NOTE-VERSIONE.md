@@ -9,6 +9,15 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.29 (Mac e Windows 0.16.0)
+- **Radio Monte Carlo**: la diretta principale non manda i titoli dei brani (nemmeno sul suo sito), quindi ora c'è il
+  suo palinsesto già pronto, come per Radio 24: programma in onda con il conduttore e la foto, "A seguire", "Palinsesto
+  di oggi" e programmi seguiti con l'avviso
+- **Web radio di RMC e 105** (VIP Lounge, RMC Jazz, 105 Hits…): titolo e artista non sono più invertiti
+- **Finestra In riproduzione ridimensionabile anche sul Mac**: trascinando i bordi la copertina si ingrandisce e i
+  testi si allargano; piccola restano titolo, comandi e volume. La dimensione è ricordata; tasto destro ▸ Dimensione
+  predefinita per tornare a quella di partenza
+
 ### Novità della 1.28 (Mac e Windows 0.15.0)
 - **Cerca stazioni anche su SomaFM e Xiph**: il nuovo menu Fonte sceglie fra Radio Browser (come prima), SomaFM (i
   suoi canali ufficiali senza pubblicità, con descrizione e la qualità migliore) e Xiph, l'elenco pubblico dei server

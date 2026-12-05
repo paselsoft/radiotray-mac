@@ -3379,9 +3379,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.showImage = image.size.width >= 8 ? image : nil;
     self.showImageThumb = self.showImage ? [self menuThumbnail:self.showImage] : nil;
     if (!self.showImage && [show[@"builtIn"] boolValue]) {
-        // palinsesto già pronto: la copertina del podcast del programma
+        // palinsesto già pronto: la foto indicata nel palinsesto ("cover"), altrimenti la copertina del podcast del programma
         __weak typeof(self) weakSelf = self;
-        [[RTArtwork shared] artworkForShow:show completion:^(NSData *data) {
+        RTArtworkCompletion done = ^(NSData *data) {
             typeof(self) strongSelf = weakSelf;
             if (!strongSelf || !data || ![show isEqualToDictionary:strongSelf.currentShow ?: @{}]) return;
             NSImage *cover = [[NSImage alloc] initWithData:data];
@@ -3389,7 +3389,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             strongSelf.showImage = cover;
             strongSelf.showImageThumb = [strongSelf menuThumbnail:cover];
             [strongSelf refresh];
-        }];
+        };
+        NSString *preset = [show[@"cover"] isKindOfClass:[NSString class]] && [show[@"cover"] hasPrefix:@"http"] ? show[@"cover"] : nil;
+        if (preset) [[RTArtwork shared] imageAtURL:preset completion:done];
+        else [[RTArtwork shared] artworkForShow:show completion:done];
     }
     [self refresh];
 }

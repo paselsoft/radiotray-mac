@@ -73,10 +73,12 @@ static NSString *RTSoftenCaps(NSString *s)
 {
     NSString *raw = RTTrim(streamTitle);
 
-    // radio Mediaset (105, Virgin, R101, RMC…): "ARTISTA~TITOLO~ALBUM~ANNO~ISRC~DURATA~inizio~fine~STAZIONE"
+    // radio Mediaset (105, Virgin, R101, RMC…): "ARTISTA~TITOLO~ALBUM~ANNO~ISRC~DURATA~inizio~fine~STAZIONE";
+    // le web radio (RMC VIP Lounge, 105 Hits…) aggiungono "~secondi~codice" e mettono prima il titolo
     NSArray<NSString *> *fields = [raw componentsSeparatedByString:@"~"];
     if (fields.count >= 3) {
-        NSString *artist = RTTrim(fields[0]), *title = RTTrim(fields[1]);
+        BOOL titleFirst = fields.count >= 11;
+        NSString *artist = RTTrim(fields[titleFirst ? 1 : 0]), *title = RTTrim(fields[titleFirst ? 0 : 1]);
         if (title.length == 0) return [self infoWithTitle:artist artist:nil];
         return split ? [self infoWithTitle:title artist:artist]
                      : [self infoWithTitle:[NSString stringWithFormat:@"%@ - %@", artist, title] artist:nil];
