@@ -59,6 +59,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **29. "A seguire" nel palinsesto**: dopo il programma in onda, il successivo con l'orario (menu e In riproduzione) (1.25)
 - [x] **30. Programmi seguiti**: ★ (o 🔔 nella finestra In riproduzione) su un programma del palinsesto e avviso qualche minuto prima che inizi, con "Ascolta" (1.26)
 - [x] **31. Sincronizza le stazioni** fra tutti i computer (Mac e Windows) attraverso un Gist segreto di GitHub (1.27)
+- [x] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser (1.28)
+- [x] **27. Apri il sito della stazione** dal menu e dalla finestra In riproduzione (1.28)
 
 ## Da fare
 
@@ -67,8 +69,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ### Idee nuove
 - [ ] **17. Comandi AppleScript**
-- [ ] 🚧 **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser
-- [ ] 🚧 **27. Apri il sito della stazione**
 - [ ] **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
   sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
 - [ ] **32. Riascolta l'ultima puntata** (podcast): accanto al programma in onda, a quelli seguiti e al palinsesto di oggi,
