@@ -53,7 +53,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.26.0 | programmi seguiti: palinsesto di oggi, avviso prima che inizino, Windows 0.13.0 | fatta (provata sul PC d'ufficio) |
 | 1.27.0 | sincronizzazione delle stazioni fra tutti i computer (Mac e Windows) attraverso GitHub, Windows 0.14.0 | fatta (provata sul PC d'ufficio) |
 | 1.28.0 | Cerca stazioni anche su SomaFM e Xiph (Icecast), apri il sito della stazione, Windows 0.15.0 | fatta (provata sul PC d'ufficio) |
-| 1.29.0 | palinsesto di Radio Monte Carlo, titoli giusti per le web radio RMC e 105, In riproduzione ridimensionabile sul Mac, Windows 0.16.0 | in preparazione |
+| 1.29.0 | palinsesto di Radio Monte Carlo, titoli giusti per le web radio RMC e 105, In riproduzione ridimensionabile sul Mac, Windows 0.16.0 | fatta (provata sul PC d'ufficio) |
 
 ## Scaricare
 

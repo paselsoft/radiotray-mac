@@ -61,6 +61,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **31. Sincronizza le stazioni** fra tutti i computer (Mac e Windows) attraverso un Gist segreto di GitHub (1.27)
 - [x] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser (1.28)
 - [x] **27. Apri il sito della stazione** dal menu e dalla finestra In riproduzione (1.28)
+- [x] **33. Radio Monte Carlo**: palinsesto già pronto con conduttori e foto, titoli giusti per le web radio RMC e 105, finestra In riproduzione ridimensionabile sul Mac (1.29)
 
 ## Da fare
 
