@@ -307,6 +307,11 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.16.1: copertine e loghi
+- `Artwork.SearchUrl` con `country=it` (il negozio americano non ha molti brani italiani); primo artista anche prima
+  di ";". `Artwork.KnownLogo`: loghi delle web radio RMC (`rmcweb001`…`rmcweb026`, su unitedradio.it o
+  radiomontecarlo.net) dal sito di RMC, usati quando la stazione non ha un "image".
+
 ### 0.16.0: Radio Monte Carlo
 - palinsesti.json: Radio Monte Carlo (solo la diretta, `match` "unitedradio.it/rmc.", "radiomontecarlo.net/rmc.";
   le web radio rmcweb… mandano i titoli), settimana tipo controllata sul sito il 5 dicembre 2026. Campo nuovo

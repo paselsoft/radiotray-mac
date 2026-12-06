@@ -404,6 +404,10 @@ static void testItalianExtras(void)
     t = [RTTrackInfo infoWithStreamTitle:@"Make Someone Happy~Dianne Reeves~~1999~USBN29900060~440~2026-12-05T22:21:29~2026-12-05T22:26:32~Radio Monte Carlo Jazz~303.52~d3d9ca4a-7a00-472d-ad3b-f3c7c3abb91f" split:YES];
     CHECK_EQ(t.title, @"Make Someone Happy");
     CHECK_EQ(t.artist, @"Dianne Reeves");
+    CHECK([[RTStationLogo knownLogoForURL:@"http://edge.radiomontecarlo.net/rmcweb001"] hasPrefix:@"https://img-api.cloud.mediaset.net/"]);
+    CHECK_EQ([RTStationLogo knownLogoForURL:@"https://icy.unitedradio.it/rmcweb020"], [RTStationLogo knownLogoForURL:@"http://edge.radiomontecarlo.net/RMCWEB020"]);
+    CHECK([RTStationLogo knownLogoForURL:@"https://icy.unitedradio.it/rmcweb024"] == nil);
+    CHECK([RTStationLogo knownLogoForURL:@"http://icecast.unitedradio.it/RMC.mp3"] == nil);
     t = [RTTrackInfo infoWithStreamTitle:@"U2~SILENCIO~X~2026" split:NO];
     CHECK_EQ(t.title, @"U2 - Silencio");
     // maiuscole solo se tutto il testo è maiuscolo

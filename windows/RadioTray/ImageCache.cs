@@ -132,6 +132,7 @@ namespace RadioTray
         /// <summary>Logo della stazione: il campo "image" del file delle stazioni (file o indirizzo), poi Radio Browser.</summary>
         public static async Task<byte[]> LogoAsync(string name, string stationUrl, string image, CancellationToken ct)
         {
+            if (string.IsNullOrEmpty(image)) image = Artwork.KnownLogo(stationUrl);   // web radio di RMC
             if (!string.IsNullOrEmpty(image))
             {
                 try

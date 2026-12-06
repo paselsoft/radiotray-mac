@@ -205,6 +205,11 @@ static class Program
         t = TrackInfo.FromStreamTitle("Imposter~Louis Tomlinson~~2026~GB5KW2501851~154~2026-12-05T22:26:54~2026-12-05T22:28:16~Radio 105 Hits~82.01~e2a719f4-76b2-4c3f-92c0-e1523f688802");
         Eq(t.Artist, "Louis Tomlinson");
         Eq(t.Title, "Imposter");
+        Check(Artwork.KnownLogo("http://edge.radiomontecarlo.net/rmcweb001").StartsWith("https://img-api.cloud.mediaset.net/"));
+        Eq(Artwork.KnownLogo("https://icy.unitedradio.it/rmcweb020"), Artwork.KnownLogo("http://edge.radiomontecarlo.net/RMCWEB020"));
+        Eq(Artwork.KnownLogo("https://icy.unitedradio.it/rmcweb024"), null);   // Summer: niente logo sul sito
+        Eq(Artwork.KnownLogo("http://icecast.unitedradio.it/RMC.mp3"), null);
+        Eq(Artwork.KnownLogo(null), null);
         t = TrackInfo.FromStreamTitle("Azzurro * Adriano Celentano * 11712");
         Eq(t.Title, "Azzurro");
         Eq(t.Artist, "Adriano Celentano");

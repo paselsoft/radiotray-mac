@@ -9,6 +9,15 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.29.1 (Mac e Windows 0.16.1)
+- **Copertine**: si cercano sul catalogo italiano di Apple Music, che ha anche i brani italiani (Coez, Patrizia…) oltre a
+  quelli internazionali; trovate anche con più artisti separati da punto e virgola ("Massive Attack; Shara Nelson")
+- **Web radio di RMC sul Mac**: le stazioni che RadioTray aveva segnato da sole come "titolo e artista al contrario"
+  (prima della 1.29) si correggono da sole al primo brano, e tornano le copertine
+- **Loghi delle web radio di RMC** (RMC Hits, Jazz, 90, Cool…) anche con gli indirizzi edge.radiomontecarlo.net,
+  dal sito di RMC
+- Palinsesto di RMC: conduttori di Take It Easy (Tamara Donà e Giancarlo Cattaneo)
+
 ### Novità della 1.29 (Mac e Windows 0.16.0)
 - **Radio Monte Carlo**: la diretta principale non manda i titoli dei brani (nemmeno sul suo sito), quindi ora c'è il
   suo palinsesto già pronto, come per Radio 24: programma in onda con il conduttore e la foto, "A seguire", "Palinsesto
