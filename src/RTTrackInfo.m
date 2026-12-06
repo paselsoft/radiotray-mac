@@ -160,6 +160,8 @@ static NSString *RTSimple(NSString *s)
                           (a.length >= 5 && [s containsString:a]))) {
         return YES;
     }
+    // nome corto ("R101"): il titolo che comincia con il nome della radio, senza artista ("R101 Enjoy the music")
+    if (s.length >= 3 && a.length == 0 && [t hasPrefix:s]) return YES;
     // il nome di una radio senza un vero titolo ("Radio Subasio", "RADIO SUBASIO - Suoni…")
     return [t hasPrefix:@"radio"] && a.length == 0 && t.length <= 12;
 }

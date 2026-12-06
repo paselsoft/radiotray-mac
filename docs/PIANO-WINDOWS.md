@@ -308,7 +308,7 @@ qualità, stazione, artista e, se stretta, la copertina.
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
 ### 0.18.0: R101, Virgin Radio, RTL 102.5
-- palinsesti/: `r101.json` ("unitedradio.it/r101_"), `virgin-radio.json` ("unitedradio.it/virgin."),
+- palinsesti/: `r101.json` ("unitedradio.it/r101$": la diretta; R101_558 è la web radio R101 Christmas), `virgin-radio.json` ("unitedradio.it/virgin."),
   `rtl-1025.json`. `match` che finisce con "$" vale solo se l'indirizzo finisce così (`Shows.RadioForUrl`,
   `RTShows`): "shoutcast.com/rtl-1025$" non prende RTL 102.5 Groove ("rtl-1025-broandsis").
 

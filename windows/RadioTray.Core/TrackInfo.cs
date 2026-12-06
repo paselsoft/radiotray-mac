@@ -151,6 +151,8 @@ namespace RadioTray
             if (s.Length >= 5 && ((t.Length >= 5 && s.Contains(t)) || (t.Length > 0 && t.Contains(s)) || (a.Length > 0 && a.Contains(s)) ||
                                   (a.Length >= 5 && s.Contains(a))))
                 return true;
+            // nome corto ("R101"): il titolo che comincia con il nome della radio, senza artista ("R101 Enjoy the music")
+            if (s.Length >= 3 && a.Length == 0 && t.StartsWith(s, StringComparison.Ordinal)) return true;
             // il nome di una radio senza un vero titolo ("Radio Subasio")
             return t.StartsWith("radio", StringComparison.Ordinal) && a.Length == 0 && t.Length <= 12;
         }

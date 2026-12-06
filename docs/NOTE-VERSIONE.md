@@ -14,6 +14,8 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
   programma in onda quando parla il conduttore e, durante le canzoni, accanto alla stazione; "A seguire", "Palinsesto
   di oggi" e programmi seguiti. Valgono per le dirette, non per le web radio (R101 '80, RTL 102.5 Groove…)
 - Gli speciali di una sola settimana (Champions League, X Factor…) sono sostituiti dal programma di sempre
+- Radio con il nome corto (R101): "R101 Enjoy the music", che la radio manda quando parla il conduttore, non è più preso
+  per un brano
 
 ### Novità della 1.30 (Mac e Windows 0.17.0)
 - **Palinsesto di Radio 105** già pronto (la diretta principale manda solo "Radio 105"): programma in onda con

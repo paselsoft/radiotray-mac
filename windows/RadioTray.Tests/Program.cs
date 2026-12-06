@@ -1055,7 +1055,10 @@ static class Program
         for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
             Check(Shows.OnAir(r105.Shows, t) != null, "105 senza programma alle " + t.ToString("ddd HH:mm"));
         // 1.31: R101, Virgin Radio, RTL 102.5 (solo le dirette)
-        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/R101_558.aac")?.Name, "R101");
+        Eq(Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/r101")?.Name, "R101");
+        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/R101_558.aac"), null);   // R101 Christmas
+        Check(TrackInfo.FromStreamTitle("R101 Enjoy the music").IsFillerForStation("R101"));
+        Check(!TrackInfo.FromStreamTitle("Jingle Bell Rock~Bobby Helms~~1957~X~120~a~b~R101~1.0~4b9884e0-857e-41d2-82af-eb65a3188aba").IsFillerForStation("R101"));
         Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/R10180.aac"), null);
         Eq(Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/Virgin.mp3")?.Name, "Virgin Radio");
         Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025")?.Name, "RTL 102.5");
