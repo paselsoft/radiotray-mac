@@ -213,6 +213,17 @@ static class Program
         Check(Artwork.KnownLogo("https://icestreaming.rai.it/6.mp3").Contains("isoradio"));
         Check(Artwork.KnownLogo("https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=173875").Contains("isoradio"));
         Check(Artwork.KnownLogo("https://icestreaming.rai.it/1.mp3").Contains("radio-1"));
+        Check(Artwork.KnownLogo("http://icecast.unitedradio.it/Radio105.mp3") != null);
+        Eq(Artwork.KnownLogo("http://icy.unitedradio.it/105Hits.mp3"), Artwork.KnownLogo("http://icecast.unitedradio.it/Radio105.mp3"));
+        // palinsesti scaricati da GitHub uniti a quelli dell'app, radio per radio
+        string app = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"],\"shows\":[]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"],\"shows\":[]}]}";
+        string net = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-11\",\"match\":[\"vecchio\"],\"shows\":[]},{\"name\":\"B\",\"updated\":\"2027-01\",\"match\":[\"nuovo\"],\"shows\":[]},{\"name\":\"C\",\"updated\":\"2027-01\",\"match\":[\"cccc\"],\"shows\":[]}]}";
+        string merged = Shows.MergeSchedules(app, net);
+        Check(merged.Contains("aaaa") && !merged.Contains("vecchio"));   // A: quello dell'app è più nuovo
+        Check(merged.Contains("nuovo") && !merged.Contains("bbbb"));     // B: quello scaricato è più nuovo
+        Check(merged.Contains("cccc"));                                  // C: solo su GitHub
+        Check(Shows.MergeSchedules(app, "non è json").Contains("bbbb"));
+        Check(Shows.MergeSchedules(app, null).Contains("bbbb"));
         t = TrackInfo.FromStreamTitle("Azzurro * Adriano Celentano * 11712");
         Eq(t.Title, "Azzurro");
         Eq(t.Artist, "Adriano Celentano");

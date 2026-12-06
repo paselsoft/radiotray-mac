@@ -77,6 +77,33 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return nil;
 }
 
++ (NSData *)mergeSchedules:(NSData *)bundled downloaded:(NSData *)downloaded
+{
+    id mineRoot = bundled.length ? [NSJSONSerialization JSONObjectWithData:bundled options:0 error:NULL] : nil;
+    id theirsRoot = downloaded.length ? [NSJSONSerialization JSONObjectWithData:downloaded options:0 error:NULL] : nil;
+    NSArray *mine = [mineRoot isKindOfClass:[NSDictionary class]] && [mineRoot[@"radios"] isKindOfClass:[NSArray class]] ? mineRoot[@"radios"] : @[];
+    NSArray *theirs = [theirsRoot isKindOfClass:[NSDictionary class]] && [theirsRoot[@"radios"] isKindOfClass:[NSArray class]] ? theirsRoot[@"radios"] : @[];
+    if (!theirs.count) return bundled;
+    NSString *(^field)(id, NSString *) = ^NSString *(id radio, NSString *key) {
+        id v = [radio isKindOfClass:[NSDictionary class]] ? radio[key] : nil;
+        return [v isKindOfClass:[NSString class]] ? v : @"";
+    };
+    NSMutableArray *result = [NSMutableArray array];
+    for (id r in mine) {
+        id other = nil;
+        for (id t in theirs) if ([field(t, @"name") isEqualToString:field(r, @"name")]) { other = t; break; }
+        [result addObject:other && [field(other, @"updated") compare:field(r, @"updated")] != NSOrderedAscending ? other : r];
+    }
+    for (id t in theirs) {
+        BOOL known = NO;
+        for (id r in mine) if ([field(t, @"name") isEqualToString:field(r, @"name")]) known = YES;
+        if (!known) [result addObject:t];
+    }
+    NSMutableDictionary *root = [([theirsRoot isKindOfClass:[NSDictionary class]] ? theirsRoot : @{}) mutableCopy];
+    root[@"radios"] = result;
+    return [NSJSONSerialization dataWithJSONObject:root options:0 error:NULL];
+}
+
 + (NSArray<NSDictionary *> *)allBuiltInShows:(NSData *)json
 {
     id root = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL] : nil;

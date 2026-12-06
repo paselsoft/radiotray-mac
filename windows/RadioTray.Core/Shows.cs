@@ -217,6 +217,38 @@ namespace RadioTray
         /// </summary>
         public const string OnlineUrl = "https://raw.githubusercontent.com/paselsoft/radiotray-mac/main/resources/palinsesti.json";
 
+        /// <summary>
+        /// Unisce i palinsesti dell'app con quelli scaricati da GitHub, radio per radio: vale quello scaricato se è
+        /// aggiornato almeno quanto quello dell'app (campo "updated"), e restano le radio che l'app ha e GitHub non
+        /// ancora (versione di prova più nuova di quella pubblicata). Restituisce il JSON unito.
+        /// </summary>
+        public static string MergeSchedules(string bundled, string downloaded)
+        {
+            List<object> Radios(string json, out Dictionary<string, object> root)
+            {
+                root = null;
+                try { root = Json.Parse(json ?? "") as Dictionary<string, object>; }
+                catch (Json.JsonException) { }
+                return root != null && root.TryGetValue("radios", out var r) && r is List<object> l ? l : new List<object>();
+            }
+            var mine = Radios(bundled, out var bundledRoot);
+            var theirs = Radios(downloaded, out var downloadedRoot);
+            if (theirs.Count == 0) return bundled ?? "";
+            string NameOf(object o) => o is Dictionary<string, object> d ? Str(d, "name") : "";
+            string UpdatedOf(object o) => o is Dictionary<string, object> d ? Str(d, "updated") : "";
+            var result = new List<object>();
+            foreach (var r in mine)
+            {
+                var other = theirs.FirstOrDefault(t => NameOf(t) == NameOf(r));
+                result.Add(other != null && string.CompareOrdinal(UpdatedOf(other), UpdatedOf(r)) >= 0 ? other : r);
+            }
+            foreach (var t in theirs)
+                if (!mine.Any(r => NameOf(r) == NameOf(t))) result.Add(t);
+            var root = downloadedRoot ?? bundledRoot ?? new Dictionary<string, object>();
+            root["radios"] = result;
+            return Json.Write(root);
+        }
+
         /// <summary>Il file palinsesti.json; elenco vuoto se non è valido.</summary>
         public static List<Radio> ParseBuiltIn(string json)
         {

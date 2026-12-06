@@ -2624,6 +2624,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSString *stationLine = self.currentStation;
     if (playing && self.track.isEmpty && (self.currentShow || self.onAirProgram) && self.nextShowText && stationLine)
         stationLine = [NSString stringWithFormat:@"%@ · %@", stationLine, self.nextShowText];
+    else if (playing && !self.track.isEmpty && self.currentShow[@"name"] && stationLine)   // durante una canzone: il programma in onda
+        stationLine = [NSString stringWithFormat:@"%@ · %@", stationLine, self.currentShow[@"name"]];
     [self.nowPlayingWindow updateTitle:title artist:artist station:stationLine
                                quality:playing ? [self qualityText] : nil
                                artwork:(playing ? (self.trackArtworkFull ?: self.showImage ?: (self.currentShow ? nil : self.programImage)) : nil) ?: self.stationLogo playing:playing active:active
@@ -3410,15 +3412,17 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (NSData *)builtInSchedules
 {
     if (!self.schedulesData) {
-        NSData *cached = [NSData dataWithContentsOfFile:[self schedulesCachePath]];
-        if (cached && [RTShows allBuiltInShows:cached].count) {
-            self.schedulesData = cached;
-        } else {
-            NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
-            self.schedulesData = (path ? [NSData dataWithContentsOfFile:path] : nil) ?: [NSData data];
-        }
+        // quelli dell'app uniti all'ultima copia scaricata da GitHub (radio per radio, il più aggiornato)
+        self.schedulesData = [RTShows mergeSchedules:[self bundledSchedules]
+                                          downloaded:[NSData dataWithContentsOfFile:[self schedulesCachePath]]] ?: [NSData data];
     }
     return self.schedulesData;
+}
+
+- (NSData *)bundledSchedules
+{
+    NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
+    return path ? [NSData dataWithContentsOfFile:path] : nil;
 }
 
 /// Scarica da GitHub i palinsesti aggiornati (poco dopo l'avvio, poi una volta al giorno): un palinsesto cambiato
@@ -3441,7 +3445,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             }
             if ([data isEqualToData:[NSData dataWithContentsOfFile:[strongSelf schedulesCachePath]] ?: [NSData data]]) return;
             [data writeToFile:[strongSelf schedulesCachePath] atomically:YES];
-            strongSelf.schedulesData = data;
+            strongSelf.schedulesData = [RTShows mergeSchedules:[strongSelf bundledSchedules] downloaded:data];
             NSLog(@"RadioTray: palinsesti aggiornati da GitHub");
             strongSelf.currentShow = nil;   // si ricalcola con i dati nuovi
             [strongSelf updateCurrentShow];

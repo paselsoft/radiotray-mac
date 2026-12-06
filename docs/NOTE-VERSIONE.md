@@ -15,7 +15,10 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 - **Palinsesti sempre aggiornati**: i palinsesti già pronti (Radio 24, Radio Monte Carlo, Radio Italia, Radio 105) ora
   stanno nella cartella [palinsesti](palinsesti) del progetto, un file per radio con la sua tabella leggibile. RadioTray
   li scarica da lì una volta al giorno: quando un palinsesto cambia arriva senza una nuova versione (se GitHub non
-  risponde si usano quelli che ci sono)
+  risponde si usano quelli che ci sono). Radio per radio vale il più aggiornato fra quello scaricato e quello dell'app
+- **Programma in onda anche durante le canzoni**: nella finestra In riproduzione, accanto alla stazione ("Radio 105 ·
+  105 Mindset"); quando parla il conduttore compaiono il programma, la foto e "A seguire"
+- **Logo di Radio 105** (anche per 105 Hits, Classics…), quando non c'è la copertina del brano
 
 ### Novità della 1.29.1 (Mac e Windows 0.16.1)
 - **Copertine**: si cercano sul catalogo italiano di Apple Music, che ha anche i brani italiani (Coez, Patrizia…) oltre a

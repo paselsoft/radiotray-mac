@@ -83,9 +83,13 @@ namespace RadioTray
             ["rai-isoradio"] = "https://www.raiplaysound.it/dl/img/2021/12/09/1639049177629_radio-isoradio_600x6001.png",
         };
 
-        /// <summary>Logo già noto per questo stream (web radio di RMC, Rai Radio 1/2/3 e Isoradio), oppure null.</summary>
+        private const string Radio105Logo = "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8wMy9sb2dvX2NvbG9yZWQucG5n/-/0/0?r=7a2735470f07c50e2cbe26fd2470a4e8";
+
+        /// <summary>Logo già noto per questo stream (web radio di RMC, Radio 105, Rai Radio 1/2/3 e Isoradio), oppure null.</summary>
         public static string KnownLogo(string streamUrl)
         {
+            string lower = (streamUrl ?? "").ToLowerInvariant();
+            if (lower.Contains("unitedradio.it/radio105.") || lower.Contains("unitedradio.it/105")) return Radio105Logo;   // Radio 105 e le sue web radio
             string rai = OnAir.RaiChannel(streamUrl);
             if (rai != null && RaiLogos.TryGetValue(rai, out var raiLogo)) return raiLogo;
             var m = System.Text.RegularExpressions.Regex.Match((streamUrl ?? "").ToLowerInvariant(), @"(unitedradio\.it|radiomontecarlo\.net)/rmcweb(\d{3})\b");

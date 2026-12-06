@@ -990,8 +990,10 @@ namespace RadioTray
                                  canFavorite: false);
                 return;
             }
+            // durante una canzone, accanto alla stazione il programma in onda (palinsesto)
+            string stationLine = state == PlayerState.Playing && _currentShow != null && !_track.IsEmpty ? _station + " · " + _currentShow.Name : _station;
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
-                             _station, _player.Format, stateText, state == PlayerState.Playing, state != PlayerState.Stopped, favorite, _player.Volume);
+                             stationLine, _player.Format, stateText, state == PlayerState.Playing, state != PlayerState.Stopped, favorite, _player.Volume);
         }
 
         /// <summary>Copertina del brano (o logo della stazione) per la finestra In riproduzione.</summary>
@@ -1322,8 +1324,8 @@ namespace RadioTray
             }).ContinueWith(t =>
             {
                 if (t.IsFaulted) { Log.Write("Palinsesti non aggiornati da GitHub: " + t.Exception?.GetBaseException().Message); return; }
-                var radios = Shows.ParseBuiltIn(t.Result);
-                if (radios.Count == 0) { Log.Write("Palinsesti da GitHub non validi: si tengono quelli di prima"); return; }
+                var radios = Shows.ParseBuiltIn(Shows.MergeSchedules(BundledSchedules(), t.Result));
+                if (Shows.ParseBuiltIn(t.Result).Count == 0) { Log.Write("Palinsesti da GitHub non validi: si tengono quelli di prima"); return; }
                 try
                 {
                     string old = File.Exists(SchedulesCache) ? File.ReadAllText(SchedulesCache, Encoding.UTF8) : null;
@@ -1632,29 +1634,28 @@ namespace RadioTray
 
         private static string SchedulesCache => Path.Combine(AppPaths.Folder, "palinsesti.json");
 
-        /// <summary>I palinsesti già pronti: l'ultima copia scaricata da GitHub, altrimenti quelli dentro l'app.</summary>
-        private static List<Shows.Radio> LoadBuiltInSchedules()
+        private static string BundledSchedules()
         {
-            try
-            {
-                if (File.Exists(SchedulesCache))
-                {
-                    var cached = Shows.ParseBuiltIn(File.ReadAllText(SchedulesCache, Encoding.UTF8));
-                    if (cached.Count > 0) return cached;
-                }
-            }
-            catch (Exception e) { Log.Write("Palinsesti scaricati non leggibili: " + e.Message); }
             try
             {
                 using (var s = typeof(TrayApp).Assembly.GetManifestResourceStream("palinsesti.json"))
                 using (var r = new StreamReader(s, Encoding.UTF8))
-                    return Shows.ParseBuiltIn(r.ReadToEnd());
+                    return r.ReadToEnd();
             }
             catch (Exception e)
             {
                 Log.Write("Palinsesti già pronti non leggibili: " + e.Message);
-                return new List<Shows.Radio>();
+                return "";
             }
+        }
+
+        /// <summary>I palinsesti già pronti: quelli dell'app uniti all'ultima copia scaricata da GitHub (radio per radio, il più aggiornato).</summary>
+        private static List<Shows.Radio> LoadBuiltInSchedules()
+        {
+            string cached = null;
+            try { if (File.Exists(SchedulesCache)) cached = File.ReadAllText(SchedulesCache, Encoding.UTF8); }
+            catch (Exception e) { Log.Write("Palinsesti scaricati non leggibili: " + e.Message); }
+            return Shows.ParseBuiltIn(Shows.MergeSchedules(BundledSchedules(), cached));
         }
 
         /// <summary>

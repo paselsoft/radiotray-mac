@@ -17,6 +17,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary *)showOnAir:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Tutti i programmi dei palinsesti già pronti, di tutte le radio (come builtInShowsForURL:) (testabile).
 + (NSArray<NSDictionary *> *)allBuiltInShows:(nullable NSData *)json;
+/// Palinsesti dell'app uniti a quelli scaricati da GitHub, radio per radio: vale quello scaricato se è aggiornato almeno
+/// quanto quello dell'app ("updated"); restano le radio che GitHub non ha ancora (testabile).
++ (nullable NSData *)mergeSchedules:(nullable NSData *)bundled downloaded:(nullable NSData *)downloaded;
 /// Il primo programma che inizia dopo date, nelle prossime 24 ore: {"show": programma, "start": NSDate}; nil se nessuno (testabile).
 + (nullable NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Chiave di un programma seguito, uguale su Windows: "gruppo\tstazione\tnome"; per i palinsesti già pronti il

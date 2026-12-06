@@ -1353,6 +1353,13 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTShows showOnAir:r105 date:at(16, 8, 0) calendar:cal][@"name"], @"Tutto Esaurito");
             CHECK_EQ([RTShows showOnAir:r105 date:at(21, 15, 0) calendar:cal][@"name"], @"Jake Hit Up!");
             CHECK([RTShows builtInShowsForURL:@"http://icy.unitedradio.it/105Hits.mp3" schedules:real] == nil);
+            NSData *appS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"]}]}");
+            NSData *netS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-11\",\"match\":[\"vecchio\"]},{\"name\":\"B\",\"updated\":\"2027-01\",\"match\":[\"nuovo\"]},{\"name\":\"C\",\"updated\":\"2027-01\",\"match\":[\"cccc\"]}]}");
+            NSString *mergedS = [[NSString alloc] initWithData:[RTShows mergeSchedules:appS downloaded:netS] encoding:NSUTF8StringEncoding];
+            CHECK([mergedS containsString:@"aaaa"] && ![mergedS containsString:@"vecchio"]);
+            CHECK([mergedS containsString:@"nuovo"] && ![mergedS containsString:@"bbbb"]);
+            CHECK([mergedS containsString:@"cccc"]);
+            CHECK([RTShows mergeSchedules:appS downloaded:nil] == appS);
             // 1.20.1: copertina del programma dal suo podcast (editore "podcasts" della radio)
             NSData *sched2 = D(@"{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\"],\"podcasts\":\"Radio 24\","
                                "\"shows\":[{\"name\":\"Melog (replica)\",\"days\":127,\"slots\":\"00:00-24:00\"},"
