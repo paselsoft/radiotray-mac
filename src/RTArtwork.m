@@ -77,7 +77,7 @@
         NSString *rArtist = r[@"artistName"], *rTrack = r[@"trackName"];
         if (![art isKindOfClass:[NSString class]] || ![rArtist isKindOfClass:[NSString class]]) continue;
         // l'artista deve corrispondere (anche solo in parte: "Mina" e "Mina & Celentano")
-        NSString *firstArtist = [[artist componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"&,/"]]
+        NSString *firstArtist = [[artist componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"&,/;"]]
                                  firstObject];
         if (![self text:rArtist matches:artist] && ![self text:rArtist matches:firstArtist ?: @""]) continue;
         NSInteger score = 1;

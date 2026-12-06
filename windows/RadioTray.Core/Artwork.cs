@@ -58,7 +58,7 @@ namespace RadioTray
             try { root = Json.Parse(json) as Dictionary<string, object>; }
             catch (Json.JsonException) { return null; }
             if (root == null || !(root.TryGetValue("results", out var r) && r is List<object> results)) return null;
-            string firstArtist = (artist ?? "").Split('&', ',', '/')[0];
+            string firstArtist = (artist ?? "").Split('&', ',', '/', ';')[0];
             string best = null;
             int bestScore = 0;
             foreach (var item in results.OfType<Dictionary<string, object>>())
