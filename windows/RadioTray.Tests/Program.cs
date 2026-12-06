@@ -788,7 +788,7 @@ static class Program
         Eq(Artwork.Normalized("Città-Più 2!"), "cittapiu2");
         Eq(Artwork.CacheKey("Hello (Live)", "Adèle"), "adele|hello");
         Eq(Artwork.SearchUrl("Sere Nere (Live)", "Tiziano Ferro"),
-           "https://itunes.apple.com/search?term=Tiziano%20Ferro%20Sere%20Nere&media=music&entity=song&limit=10");
+           "https://itunes.apple.com/search?term=Tiziano%20Ferro%20Sere%20Nere&media=music&entity=song&limit=10&country=it");
 
         string json = "{\"results\":[" +
                       "{\"artistName\":\"Altro\",\"trackName\":\"Hello\",\"artworkUrl100\":\"https://x/wrong/100x100bb.jpg\"}," +

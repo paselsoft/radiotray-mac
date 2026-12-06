@@ -1293,7 +1293,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         notified = YES;
         [strongSelf notifyTrack:strongSelf.track station:station image:image];
     };
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((stationSwapped ? 2 : 3) * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{ deliver(nil); });
     void (^show)(NSImage *) = ^(NSImage *image) {
         typeof(self) strongSelf = weakSelf;
@@ -1333,12 +1333,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf || ![strongSelf.track isEqualToInfo:info]) return;   // nel frattempo è cambiato brano
         NSImage *image = data ? [[NSImage alloc] initWithData:data] : nil;
-        if (image || stationSwapped) {
-            if (image) show(image);
+        if (image) {
+            show(image);
             deliver(image);
             return;
         }
-        // nessuna copertina: forse la stazione scrive "Titolo - Artista"; si riprova al contrario
+        // nessuna copertina: forse la stazione scrive "Titolo - Artista" (o non più: per esempio le web radio Mediaset
+        // dalla 1.29); si riprova al contrario e, se si trova, si corregge la scelta per questa stazione
         RTTrackInfo *reversed = info.swapped;
         [[RTArtwork shared] artworkForTitle:reversed.title artist:reversed.artist completion:^(NSData *data2) {
             typeof(self) s2 = weakSelf;
@@ -1346,8 +1347,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             NSImage *image2 = data2 ? [[NSImage alloc] initWithData:data2] : nil;
             if (image2) {
                 // trovata al contrario: si corregge il brano e si ricorda per questa stazione
-                NSLog(@"RadioTray: «%@» scrive titolo e artista al contrario", station);
-                [s2 setCurrentStationSwapped:YES];
+                NSLog(@"RadioTray: «%@» %@", station, stationSwapped ? @"non scrive più titolo e artista al contrario" : @"scrive titolo e artista al contrario");
+                [s2 setCurrentStationSwapped:!stationSwapped];
                 s2.track = reversed;
                 [s2 recordHistory:reversed replacing:info station:station];
                 show(image2);

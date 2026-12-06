@@ -128,7 +128,9 @@
     NSArray *query = @[[NSURLQueryItem queryItemWithName:@"term" value:[NSString stringWithFormat:@"%@ %@", artist, [RTArtwork coreTitle:title]]],
                        [NSURLQueryItem queryItemWithName:@"media" value:@"music"],
                        [NSURLQueryItem queryItemWithName:@"entity" value:@"song"],
-                       [NSURLQueryItem queryItemWithName:@"limit" value:@"10"]];
+                       [NSURLQueryItem queryItemWithName:@"limit" value:@"10"],
+                       // negozio italiano: ha anche i brani italiani (Coez…), non solo quelli internazionali
+                       [NSURLQueryItem queryItemWithName:@"country" value:@"it"]];
     [self loadKey:key query:query pick:^NSString *(NSData *json) {
         return [RTArtwork artworkURLFromJSON:json title:title artist:artist];
     } completion:completion];

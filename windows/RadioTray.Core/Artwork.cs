@@ -46,7 +46,7 @@ namespace RadioTray
 
         public static string SearchUrl(string title, string artist) =>
             "https://itunes.apple.com/search?term=" + Uri.EscapeDataString($"{artist} {CoreTitle(title)}") +
-            "&media=music&entity=song&limit=10";
+            "&media=music&entity=song&limit=10&country=it";   // negozio italiano: ha anche i brani italiani (Coez…), non solo quelli internazionali
 
         /// <summary>Chiave della cache: artista e titolo semplificati.</summary>
         public static string CacheKey(string title, string artist) => Normalized(artist) + "|" + Normalized(CoreTitle(title));

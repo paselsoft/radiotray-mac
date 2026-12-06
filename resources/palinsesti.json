@@ -526,11 +526,11 @@
          ],
          "source": "https://www.radiomontecarlo.net/palinsesto/",
          "updated": "2026-12",
-         "note": "Settimana tipo controllata sulla pagina ufficiale del palinsesto il 5 dicembre 2026. Solo la diretta principale (RMC.mp3, RMC.aac): le web radio rmcweb… mandano già i titoli. cover: foto del programma dal sito di RMC.",
+         "note": "Settimana tipo controllata sulla pagina ufficiale del palinsesto il 5 dicembre 2026; conduttori dalle pagine dei programmi. Solo la diretta principale (RMC.mp3, RMC.aac): le web radio rmcweb… mandano già i titoli. cover: foto del programma dal sito di RMC.",
          "shows": [
             {
                "name": "Monte Carlo Nights",
-               "host": "Nick the Nightfly",
+               "host": "Nick The Nightfly",
                "days": 15,
                "slots": "22:00-01:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDIwLTA4LTMxXzExXzE3XzMyX25pay1ybWMtcHJvZ3JhbW1pLTE1Njc0MjI0OTU3MzAtcG5nLTE1OTg4NjU0NzUwODJwbmctLnBuZw/-/0/0?r=4316e9c775b17c15c3861b2e34f01820"
@@ -614,7 +614,7 @@
             },
             {
                "name": "Take It Easy",
-               "host": "",
+               "host": "Tamara Donà e Giancarlo Cattaneo",
                "days": 31,
                "slots": "18:00-20:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HaWFuY2FybG8tQ2F0dGFuZW9fVGFtYXJhLURvbmEtMTY0MTIyMTg3NTY0Ni5wbmctdGFrZV9pdF9lYXN5LnBuZw/-/0/0?r=3bf87740d148449b8e260cf06b8cd1de"
