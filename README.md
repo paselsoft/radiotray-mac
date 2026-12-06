@@ -58,7 +58,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.30.0 | cartella palinsesti con aggiornamento giornaliero da GitHub, palinsesto di Radio 105, Windows 0.17.0 | fatta (provata sul PC d'ufficio) |
 | 1.31.0 | palinsesti di R101, Virgin Radio e RTL 102.5, Windows 0.18.0 | fatta (provata sul PC d'ufficio) |
 | 1.32.0 | palinsesti di Radiofreccia, Deejay, Capital, Kiss Kiss, Subasio e RDS (13 radio), Windows 0.19.0 | fatta (provata sul PC d'ufficio) |
-| 1.33.0 | frequenze FM a Roma e Siena accanto alla stazione, Windows 0.20.0 | in preparazione |
+| 1.33.0 | frequenze FM a Roma e Siena accanto alla stazione, Windows 0.20.0 | fatta (provata sul PC d'ufficio) |
 
 ## Scaricare
 
