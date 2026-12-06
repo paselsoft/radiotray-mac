@@ -56,6 +56,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.29.0 | palinsesto di Radio Monte Carlo, titoli giusti per le web radio RMC e 105, In riproduzione ridimensionabile sul Mac, Windows 0.16.0 | fatta (provata sul PC d'ufficio) |
 | 1.29.1 | copertine dal catalogo italiano, web radio RMC con titoli, copertine e loghi giusti, palinsesto di Radio Italia, loghi Rai, Windows 0.16.1 | fatta (provata sul PC d'ufficio) |
 | 1.30.0 | cartella palinsesti con aggiornamento giornaliero da GitHub, palinsesto di Radio 105, Windows 0.17.0 | fatta (provata sul PC d'ufficio) |
+| 1.31.0 | palinsesti di R101, Virgin Radio e RTL 102.5, Windows 0.18.0 | in preparazione |
 
 ## Scaricare
 

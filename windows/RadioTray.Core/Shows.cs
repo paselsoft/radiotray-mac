@@ -281,7 +281,8 @@ namespace RadioTray
         public static Radio RadioForUrl(IEnumerable<Radio> radios, string url)
         {
             string u = (url ?? "").ToLowerInvariant();
-            return u.Length == 0 ? null : radios.FirstOrDefault(r => r.Match.Any(m => u.Contains(m)));
+            // "…$" = l'indirizzo finisce così (per distinguere "rtl-1025" da "rtl-1025-broandsis")
+            return u.Length == 0 ? null : radios.FirstOrDefault(r => r.Match.Any(m => m.EndsWith("$") ? u.EndsWith(m.Substring(0, m.Length - 1)) : u.Contains(m)));
         }
 
         /// <summary>"Lu–Ve 18:30-21:00" per gli elenchi.</summary>

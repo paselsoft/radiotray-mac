@@ -60,7 +60,9 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
         BOOL hit = NO;
         for (id m in radio[@"match"]) {
             NSString *part = [m isKindOfClass:[NSString class]] ? [m lowercaseString] : @"";
-            if (part.length >= 4 && [u containsString:part]) hit = YES;
+            // "…$" = l'indirizzo finisce così (per distinguere "rtl-1025" da "rtl-1025-broandsis")
+            if ([part hasSuffix:@"$"]) { if (part.length >= 5 && [u hasSuffix:[part substringToIndex:part.length - 1]]) hit = YES; }
+            else if (part.length >= 4 && [u containsString:part]) hit = YES;
         }
         if (!hit) continue;
         NSMutableArray *out = [NSMutableArray array];

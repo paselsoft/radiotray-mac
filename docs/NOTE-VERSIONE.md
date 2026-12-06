@@ -9,6 +9,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.31 (Mac e Windows 0.18.0)
+- **Palinsesti di R101, Virgin Radio e RTL 102.5** già pronti, dai siti ufficiali, con conduttori (R101) e foto: il
+  programma in onda quando parla il conduttore e, durante le canzoni, accanto alla stazione; "A seguire", "Palinsesto
+  di oggi" e programmi seguiti. Valgono per le dirette, non per le web radio (R101 '80, RTL 102.5 Groove…)
+- Gli speciali di una sola settimana (Champions League, X Factor…) sono sostituiti dal programma di sempre
+
 ### Novità della 1.30 (Mac e Windows 0.17.0)
 - **Palinsesto di Radio 105** già pronto (la diretta principale manda solo "Radio 105"): programma in onda con
   conduttori e foto, giorno per giorno come sul sito ufficiale, "A seguire", "Palinsesto di oggi" e programmi seguiti

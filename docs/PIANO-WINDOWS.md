@@ -307,6 +307,11 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.18.0: R101, Virgin Radio, RTL 102.5
+- palinsesti/: `r101.json` ("unitedradio.it/r101_"), `virgin-radio.json` ("unitedradio.it/virgin."),
+  `rtl-1025.json`. `match` che finisce con "$" vale solo se l'indirizzo finisce così (`Shows.RadioForUrl`,
+  `RTShows`): "shoutcast.com/rtl-1025$" non prende RTL 102.5 Groove ("rtl-1025-broandsis").
+
 ### 0.17.0: palinsesti in una cartella, aggiornati da GitHub
 - `palinsesti/`: un file `.json` per radio (Radio 24, RMC, Radio Italia, Radio 105) e `genera.py`, che controlla
   orari e sovrapposizioni, scrive le tabelle `.md` e il file unico `resources/palinsesti.json` (dentro l'app). In CI

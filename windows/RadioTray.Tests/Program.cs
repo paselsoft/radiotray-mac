@@ -1054,6 +1054,20 @@ static class Program
         Eq(Shows.OnAir(r105.Shows, new DateTime(2026, 11, 21, 15, 0, 0))?.Subtitle, "con Jake La Furia");
         for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
             Check(Shows.OnAir(r105.Shows, t) != null, "105 senza programma alle " + t.ToString("ddd HH:mm"));
+        // 1.31: R101, Virgin Radio, RTL 102.5 (solo le dirette)
+        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/R101_558.aac")?.Name, "R101");
+        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/R10180.aac"), null);
+        Eq(Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/Virgin.mp3")?.Name, "Virgin Radio");
+        Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025")?.Name, "RTL 102.5");
+        Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025_48.aac")?.Name, "RTL 102.5");
+        Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025-broandsis"), null);
+        foreach (var name in new[] { "R101", "Virgin Radio", "RTL 102.5" })
+        {
+            var rr = radios.First(x => x.Name == name);
+            for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
+                Check(Shows.OnAir(rr.Shows, t) != null, name + " senza programma alle " + t.ToString("ddd HH:mm"));
+        }
+        Eq(Shows.OnAir(radios.First(x => x.Name == "RTL 102.5").Shows, new DateTime(2026, 11, 16, 10, 0, 0))?.Name, "La Famiglia Giù Al Nord");
         var ri = Shows.RadioForUrl(radios, "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/stream01/streamPlaylist.m3u8");
         Eq(ri?.Name, "Radio Italia");
         Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 16, 10, 0, 0))?.Name, "Paoletta");                       // lunedì

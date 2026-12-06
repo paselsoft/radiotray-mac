@@ -1,0 +1,159 @@
+{
+   "order": 6,
+   "name": "Virgin Radio",
+   "match": [
+      "unitedradio.it/virgin."
+   ],
+   "source": "https://www.virginradio.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con le foto; gli speciali di una settimana sono sostituiti dal programma di sempre. Virgin Radio manda anche i titoli dei brani: il programma si vede quando parla il conduttore e accanto alla stazione.",
+   "shows": [
+      {
+         "name": "Virgin Radio Motel",
+         "host": "",
+         "days": 31,
+         "slots": "00:00-02:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+      },
+      {
+         "name": "Rock Party",
+         "host": "",
+         "days": 96,
+         "slots": "00:00-02:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+      },
+      {
+         "name": "All Nite Rock",
+         "host": "",
+         "days": 127,
+         "slots": "02:00-06:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvYWxsbml0ZXJvY2sucG5n/-/0/0?r=7fa4a2c75d506d0a654c4630c7281bae"
+      },
+      {
+         "name": "Free Rock",
+         "host": "",
+         "days": 31,
+         "slots": "06:00-06:30",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+      },
+      {
+         "name": "Free Rock",
+         "host": "",
+         "days": 96,
+         "slots": "06:00-07:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+      },
+      {
+         "name": "Rock & Talk",
+         "host": "",
+         "days": 31,
+         "slots": "06:30-09:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0FudG9uZWxsby1QaXJvc29fRHItRmVlbGdvb2RfQWxsZWdyZXR0aS0xNzMwNzIzNzUwMTY4cG5nLS5wbmc/-/0/0?r=917706321d39d77fc139f51276147c12"
+      },
+      {
+         "name": "Breakfast In Rock",
+         "host": "Viola",
+         "days": 96,
+         "slots": "07:00-10:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvdmlvbGFfdmlyZ2luX2RqLTE2NjIwMzUzNDUzNTRwbmctLnBuZw/-/0/0?r=31bc1ecaeb12fd0d01950591838434ff"
+      },
+      {
+         "name": "Morning Glory",
+         "host": "Ketty Passa",
+         "days": 31,
+         "slots": "09:00-11:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQWx0ZXJpYS5wbmc/-/0/0?r=3660b199fc4ee4790e705d4c516a8b0d"
+      },
+      {
+         "name": "Rockin’ Weekend",
+         "host": "Adriana",
+         "days": 96,
+         "slots": "10:00-14:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQURSSUFOQV9QUk9HUkFNTUFfREVGLTE3MzcwMzkyMTIxODlwbmctLnBuZw/-/0/0?r=37a747f0eb1e320a57a87f5498259946"
+      },
+      {
+         "name": "Personal Giulia",
+         "host": "",
+         "days": 31,
+         "slots": "11:00-14:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZ2l1bGlhLXNhbHZpLnBuZw/-/0/0?r=7e5e35fd5932526b7bcfa5cdc6d7fc48"
+      },
+      {
+         "name": "Revolver",
+         "host": "",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+      },
+      {
+         "name": "Rockin’ Weekend",
+         "host": "Ketty Passa",
+         "days": 96,
+         "slots": "14:00-18:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQURSSUFOQV9QUk9HUkFNTUFfREVGLTE3MzcwMzkyMTIxODlwbmctLnBuZw/-/0/0?r=37a747f0eb1e320a57a87f5498259946"
+      },
+      {
+         "name": "Free Rock",
+         "host": "",
+         "days": 31,
+         "slots": "16:00-18:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+      },
+      {
+         "name": "Virgin Radio Generation",
+         "host": "",
+         "days": 31,
+         "slots": "18:00-20:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luLURKLUFORFJFQVJPQ0tfTWVsaXNzYS1HcmV0YS1NYXJjaGV0dG8tMTY3MzI2ODk1MDAyM3BuZy0ucG5n/-/0/0?r=0950a48041b7ae3dc4901dcc30b7e515"
+      },
+      {
+         "name": "Free Rock",
+         "host": "",
+         "days": 96,
+         "slots": "18:00-20:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+      },
+      {
+         "name": "Best Rock 500",
+         "host": "",
+         "days": 31,
+         "slots": "20:00-21:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+      },
+      {
+         "name": "Best Rock 500",
+         "host": "",
+         "days": 96,
+         "slots": "20:00-22:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+      },
+      {
+         "name": "Free Rock",
+         "host": "",
+         "days": 31,
+         "slots": "21:00-22:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+      },
+      {
+         "name": "Virgin Radio Rock Live",
+         "host": "",
+         "days": 48,
+         "slots": "22:00-23:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvMTU2NDQxNDM0MjI4OHBuZy0ucG5n/-/0/0?r=b9c04035997f86497d7682e610c0c83c"
+      },
+      {
+         "name": "Virgin Radio Motel",
+         "host": "",
+         "days": 79,
+         "slots": "22:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+      },
+      {
+         "name": "Rock Party",
+         "host": "",
+         "days": 48,
+         "slots": "23:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+      }
+   ]
+}

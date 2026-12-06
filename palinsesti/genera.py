@@ -75,8 +75,8 @@ def check(radio, path):
             errors.append("manca \"%s\"" % key)
     if errors:
         return errors
-    if not all(isinstance(m, str) and len(m) >= 4 for m in radio["match"]):
-        errors.append("match: ognuno almeno 4 caratteri")
+    if not all(isinstance(m, str) and len(m.rstrip("$")) >= 4 and m == m.lower() for m in radio["match"]):
+        errors.append("match: ognuno almeno 4 caratteri, minuscolo (con $ alla fine: l'indirizzo finisce cosi)")
     busy = {}
     for show in radio["shows"]:
         name = show.get("name", "")

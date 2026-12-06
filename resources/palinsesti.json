@@ -1056,6 +1056,511 @@
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzQ5XzUyXzIwMjVfMDFfMDktdmlkYWxvY2FfMTA1X3Byb2dyYW1tYV9kai0xNzM2NDE3NzcxNzI3LXBuZy5wbmc/-/0/0?r=1897e93e105dba6e76533ddb81dace70"
             }
          ]
+      },
+      {
+         "name": "R101",
+         "match": [
+            "unitedradio.it/r101_",
+            "unitedradio.it/r101."
+         ],
+         "source": "https://www.r101.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con conduttori e foto. Solo la diretta (R101_558.aac): le web radio R101 '70, '80… hanno altri indirizzi.",
+         "shows": [
+            {
+               "name": "R101 Enjoy The Music",
+               "host": "",
+               "days": 31,
+               "slots": "00:00-02:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SMTAxLWVuam95LXRoZS1tdXNpYy0xLnBuZw/-/0/0?r=f69c3b39cd7ce09dbd160a50893610ad"
+            },
+            {
+               "name": "R101 Dance Party",
+               "host": "Regina",
+               "days": 96,
+               "slots": "00:00-02:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRGFuY2VQYXJ0eS5wbmc/-/0/0?r=19fb14f8bd8846d4e3206f701b0f873c"
+            },
+            {
+               "name": "Procediamo Bis",
+               "host": "Fernando Proce, Regina e Sabrina Bambi",
+               "days": 7,
+               "slots": "02:00-05:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUHJvY2VkaWFtby01LnBuZw/-/0/0?r=21ea98e9af0708d6ad030d5daa4ba990"
+            },
+            {
+               "name": "Procediamo Bis",
+               "host": "Fernando Proce, Cristina D’Avena, Regina e Sabrina Bambi",
+               "days": 24,
+               "slots": "02:00-05:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9wcm9jZWRpYW1vX2NyaXN0aW5hLWRhdmVuYS5wbmc/-/0/0?r=f437ebc400ec77c2033c9e5d8dd78bba"
+            },
+            {
+               "name": "R101 Enjoy The Music",
+               "host": "",
+               "days": 96,
+               "slots": "02:00-06:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SMTAxLWVuam95LXRoZS1tdXNpYy0xLnBuZw/-/0/0?r=f69c3b39cd7ce09dbd160a50893610ad"
+            },
+            {
+               "name": "Buongiornissimo",
+               "host": "Riccardo Russo",
+               "days": 31,
+               "slots": "05:00-07:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfQnVvbmdpb3JuaXNzaW1vUjEwMS0xLnBuZw/-/0/0?r=109618217604b1372a91b89ee145b432"
+            },
+            {
+               "name": "La Canzone che ti fa stare bene",
+               "host": "",
+               "days": 96,
+               "slots": "06:00-07:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9sYS1jYW56b25lLWNoZS10aS1mYS0xLnBuZw/-/0/0?r=2e63f5cdb8b42171391a125e674546a2"
+            },
+            {
+               "name": "La Banda di R101",
+               "host": "Chiara Tortorella, Riccardo Russo, Cristiano Militello, Paolo Dini e Leonardo Fiaschi",
+               "days": 31,
+               "slots": "07:00-09:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfTGFCYW5kYURpUjEwMS0yLnBuZw/-/0/0?r=8eba966f7f888913d46270b8ea4c5697"
+            },
+            {
+               "name": "Fantastico Weekend",
+               "host": "Rajae Bezzaz",
+               "days": 96,
+               "slots": "07:00-10:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRmFudGFzdGljb1dlZWtlbmQtMS5wbmc/-/0/0?r=f5a88e755c2e84b31b1289e95b60dc3a"
+            },
+            {
+               "name": "Procediamo",
+               "host": "Fernando Proce, Cristina D’Avena, Regina e Sabrina Bambi",
+               "days": 4,
+               "slots": "09:00-12:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9wcm9jZWRpYW1vX2NyaXN0aW5hLWRhdmVuYS5wbmc/-/0/0?r=f437ebc400ec77c2033c9e5d8dd78bba"
+            },
+            {
+               "name": "Procediamo",
+               "host": "Fernando Proce, Regina e Sabrina Bambi",
+               "days": 27,
+               "slots": "09:00-12:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUHJvY2VkaWFtby01LnBuZw/-/0/0?r=21ea98e9af0708d6ad030d5daa4ba990"
+            },
+            {
+               "name": "Quelli del Weekend",
+               "host": "Fil Grondona",
+               "days": 96,
+               "slots": "10:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUXVlbGxpRGVsV2Vla2VuZC5wbmc/-/0/0?r=d2db470518a997f2c28549c12ac7c47d"
+            },
+            {
+               "name": "I Bonazzi di R101",
+               "host": "Fabio De Vivo e Il Musazzi",
+               "days": 15,
+               "slots": "12:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfSUJvbmF6emktMS5wbmc/-/0/0?r=5afe6e7a86a70df544d41cd9a5437d36"
+            },
+            {
+               "name": "I Bonazzi di R101",
+               "host": "Fabio De Vivo",
+               "days": 16,
+               "slots": "12:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9EZVZpdm8ucG5n/-/0/0?r=242dc6fc1a03977d7ef3698c65ea9f24"
+            },
+            {
+               "name": "Belli Felici",
+               "host": "Rebecca Staffelli",
+               "days": 96,
+               "slots": "13:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfQmVsbGlGZWxpY2ktMS5wbmc/-/0/0?r=47f484c6d627a445118e9298caf6c31b"
+            },
+            {
+               "name": "Good Times",
+               "host": "Melita Toniolo e Marco Santini",
+               "days": 31,
+               "slots": "14:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNC8wNy9Qcm9ncmFtbWFfR29vZFRpbWVzLTMucG5n/-/0/0?r=f74b28075899016b3eb92cc0d7824435"
+            },
+            {
+               "name": "Cari Amici di R101",
+               "host": "Emanuela Maisano",
+               "days": 31,
+               "slots": "16:00-18:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9tYWlzYW5vLnBuZw/-/0/0?r=253d696ef324bba202361c4230491341"
+            },
+            {
+               "name": "Enjoy The Weekend",
+               "host": "Aldo Paolini",
+               "days": 96,
+               "slots": "16:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRW5qb3lUaGVXZWVrZW5kLUFsZG9QYW9saW5pLnBuZw/-/0/0?r=3fba504389264ff38a41f713edf2bf93"
+            },
+            {
+               "name": "I Trafficanti di R101",
+               "host": "Dani, Ka e Pedro",
+               "days": 31,
+               "slots": "18:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8wOC9Qcm9ncmFtbWFfSVRyYWZmaWNhbnRpLTEucG5n/-/0/0?r=f08bc37570939a7991758490314ccfb6"
+            },
+            {
+               "name": "R101 Stories",
+               "host": "Jaki",
+               "days": 15,
+               "slots": "20:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9JYWtpLnBuZw/-/0/0?r=dc61af7090f691ccc4c99791c7eb5def"
+            },
+            {
+               "name": "Enjoy The Weekend",
+               "host": "Leonardo Regazzoni",
+               "days": 16,
+               "slots": "20:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9TcGVha2VyX0xlb25hcm9SZWdhenpvbmkucG5n/-/0/0?r=0e09787a2f0c1081abd6450f3b007503"
+            },
+            {
+               "name": "Nel Chill",
+               "host": "Leonardo Regazzoni e Jolanda Renga",
+               "days": 96,
+               "slots": "20:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wOS9SZW5nYS1SYWdhenpvbmktUjEwMS1jb3BpYS5wbmc/-/0/0?r=09ee8aa17ee9c4d1ec2bb89cea69cc64"
+            }
+         ]
+      },
+      {
+         "name": "Virgin Radio",
+         "match": [
+            "unitedradio.it/virgin."
+         ],
+         "source": "https://www.virginradio.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con le foto; gli speciali di una settimana sono sostituiti dal programma di sempre. Virgin Radio manda anche i titoli dei brani: il programma si vede quando parla il conduttore e accanto alla stazione.",
+         "shows": [
+            {
+               "name": "Virgin Radio Motel",
+               "host": "",
+               "days": 31,
+               "slots": "00:00-02:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+            },
+            {
+               "name": "Rock Party",
+               "host": "",
+               "days": 96,
+               "slots": "00:00-02:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+            },
+            {
+               "name": "All Nite Rock",
+               "host": "",
+               "days": 127,
+               "slots": "02:00-06:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvYWxsbml0ZXJvY2sucG5n/-/0/0?r=7fa4a2c75d506d0a654c4630c7281bae"
+            },
+            {
+               "name": "Free Rock",
+               "host": "",
+               "days": 31,
+               "slots": "06:00-06:30",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+            },
+            {
+               "name": "Free Rock",
+               "host": "",
+               "days": 96,
+               "slots": "06:00-07:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+            },
+            {
+               "name": "Rock & Talk",
+               "host": "",
+               "days": 31,
+               "slots": "06:30-09:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0FudG9uZWxsby1QaXJvc29fRHItRmVlbGdvb2RfQWxsZWdyZXR0aS0xNzMwNzIzNzUwMTY4cG5nLS5wbmc/-/0/0?r=917706321d39d77fc139f51276147c12"
+            },
+            {
+               "name": "Breakfast In Rock",
+               "host": "Viola",
+               "days": 96,
+               "slots": "07:00-10:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvdmlvbGFfdmlyZ2luX2RqLTE2NjIwMzUzNDUzNTRwbmctLnBuZw/-/0/0?r=31bc1ecaeb12fd0d01950591838434ff"
+            },
+            {
+               "name": "Morning Glory",
+               "host": "Ketty Passa",
+               "days": 31,
+               "slots": "09:00-11:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQWx0ZXJpYS5wbmc/-/0/0?r=3660b199fc4ee4790e705d4c516a8b0d"
+            },
+            {
+               "name": "Rockin’ Weekend",
+               "host": "Adriana",
+               "days": 96,
+               "slots": "10:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQURSSUFOQV9QUk9HUkFNTUFfREVGLTE3MzcwMzkyMTIxODlwbmctLnBuZw/-/0/0?r=37a747f0eb1e320a57a87f5498259946"
+            },
+            {
+               "name": "Personal Giulia",
+               "host": "",
+               "days": 31,
+               "slots": "11:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZ2l1bGlhLXNhbHZpLnBuZw/-/0/0?r=7e5e35fd5932526b7bcfa5cdc6d7fc48"
+            },
+            {
+               "name": "Revolver",
+               "host": "",
+               "days": 31,
+               "slots": "14:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+            },
+            {
+               "name": "Rockin’ Weekend",
+               "host": "Ketty Passa",
+               "days": 96,
+               "slots": "14:00-18:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvQURSSUFOQV9QUk9HUkFNTUFfREVGLTE3MzcwMzkyMTIxODlwbmctLnBuZw/-/0/0?r=37a747f0eb1e320a57a87f5498259946"
+            },
+            {
+               "name": "Free Rock",
+               "host": "",
+               "days": 31,
+               "slots": "16:00-18:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+            },
+            {
+               "name": "Virgin Radio Generation",
+               "host": "",
+               "days": 31,
+               "slots": "18:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luLURKLUFORFJFQVJPQ0tfTWVsaXNzYS1HcmV0YS1NYXJjaGV0dG8tMTY3MzI2ODk1MDAyM3BuZy0ucG5n/-/0/0?r=0950a48041b7ae3dc4901dcc30b7e515"
+            },
+            {
+               "name": "Free Rock",
+               "host": "",
+               "days": 96,
+               "slots": "18:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+            },
+            {
+               "name": "Best Rock 500",
+               "host": "",
+               "days": 31,
+               "slots": "20:00-21:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+            },
+            {
+               "name": "Best Rock 500",
+               "host": "",
+               "days": 96,
+               "slots": "20:00-22:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+            },
+            {
+               "name": "Free Rock",
+               "host": "",
+               "days": 31,
+               "slots": "21:00-22:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvZnJlZXJvY2sucG5n/-/0/0?r=07889d96d3f3dbd865ab8416fffb7985"
+            },
+            {
+               "name": "Virgin Radio Rock Live",
+               "host": "",
+               "days": 48,
+               "slots": "22:00-23:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvMTU2NDQxNDM0MjI4OHBuZy0ucG5n/-/0/0?r=b9c04035997f86497d7682e610c0c83c"
+            },
+            {
+               "name": "Virgin Radio Motel",
+               "host": "",
+               "days": 79,
+               "slots": "22:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvVmlyZ2luX0RKX0dlbmVyYWxfMy5wbmc/-/0/0?r=e14861472735b631f790f0c589d80543"
+            },
+            {
+               "name": "Rock Party",
+               "host": "",
+               "days": 48,
+               "slots": "23:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
+            }
+         ]
+      },
+      {
+         "name": "RTL 102.5",
+         "match": [
+            "shoutcast.com/rtl-1025$",
+            "shoutcast.com/rtl-1025_",
+            "s97044836"
+         ],
+         "source": "https://www.rtl.it/radio/palinsesto/lunedi/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalle pagine ufficiali del palinsesto (dati del 6 dicembre 2026), con le foto; gli speciali (Champions League, X Factor) sono sostituiti dal programma di sempre. Solo la diretta: rtl-1025$ non comprende le web radio come RTL 102.5 Groove (rtl-1025-broandsis). RTL manda anche i titoli dei brani.",
+         "shows": [
+            {
+               "name": "I Nottambuli",
+               "host": "",
+               "days": 63,
+               "slots": "00:00-03:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/i-nottambuli-wide-site-nwinw.jpg"
+            },
+            {
+               "name": "La Discoteca Nazionale",
+               "host": "",
+               "days": 64,
+               "slots": "00:00-03:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/la-discoteca-nazionale-wide-site-sdkin.jpg"
+            },
+            {
+               "name": "Crazy Club",
+               "host": "",
+               "days": 30,
+               "slots": "03:00-06:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/crazy-club-wide-site-imq6j.jpg"
+            },
+            {
+               "name": "Ma la notte no",
+               "host": "",
+               "days": 97,
+               "slots": "03:00-06:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/ma-la-notte-no-wide-site-xtn9j.jpg"
+            },
+            {
+               "name": "Non Stop News",
+               "host": "",
+               "days": 48,
+               "slots": "06:00-08:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/non-stop-news-lun-gio-wide-site-2hpj3.jpg"
+            },
+            {
+               "name": "Non Stop News",
+               "host": "",
+               "days": 79,
+               "slots": "06:00-09:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/non-stop-news-lun-gio-wide-site-2hpj3.jpg"
+            },
+            {
+               "name": "Giletti 102.5",
+               "host": "",
+               "days": 16,
+               "slots": "08:00-09:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/giletti-1025-wide-site-de88a.jpg"
+            },
+            {
+               "name": "Severgnini alle 8",
+               "host": "",
+               "days": 32,
+               "slots": "08:00-09:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/severgnini-alle-8-wide-site-nquq6.jpg"
+            },
+            {
+               "name": "La Famiglia Giù Al Nord",
+               "host": "",
+               "days": 31,
+               "slots": "09:00-11:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/la-famiglia-gia-al-nord-wide-site-adj3h.jpg"
+            },
+            {
+               "name": "Chi c'è c'è, chi non c'è non parla",
+               "host": "",
+               "days": 32,
+               "slots": "09:00-11:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/chi-c-a-c-a-chi-non-c-a-non-parla-wide-site-w3gyk.jpg"
+            },
+            {
+               "name": "L'indignato speciale",
+               "host": "",
+               "days": 64,
+               "slots": "09:00-11:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/l-indignato-speciale-wide-site-1hysf.jpg"
+            },
+            {
+               "name": "W l'Italia",
+               "host": "",
+               "days": 15,
+               "slots": "11:00-13:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/w-l-italia-wide-site-wyi52.jpg"
+            },
+            {
+               "name": "No problem - W l'Italia",
+               "host": "",
+               "days": 112,
+               "slots": "11:00-13:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/no-problem-w-l-italia-wide-site-ratlf.jpg"
+            },
+            {
+               "name": "Miseria e nobiltà",
+               "host": "",
+               "days": 31,
+               "slots": "13:00-15:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/miseria-e-nobilta-wide-site-th0v6.jpg"
+            },
+            {
+               "name": "Hello Weekend",
+               "host": "",
+               "days": 96,
+               "slots": "13:00-15:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/hello-weekend-wide-site-zc45p.jpg"
+            },
+            {
+               "name": "The Flight",
+               "host": "",
+               "days": 31,
+               "slots": "15:00-17:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/the-flight-wide-site-yt1ca.jpg"
+            },
+            {
+               "name": "Mai visto alla radio",
+               "host": "",
+               "days": 96,
+               "slots": "15:00-17:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/mai-visto-alla-radio-wide-site-uybrn.jpg"
+            },
+            {
+               "name": "Pop around the clock",
+               "host": "",
+               "days": 16,
+               "slots": "17:00-18:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/pop-around-the-clock-wide-site-y2tmr.jpg"
+            },
+            {
+               "name": "Password",
+               "host": "",
+               "days": 15,
+               "slots": "17:00-19:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/password-wide-site-watyc.jpg"
+            },
+            {
+               "name": "Pop around the clock",
+               "host": "",
+               "days": 96,
+               "slots": "17:00-19:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/pop-around-the-clock-wide-site-y2tmr.jpg"
+            },
+            {
+               "name": "'70'80'90 all'ora",
+               "host": "",
+               "days": 16,
+               "slots": "18:00-19:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/-70-80-90-all-ora-wide-site-kc8yx.jpg"
+            },
+            {
+               "name": "Protagonisti",
+               "host": "",
+               "days": 31,
+               "slots": "19:00-21:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/protagonisti-wide-site-looa1.jpg"
+            },
+            {
+               "name": "Shaker",
+               "host": "",
+               "days": 96,
+               "slots": "19:00-21:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/shaker-wide-site-df7we.jpg"
+            },
+            {
+               "name": "Suite 102.5",
+               "host": "",
+               "days": 127,
+               "slots": "21:00-24:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
+            }
+         ]
       }
    ]
 }

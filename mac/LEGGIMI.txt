@@ -28,7 +28,7 @@ Uso
 - Programmi seguiti: "☆ Segui questo programma" sotto quello in onda (o il pulsante 🔔 nella finestra In riproduzione), oppure un clic nel "Palinsesto di oggi".
   Qualche minuto prima che inizi arriva l'avviso con il pulsante "Ascolta" (non se stai già ascoltando quella
   radio). "Programmi seguiti" li elenca; l'anticipo è in Preferenze > Avviso dei programmi seguiti. Il palinsesto personale (menu > Palinsesto personale…) ha la precedenza.
-- Palinsesti già pronti (Radio 24, Radio Monte Carlo, Radio Italia, Radio 105): si aggiornano da soli una volta al
+- Palinsesti già pronti (Radio 24, Radio Monte Carlo, Radio Italia, Radio 105, R101, Virgin Radio, RTL 102.5): si aggiornano da soli una volta al
   giorno da GitHub (cartella "palinsesti" del progetto).
 - Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).
 - La finestra In riproduzione si ridimensiona trascinando i bordi (tasto destro > Dimensione predefinita).

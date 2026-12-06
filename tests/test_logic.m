@@ -1353,6 +1353,9 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTShows showOnAir:r105 date:at(16, 8, 0) calendar:cal][@"name"], @"Tutto Esaurito");
             CHECK_EQ([RTShows showOnAir:r105 date:at(21, 15, 0) calendar:cal][@"name"], @"Jake Hit Up!");
             CHECK([RTShows builtInShowsForURL:@"http://icy.unitedradio.it/105Hits.mp3" schedules:real] == nil);
+            CHECK([RTShows builtInShowsForURL:@"https://streamingv2.shoutcast.com/rtl-1025" schedules:real].count > 0);
+            CHECK([RTShows builtInShowsForURL:@"https://streamingv2.shoutcast.com/rtl-1025-broandsis" schedules:real] == nil);
+            CHECK([RTShows builtInShowsForURL:@"http://icy.unitedradio.it/R101_558.aac" schedules:real].count > 0);
             NSData *appS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"]}]}");
             NSData *netS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-11\",\"match\":[\"vecchio\"]},{\"name\":\"B\",\"updated\":\"2027-01\",\"match\":[\"nuovo\"]},{\"name\":\"C\",\"updated\":\"2027-01\",\"match\":[\"cccc\"]}]}");
             NSString *mergedS = [[NSString alloc] initWithData:[RTShows mergeSchedules:appS downloaded:netS] encoding:NSUTF8StringEncoding];

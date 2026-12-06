@@ -1,0 +1,167 @@
+{
+   "order": 5,
+   "name": "R101",
+   "match": [
+      "unitedradio.it/r101_",
+      "unitedradio.it/r101."
+   ],
+   "source": "https://www.r101.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con conduttori e foto. Solo la diretta (R101_558.aac): le web radio R101 '70, '80… hanno altri indirizzi.",
+   "shows": [
+      {
+         "name": "R101 Enjoy The Music",
+         "host": "",
+         "days": 31,
+         "slots": "00:00-02:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SMTAxLWVuam95LXRoZS1tdXNpYy0xLnBuZw/-/0/0?r=f69c3b39cd7ce09dbd160a50893610ad"
+      },
+      {
+         "name": "R101 Dance Party",
+         "host": "Regina",
+         "days": 96,
+         "slots": "00:00-02:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRGFuY2VQYXJ0eS5wbmc/-/0/0?r=19fb14f8bd8846d4e3206f701b0f873c"
+      },
+      {
+         "name": "Procediamo Bis",
+         "host": "Fernando Proce, Regina e Sabrina Bambi",
+         "days": 7,
+         "slots": "02:00-05:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUHJvY2VkaWFtby01LnBuZw/-/0/0?r=21ea98e9af0708d6ad030d5daa4ba990"
+      },
+      {
+         "name": "Procediamo Bis",
+         "host": "Fernando Proce, Cristina D’Avena, Regina e Sabrina Bambi",
+         "days": 24,
+         "slots": "02:00-05:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9wcm9jZWRpYW1vX2NyaXN0aW5hLWRhdmVuYS5wbmc/-/0/0?r=f437ebc400ec77c2033c9e5d8dd78bba"
+      },
+      {
+         "name": "R101 Enjoy The Music",
+         "host": "",
+         "days": 96,
+         "slots": "02:00-06:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SMTAxLWVuam95LXRoZS1tdXNpYy0xLnBuZw/-/0/0?r=f69c3b39cd7ce09dbd160a50893610ad"
+      },
+      {
+         "name": "Buongiornissimo",
+         "host": "Riccardo Russo",
+         "days": 31,
+         "slots": "05:00-07:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfQnVvbmdpb3JuaXNzaW1vUjEwMS0xLnBuZw/-/0/0?r=109618217604b1372a91b89ee145b432"
+      },
+      {
+         "name": "La Canzone che ti fa stare bene",
+         "host": "",
+         "days": 96,
+         "slots": "06:00-07:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9sYS1jYW56b25lLWNoZS10aS1mYS0xLnBuZw/-/0/0?r=2e63f5cdb8b42171391a125e674546a2"
+      },
+      {
+         "name": "La Banda di R101",
+         "host": "Chiara Tortorella, Riccardo Russo, Cristiano Militello, Paolo Dini e Leonardo Fiaschi",
+         "days": 31,
+         "slots": "07:00-09:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfTGFCYW5kYURpUjEwMS0yLnBuZw/-/0/0?r=8eba966f7f888913d46270b8ea4c5697"
+      },
+      {
+         "name": "Fantastico Weekend",
+         "host": "Rajae Bezzaz",
+         "days": 96,
+         "slots": "07:00-10:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRmFudGFzdGljb1dlZWtlbmQtMS5wbmc/-/0/0?r=f5a88e755c2e84b31b1289e95b60dc3a"
+      },
+      {
+         "name": "Procediamo",
+         "host": "Fernando Proce, Cristina D’Avena, Regina e Sabrina Bambi",
+         "days": 4,
+         "slots": "09:00-12:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9wcm9jZWRpYW1vX2NyaXN0aW5hLWRhdmVuYS5wbmc/-/0/0?r=f437ebc400ec77c2033c9e5d8dd78bba"
+      },
+      {
+         "name": "Procediamo",
+         "host": "Fernando Proce, Regina e Sabrina Bambi",
+         "days": 27,
+         "slots": "09:00-12:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUHJvY2VkaWFtby01LnBuZw/-/0/0?r=21ea98e9af0708d6ad030d5daa4ba990"
+      },
+      {
+         "name": "Quelli del Weekend",
+         "host": "Fil Grondona",
+         "days": 96,
+         "slots": "10:00-13:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfUXVlbGxpRGVsV2Vla2VuZC5wbmc/-/0/0?r=d2db470518a997f2c28549c12ac7c47d"
+      },
+      {
+         "name": "I Bonazzi di R101",
+         "host": "Fabio De Vivo e Il Musazzi",
+         "days": 15,
+         "slots": "12:00-14:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfSUJvbmF6emktMS5wbmc/-/0/0?r=5afe6e7a86a70df544d41cd9a5437d36"
+      },
+      {
+         "name": "I Bonazzi di R101",
+         "host": "Fabio De Vivo",
+         "days": 16,
+         "slots": "12:00-14:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9EZVZpdm8ucG5n/-/0/0?r=242dc6fc1a03977d7ef3698c65ea9f24"
+      },
+      {
+         "name": "Belli Felici",
+         "host": "Rebecca Staffelli",
+         "days": 96,
+         "slots": "13:00-16:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfQmVsbGlGZWxpY2ktMS5wbmc/-/0/0?r=47f484c6d627a445118e9298caf6c31b"
+      },
+      {
+         "name": "Good Times",
+         "host": "Melita Toniolo e Marco Santini",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNC8wNy9Qcm9ncmFtbWFfR29vZFRpbWVzLTMucG5n/-/0/0?r=f74b28075899016b3eb92cc0d7824435"
+      },
+      {
+         "name": "Cari Amici di R101",
+         "host": "Emanuela Maisano",
+         "days": 31,
+         "slots": "16:00-18:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9tYWlzYW5vLnBuZw/-/0/0?r=253d696ef324bba202361c4230491341"
+      },
+      {
+         "name": "Enjoy The Weekend",
+         "host": "Aldo Paolini",
+         "days": 96,
+         "slots": "16:00-20:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9Qcm9ncmFtbWFfRW5qb3lUaGVXZWVrZW5kLUFsZG9QYW9saW5pLnBuZw/-/0/0?r=3fba504389264ff38a41f713edf2bf93"
+      },
+      {
+         "name": "I Trafficanti di R101",
+         "host": "Dani, Ka e Pedro",
+         "days": 31,
+         "slots": "18:00-20:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8wOC9Qcm9ncmFtbWFfSVRyYWZmaWNhbnRpLTEucG5n/-/0/0?r=f08bc37570939a7991758490314ccfb6"
+      },
+      {
+         "name": "R101 Stories",
+         "host": "Jaki",
+         "days": 15,
+         "slots": "20:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9JYWtpLnBuZw/-/0/0?r=dc61af7090f691ccc4c99791c7eb5def"
+      },
+      {
+         "name": "Enjoy The Weekend",
+         "host": "Leonardo Regazzoni",
+         "days": 16,
+         "slots": "20:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9TcGVha2VyX0xlb25hcm9SZWdhenpvbmkucG5n/-/0/0?r=0e09787a2f0c1081abd6450f3b007503"
+      },
+      {
+         "name": "Nel Chill",
+         "host": "Leonardo Regazzoni e Jolanda Renga",
+         "days": 96,
+         "slots": "20:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wOS9SZW5nYS1SYWdhenpvbmktUjEwMS1jb3BpYS5wbmc/-/0/0?r=09ee8aa17ee9c4d1ec2bb89cea69cc64"
+      }
+   ]
+}

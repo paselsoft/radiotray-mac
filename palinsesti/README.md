@@ -11,6 +11,9 @@ per gli avvisi dei programmi seguiti.
 | Radio Monte Carlo | [radio-monte-carlo.json](radio-monte-carlo.json) | [radio-monte-carlo.md](radio-monte-carlo.md) |
 | Radio Italia | [radio-italia.json](radio-italia.json) | [radio-italia.md](radio-italia.md) |
 | Radio 105 | [radio-105.json](radio-105.json) | [radio-105.md](radio-105.md) |
+| R101 | [r101.json](r101.json) | [r101.md](r101.md) |
+| Virgin Radio | [virgin-radio.json](virgin-radio.json) | [virgin-radio.md](virgin-radio.md) |
+| RTL 102.5 | [rtl-1025.json](rtl-1025.json) | [rtl-1025.md](rtl-1025.md) |
 
 ## Come si aggiorna
 
@@ -28,7 +31,7 @@ per gli avvisi dei programmi seguiti.
    lo scaricano da GitHub (se GitHub non risponde usano quello che hanno dentro).
 
 Una radio nuova è un file nuovo con `name`, `match` (una parte dell'indirizzo dello stream, almeno 4 caratteri,
-minuscola), `source`, `updated`, `note`, `shows`, e una riga in questa tabella.
+minuscola; con `$` alla fine vale solo se l'indirizzo finisce così, per esempio `shoutcast.com/rtl-1025$`), `source`, `updated`, `note`, `shows`, e una riga in questa tabella.
 
 ## Fonti
 
