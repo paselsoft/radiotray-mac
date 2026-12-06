@@ -124,6 +124,32 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
         };
     });
     NSString *u = url.lowercaseString ?: @"";
+    // radio Rai (Radio 1, 2, 3 e Isoradio): logo di RaiPlay Sound, come per il programma in onda (src/RTOnAir.m)
+    static NSDictionary<NSString *, NSString *> *rai;
+    static dispatch_once_t raiOnce;
+    dispatch_once(&raiOnce, ^{
+        rai = @{
+        @"/1.mp3": @"https://www.raiplaysound.it/dl/img/2023/04/19/1681890954745_logo-radio-1-2048x2048.png",
+        @"/2.mp3": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639047094089_radio-2_600x6001.png",
+        @"/3.mp3": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639049150856_Radio%203_Logo%20RGB.png",
+        @"/6.mp3": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639049177629_radio-isoradio_600x6001.png",
+        @"cont=162834": @"https://www.raiplaysound.it/dl/img/2023/04/19/1681890954745_logo-radio-1-2048x2048.png",
+        @"cont=162063": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639047094089_radio-2_600x6001.png",
+        @"cont=162841": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639049150856_Radio%203_Logo%20RGB.png",
+        @"cont=173875": @"https://www.raiplaysound.it/dl/img/2021/12/09/1639049177629_radio-isoradio_600x6001.png",
+        };
+    });
+    if ([u containsString:@"icestreaming.rai.it"]) {
+        NSString *path = [u componentsSeparatedByString:@"?"].firstObject;
+        for (NSString *k in rai) if ([k hasPrefix:@"/"] && [path hasSuffix:k]) return rai[k];
+    }
+    if ([u containsString:@"mediapolis.rai.it"]) {
+        for (NSString *k in rai) {
+            if (![k hasPrefix:@"cont="]) continue;
+            NSRange r = [u rangeOfString:k];
+            if (r.location != NSNotFound && (NSMaxRange(r) == u.length || ![[NSCharacterSet decimalDigitCharacterSet] characterIsMember:[u characterAtIndex:NSMaxRange(r)]])) return rai[k];
+        }
+    }
     NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"(unitedradio\\.it|radiomontecarlo\\.net)/rmcweb(\\d{3})\\b" options:0 error:NULL];
     NSTextCheckingResult *m = [re firstMatchInString:u options:0 range:NSMakeRange(0, u.length)];
     return m ? rmc[[u substringWithRange:[m rangeAtIndex:2]]] : nil;

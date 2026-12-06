@@ -210,6 +210,9 @@ static class Program
         Eq(Artwork.KnownLogo("https://icy.unitedradio.it/rmcweb024"), null);   // Summer: niente logo sul sito
         Eq(Artwork.KnownLogo("http://icecast.unitedradio.it/RMC.mp3"), null);
         Eq(Artwork.KnownLogo(null), null);
+        Check(Artwork.KnownLogo("https://icestreaming.rai.it/6.mp3").Contains("isoradio"));
+        Check(Artwork.KnownLogo("https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=173875").Contains("isoradio"));
+        Check(Artwork.KnownLogo("https://icestreaming.rai.it/1.mp3").Contains("radio-1"));
         t = TrackInfo.FromStreamTitle("Azzurro * Adriano Celentano * 11712");
         Eq(t.Title, "Azzurro");
         Eq(t.Artist, "Adriano Celentano");
@@ -1033,6 +1036,13 @@ static class Program
         Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 22, 20, 0, 0))?.Subtitle, "con Giorgia Venturini");
         for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
             Check(Shows.OnAir(rmc.Shows, t) != null, "RMC senza programma alle " + t.ToString("ddd HH:mm"));
+        var ri = Shows.RadioForUrl(radios, "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/stream01/streamPlaylist.m3u8");
+        Eq(ri?.Name, "Radio Italia");
+        Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 16, 10, 0, 0))?.Name, "Paoletta");                       // lunedì
+        Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 18, 14, 0, 0))?.Name, "Mauro Marino");                   // mercoledì
+        Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 21, 17, 30, 0))?.Name, "Francesca Amendola");            // sabato
+        Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 16, 22, 0, 0)), null);                                   // On Air: solo musica
+        Check(ri.Shows.All(x => x.Cover != null));
         Console.WriteLine($"palinsesti.json: {radios.Count} radio, {radios.Sum(r => r.Shows.Count)} programmi");
     }
 

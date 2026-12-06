@@ -74,9 +74,20 @@ namespace RadioTray
             ["026"] = "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMC9STUNfUExBTkVUX1dlYlJhZGlvX3NwZWNpYWwtMTY1MDQ0NzIyMzA4Mi0yLmpwZy1wbGFuZXQtMi5qcGc/-/0/0?r=9e150cdc4f8f972a0aa3ea1d63eb0afe",
         };
 
-        /// <summary>Logo già noto per questo stream (web radio di RMC), oppure null.</summary>
+        // radio Rai (canale riconosciuto dall'indirizzo, come per il programma in onda): logo di RaiPlay Sound
+        private static readonly Dictionary<string, string> RaiLogos = new Dictionary<string, string>
+        {
+            ["rai-radio-1"] = "https://www.raiplaysound.it/dl/img/2023/04/19/1681890954745_logo-radio-1-2048x2048.png",
+            ["rai-radio-2"] = "https://www.raiplaysound.it/dl/img/2021/12/09/1639047094089_radio-2_600x6001.png",
+            ["rai-radio-3"] = "https://www.raiplaysound.it/dl/img/2021/12/09/1639049150856_Radio%203_Logo%20RGB.png",
+            ["rai-isoradio"] = "https://www.raiplaysound.it/dl/img/2021/12/09/1639049177629_radio-isoradio_600x6001.png",
+        };
+
+        /// <summary>Logo già noto per questo stream (web radio di RMC, Rai Radio 1/2/3 e Isoradio), oppure null.</summary>
         public static string KnownLogo(string streamUrl)
         {
+            string rai = OnAir.RaiChannel(streamUrl);
+            if (rai != null && RaiLogos.TryGetValue(rai, out var raiLogo)) return raiLogo;
             var m = System.Text.RegularExpressions.Regex.Match((streamUrl ?? "").ToLowerInvariant(), @"(unitedradio\.it|radiomontecarlo\.net)/rmcweb(\d{3})\b");
             return m.Success && RmcWebLogos.TryGetValue(m.Groups[2].Value, out var logo) ? logo : null;
         }

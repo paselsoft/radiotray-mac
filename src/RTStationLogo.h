@@ -20,7 +20,7 @@ typedef void (^RTLogoCompletion)(NSData *_Nullable imageData);
 /// Dimentica il logo in cache di una stazione (per esempio dopo averne scelto uno nuovo).
 - (void)forgetStationURL:(NSString *)url;
 
-/// Logo già noto per questo stream (web radio di RMC, "rmcweb001"…), oppure nil (testabile).
+/// Logo già noto per questo stream (web radio di RMC "rmcweb001"…, Rai Radio 1/2/3 e Isoradio), oppure nil (testabile).
 + (nullable NSString *)knownLogoForURL:(nullable NSString *)url;
 /// Logo migliore tra i risultati JSON dell'archivio: niente SVG (macOS 10.13 non li legge)
 /// né pagine di Facebook (testabile).

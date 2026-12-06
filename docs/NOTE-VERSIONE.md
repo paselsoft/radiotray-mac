@@ -17,6 +17,10 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 - **Loghi delle web radio di RMC** (RMC Hits, Jazz, 90, Cool…) anche con gli indirizzi edge.radiomontecarlo.net,
   dal sito di RMC
 - Palinsesto di RMC: conduttori di Take It Easy (Tamara Donà e Giancarlo Cattaneo)
+- **Palinsesto di Radio Italia** già pronto (dal sito ufficiale: dal lunedì al venerdì e nel fine settimana è diverso),
+  con le foto dei conduttori: "A seguire", "Palinsesto di oggi" e programmi seguiti anche per Radio Italia
+- **Loghi delle radio Rai** (Radio 1, 2, 3 e Isoradio) da RaiPlay Sound, quando l'archivio non li ha. Isoradio non
+  pubblica un palinsesto, quindi lì il programma in onda non c'è
 
 ### Novità della 1.29 (Mac e Windows 0.16.0)
 - **Radio Monte Carlo**: la diretta principale non manda i titoli dei brani (nemmeno sul suo sito), quindi ora c'è il

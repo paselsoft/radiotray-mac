@@ -310,7 +310,9 @@ qualità, stazione, artista e, se stretta, la copertina.
 ### 0.16.1: copertine e loghi
 - `Artwork.SearchUrl` con `country=it` (il negozio americano non ha molti brani italiani); primo artista anche prima
   di ";". `Artwork.KnownLogo`: loghi delle web radio RMC (`rmcweb001`…`rmcweb026`, su unitedradio.it o
-  radiomontecarlo.net) dal sito di RMC, usati quando la stazione non ha un "image".
+  radiomontecarlo.net) dal sito di RMC, e delle radio Rai (canale da `OnAir.RaiChannel`) da RaiPlay Sound, usati
+  quando la stazione non ha un "image". palinsesti.json: Radio Italia ("radioitaliasmi"), dai dati della pagina
+  ufficiale del palinsesto (settimana e fine settimana diversi; le fasce "On Air" sono solo musica).
 
 ### 0.16.0: Radio Monte Carlo
 - palinsesti.json: Radio Monte Carlo (solo la diretta, `match` "unitedradio.it/rmc.", "radiomontecarlo.net/rmc.";

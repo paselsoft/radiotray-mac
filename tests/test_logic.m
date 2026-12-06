@@ -408,6 +408,9 @@ static void testItalianExtras(void)
     CHECK_EQ([RTStationLogo knownLogoForURL:@"https://icy.unitedradio.it/rmcweb020"], [RTStationLogo knownLogoForURL:@"http://edge.radiomontecarlo.net/RMCWEB020"]);
     CHECK([RTStationLogo knownLogoForURL:@"https://icy.unitedradio.it/rmcweb024"] == nil);
     CHECK([RTStationLogo knownLogoForURL:@"http://icecast.unitedradio.it/RMC.mp3"] == nil);
+    CHECK([[RTStationLogo knownLogoForURL:@"https://icestreaming.rai.it/6.mp3"] containsString:@"isoradio"]);
+    CHECK([[RTStationLogo knownLogoForURL:@"https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=173875"] containsString:@"isoradio"]);
+    CHECK([RTStationLogo knownLogoForURL:@"https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=1738750"] == nil);
     t = [RTTrackInfo infoWithStreamTitle:@"U2~SILENCIO~X~2026" split:NO];
     CHECK_EQ(t.title, @"U2 - Silencio");
     // maiuscole solo se tutto il testo è maiuscolo
