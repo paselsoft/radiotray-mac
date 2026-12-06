@@ -10,7 +10,7 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
 ### Novità della 1.31 (Mac e Windows 0.18.0)
-- **Palinsesti di R101, Virgin Radio e RTL 102.5** già pronti, dai siti ufficiali, con conduttori (R101) e foto: il
+- **Palinsesti di R101, Virgin Radio e RTL 102.5** già pronti, dai siti ufficiali, con conduttori (R101, RTL) e foto: il
   programma in onda quando parla il conduttore e, durante le canzoni, accanto alla stazione; "A seguire", "Palinsesto
   di oggi" e programmi seguiti. Valgono per le dirette, non per le web radio (R101 '80, RTL 102.5 Groove…)
 - Gli speciali di una sola settimana (Champions League, X Factor…) sono sostituiti dal programma di sempre

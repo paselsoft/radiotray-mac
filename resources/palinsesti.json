@@ -1391,173 +1391,187 @@
          ],
          "source": "https://www.rtl.it/radio/palinsesto/lunedi/",
          "updated": "2026-12",
-         "note": "Settimana tipo dalle pagine ufficiali del palinsesto (dati del 6 dicembre 2026), con le foto; gli speciali (Champions League, X Factor) sono sostituiti dal programma di sempre. Solo la diretta: rtl-1025$ non comprende le web radio come RTL 102.5 Groove (rtl-1025-broandsis). RTL manda anche i titoli dei brani.",
+         "note": "Settimana tipo dalle pagine ufficiali del palinsesto (dati del 6 dicembre 2026), con le foto e i conduttori (dalle pagine dei programmi); gli speciali (Champions League, X Factor) sono sostituiti dal programma di sempre. Solo la diretta: rtl-1025$ non comprende le web radio come RTL 102.5 Groove (rtl-1025-broandsis). RTL manda anche i titoli dei brani.",
          "shows": [
             {
                "name": "I Nottambuli",
-               "host": "",
+               "host": "Vanessa Grey, Andrea De Sabato e Armando Piccolillo",
                "days": 63,
                "slots": "00:00-03:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/i-nottambuli-wide-site-nwinw.jpg"
             },
             {
                "name": "La Discoteca Nazionale",
-               "host": "",
+               "host": "Andrea De Sabato",
                "days": 64,
                "slots": "00:00-03:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/la-discoteca-nazionale-wide-site-sdkin.jpg"
             },
             {
                "name": "Crazy Club",
-               "host": "",
+               "host": "Alberto Bisi",
                "days": 30,
                "slots": "03:00-06:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/crazy-club-wide-site-imq6j.jpg"
             },
             {
                "name": "Ma la notte no",
-               "host": "",
+               "host": "Andrea Tuzio",
                "days": 97,
                "slots": "03:00-06:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/ma-la-notte-no-wide-site-xtn9j.jpg"
             },
             {
                "name": "Non Stop News",
-               "host": "",
+               "host": "Davide Giacalone, Massimo Lo Nigro, Ludovica Marafini e Barbara Sala",
                "days": 48,
                "slots": "06:00-08:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/non-stop-news-lun-gio-wide-site-2hpj3.jpg"
             },
             {
                "name": "Non Stop News",
-               "host": "",
-               "days": 79,
+               "host": "Lucrezia Bernardo, Lorenzo Dardano, Davide Giacalone, Enrico Galletti e Giusi Legrenzi",
+               "days": 15,
+               "slots": "06:00-09:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/non-stop-news-lun-gio-wide-site-2hpj3.jpg"
+            },
+            {
+               "name": "Non Stop News",
+               "host": "Davide Giacalone, Massimo Lo Nigro, Ludovica Marafini e Barbara Sala",
+               "days": 64,
                "slots": "06:00-09:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/non-stop-news-lun-gio-wide-site-2hpj3.jpg"
             },
             {
                "name": "Giletti 102.5",
-               "host": "",
+               "host": "Massimo Giletti, Barbara Sala e Luigi Santarelli",
                "days": 16,
                "slots": "08:00-09:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/giletti-1025-wide-site-de88a.jpg"
             },
             {
                "name": "Severgnini alle 8",
-               "host": "",
+               "host": "Barbara Sala e Beppe Severgnini",
                "days": 32,
                "slots": "08:00-09:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/severgnini-alle-8-wide-site-nquq6.jpg"
             },
             {
                "name": "La Famiglia Giù Al Nord",
-               "host": "",
+               "host": "Giulia Laura Abbiati, Jennifer Pressman, Sara Calogiuri e Luca Viscardi",
                "days": 31,
                "slots": "09:00-11:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/la-famiglia-gia-al-nord-wide-site-adj3h.jpg"
             },
             {
                "name": "Chi c'è c'è, chi non c'è non parla",
-               "host": "",
+               "host": "Armando Piccolillo e Dario Vanacore",
                "days": 32,
                "slots": "09:00-11:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/chi-c-a-c-a-chi-non-c-a-non-parla-wide-site-w3gyk.jpg"
             },
             {
                "name": "L'indignato speciale",
-               "host": "",
+               "host": "Enrico Galletti, Barbara Sala, Davide Giacalone e Andrea Pamparana",
                "days": 64,
                "slots": "09:00-11:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/l-indignato-speciale-wide-site-1hysf.jpg"
             },
             {
                "name": "W l'Italia",
-               "host": "",
+               "host": "Paola Di Benedetto, Carlo Elli e Carolina Russi Pettinelli",
                "days": 15,
                "slots": "11:00-13:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/w-l-italia-wide-site-wyi52.jpg"
             },
             {
                "name": "No problem - W l'Italia",
-               "host": "",
+               "host": "Paolo Cavallone, Carlo Elli, Charlie Gnocchi e Carolina Rey",
                "days": 112,
                "slots": "11:00-13:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/no-problem-w-l-italia-wide-site-ratlf.jpg"
             },
             {
                "name": "Miseria e nobiltà",
-               "host": "",
+               "host": "Conte Galè, Virginia Tschang e Diego Zappone",
                "days": 31,
                "slots": "13:00-15:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/miseria-e-nobilta-wide-site-th0v6.jpg"
             },
             {
                "name": "Hello Weekend",
-               "host": "",
+               "host": "Paolo Cavallone e Amelia Villano",
                "days": 96,
                "slots": "13:00-15:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/hello-weekend-wide-site-zc45p.jpg"
             },
             {
                "name": "The Flight",
-               "host": "",
+               "host": "Matteo Campese e La Zac",
                "days": 31,
                "slots": "15:00-17:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/the-flight-wide-site-yt1ca.jpg"
             },
             {
                "name": "Mai visto alla radio",
-               "host": "",
+               "host": "Andrea Salvati e Tommy Angelini",
                "days": 96,
                "slots": "15:00-17:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/mai-visto-alla-radio-wide-site-uybrn.jpg"
             },
             {
                "name": "Pop around the clock",
-               "host": "",
+               "host": "LaMario",
                "days": 16,
                "slots": "17:00-18:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/pop-around-the-clock-wide-site-y2tmr.jpg"
             },
             {
                "name": "Password",
-               "host": "",
+               "host": "Nicoletta Deponti e Fulvio Giuliani",
                "days": 15,
                "slots": "17:00-19:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/password-wide-site-watyc.jpg"
             },
             {
                "name": "Pop around the clock",
-               "host": "",
+               "host": "LaMario",
                "days": 96,
                "slots": "17:00-19:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/pop-around-the-clock-wide-site-y2tmr.jpg"
             },
             {
                "name": "'70'80'90 all'ora",
-               "host": "",
+               "host": "Massimo Alberti",
                "days": 16,
                "slots": "18:00-19:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/-70-80-90-all-ora-wide-site-kc8yx.jpg"
             },
             {
                "name": "Protagonisti",
-               "host": "",
+               "host": "Francesco Fredella, Gianni Simioli, Francesco Taranto e Alessandra Vatta",
                "days": 31,
                "slots": "19:00-21:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/protagonisti-wide-site-looa1.jpg"
             },
             {
                "name": "Shaker",
-               "host": "",
+               "host": "Emanuele Carocci e Giorgia Surina",
                "days": 96,
                "slots": "19:00-21:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/shaker-wide-site-df7we.jpg"
             },
             {
                "name": "Suite 102.5",
-               "host": "",
-               "days": 127,
+               "host": "Francesca Cheyenne, Stefania Iodice, Niccolò Giustini e Simone Palmieri",
+               "days": 31,
+               "slots": "21:00-24:00",
+               "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
+            },
+            {
+               "name": "Suite 102.5",
+               "host": "Mauro Corvino e Silvia Signore",
+               "days": 96,
                "slots": "21:00-24:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
             }
