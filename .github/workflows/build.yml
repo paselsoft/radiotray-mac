@@ -45,6 +45,8 @@ jobs:
           echo "Versione $v"
       - name: Versioni
         run: sw_vers && xcodebuild -version && clang --version
+      - name: Palinsesti (orari validi, nessuna sovrapposizione, file generati aggiornati)
+        run: python3 palinsesti/genera.py --check
       - name: Test della logica (preferiti, playlist, titoli)
         run: make test
       - name: Compilazione (x86_64, macOS 10.13)

@@ -70,7 +70,8 @@ namespace RadioTray
         private string _serviceProgram;       // programma in onda dal servizio della radio (Rai, Radio Italia), se c'è
         private string _serviceCover;         // la sua immagine (indirizzo)
         private Show _currentShow;            // programma in onda (palinsesto personale o già pronto), se non c'è un brano
-        private static readonly List<Shows.Radio> BuiltInSchedules = LoadBuiltInSchedules();               // mese della skin applicata: a mezzanotte del primo si cambia
+        private static List<Shows.Radio> BuiltInSchedules = LoadBuiltInSchedules();
+        private DateTime _nextSchedulesCheck = DateTime.Now.AddMinutes(2);   // palinsesti da GitHub: poco dopo l'avvio, poi ogni giorno               // mese della skin applicata: a mezzanotte del primo si cambia
 
         public TrayApp()
         {
@@ -1171,6 +1172,7 @@ namespace RadioTray
                 CheckFollowedShows(now);
             }
             if (now >= _nextSync) SyncStations(false);
+            if (now >= _nextSchedulesCheck) RefreshSchedules();
         }
 
         private void CheckAlarm(DateTime now)
@@ -1306,6 +1308,35 @@ namespace RadioTray
         }
 
         /// <summary>Guarda su GitHub (attraverso il proxy) se c'è una versione per Windows più nuova.</summary>
+        /// <summary>Scarica da GitHub i palinsesti aggiornati (una volta al giorno); se non risponde restano quelli che ci sono.</summary>
+        private void RefreshSchedules()
+        {
+            _nextSchedulesCheck = DateTime.Now.AddHours(24);
+            Task.Run(async () =>
+            {
+                using (var r = await Net.GetHeadersAsync(new Uri(Shows.OnlineUrl), false, TimeSpan.FromSeconds(20), CancellationToken.None).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) throw new NetException($"HTTP {(int)r.StatusCode}");
+                    return await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+                }
+            }).ContinueWith(t =>
+            {
+                if (t.IsFaulted) { Log.Write("Palinsesti non aggiornati da GitHub: " + t.Exception?.GetBaseException().Message); return; }
+                var radios = Shows.ParseBuiltIn(t.Result);
+                if (radios.Count == 0) { Log.Write("Palinsesti da GitHub non validi: si tengono quelli di prima"); return; }
+                try
+                {
+                    string old = File.Exists(SchedulesCache) ? File.ReadAllText(SchedulesCache, Encoding.UTF8) : null;
+                    if (old == t.Result) return;
+                    Ui.WriteText(SchedulesCache, t.Result);
+                }
+                catch (Exception e) { Log.Write("Palinsesti non salvati: " + e.Message); }
+                BuiltInSchedules = radios;
+                Log.Write($"Palinsesti aggiornati da GitHub: {string.Join(", ", radios.Select(x => x.Name))}");
+                UpdateCurrentShow(DateTime.Now);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
         #region Sito della stazione
 
         private readonly Dictionary<string, string> _homepages = new Dictionary<string, string>();   // indirizzo → sito trovato (null = nessuno)
@@ -1599,8 +1630,20 @@ namespace RadioTray
 
         #region Palinsesto
 
+        private static string SchedulesCache => Path.Combine(AppPaths.Folder, "palinsesti.json");
+
+        /// <summary>I palinsesti già pronti: l'ultima copia scaricata da GitHub, altrimenti quelli dentro l'app.</summary>
         private static List<Shows.Radio> LoadBuiltInSchedules()
         {
+            try
+            {
+                if (File.Exists(SchedulesCache))
+                {
+                    var cached = Shows.ParseBuiltIn(File.ReadAllText(SchedulesCache, Encoding.UTF8));
+                    if (cached.Count > 0) return cached;
+                }
+            }
+            catch (Exception e) { Log.Write("Palinsesti scaricati non leggibili: " + e.Message); }
             try
             {
                 using (var s = typeof(TrayApp).Assembly.GetManifestResourceStream("palinsesti.json"))

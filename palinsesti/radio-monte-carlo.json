@@ -1,0 +1,168 @@
+{
+   "order": 2,
+   "name": "Radio Monte Carlo",
+   "match": [
+      "unitedradio.it/rmc.",
+      "radiomontecarlo.net/rmc.",
+      "rmc.stream"
+   ],
+   "source": "https://www.radiomontecarlo.net/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo controllata sulla pagina ufficiale del palinsesto il 5 dicembre 2026; conduttori dalle pagine dei programmi. Solo la diretta principale (RMC.mp3, RMC.aac): le web radio rmcweb… mandano già i titoli. cover: foto del programma dal sito di RMC.",
+   "shows": [
+      {
+         "name": "Monte Carlo Nights",
+         "host": "Nick The Nightfly",
+         "days": 15,
+         "slots": "22:00-01:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDIwLTA4LTMxXzExXzE3XzMyX25pay1ybWMtcHJvZ3JhbW1pLTE1Njc0MjI0OTU3MzAtcG5nLTE1OTg4NjU0NzUwODJwbmctLnBuZw/-/0/0?r=4316e9c775b17c15c3861b2e34f01820"
+      },
+      {
+         "name": "Monte Carlo Nights Story",
+         "host": "Maggie Charlton",
+         "days": 16,
+         "slots": "22:00-24:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9STUMtcHJvZ3JhbW1pX01DTmlnaHRTdG9yeV9kZWYtMTY2MDYzNDc3OTk1Ny5qcGctbW9udGVfY2FybG9fbmlnaHRzX3N0b3J5LmpwZw/-/0/0?r=68a7e87826d9547f5e5b51d5fde91c9e"
+      },
+      {
+         "name": "Monte Carlo Nights Story",
+         "host": "Maggie Charlton",
+         "days": 96,
+         "slots": "22:00-01:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9STUMtcHJvZ3JhbW1pX01DTmlnaHRTdG9yeV9kZWYtMTY2MDYzNDc3OTk1Ny5qcGctbW9udGVfY2FybG9fbmlnaHRzX3N0b3J5LmpwZw/-/0/0?r=68a7e87826d9547f5e5b51d5fde91c9e"
+      },
+      {
+         "name": "Buddha Bar Monte Carlo",
+         "host": "",
+         "days": 32,
+         "slots": "00:00-01:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9STUNfcHJvZ3JhbW1pX0J1ZGRoYV8yMDIzLTE2NzQxNDU5MzA1MTguanBnLWJ1ZGRoYV9iYXIuanBn/-/0/0?r=e0f291fca658525fe0cb749fbc81f21b"
+      },
+      {
+         "name": "BlueMoon",
+         "host": "Ivano Lenny",
+         "days": 31,
+         "slots": "01:00-04:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMC9STUMtcHJvZ3JhbW1pX0JsdWVtb29uLTE2NDU2MzI1MDIzMDMtNS5qcGctYmx1ZW1vb24tNS5qcGc/-/0/0?r=115d717c7a16c90a8b0d8d8c04c52602"
+      },
+      {
+         "name": "La Boutique de la Musique – solo musica",
+         "host": "",
+         "days": 31,
+         "slots": "04:00-05:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9STUNfcHJvZ3JhbW1pX0xhLWJvdXRpcXVlLWRlLWxhLU11c2lxdWUtMS5wbmc/-/0/0?r=5bca9ffa40f884164d1d37ee6a6e2f71"
+      },
+      {
+         "name": "Breaking News",
+         "host": "Laura Ghislandi e Max Parisi",
+         "days": 31,
+         "slots": "05:00-07:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9DYWZmZWxsYXR0ZS1jb24tdGVfUk1DX3Byb2dyYW1taS5wbmc/-/0/0?r=848f0ace51633b0cf31669fc817a9250"
+      },
+      {
+         "name": "Bonjour Bonjour",
+         "host": "Monica Sala e Davide Lentini",
+         "days": 31,
+         "slots": "07:00-10:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9BbmRyby1NZXJrdV9EYXZpZGUtTGVudGluaV9Nb25pY2FTYWxhX1N0ZWZhbm8tQW5kcmVvbGlfUk1DX3Byb2dyYW1taS5wbmc/-/0/0?r=fbae11c77fb408f7f2403a5c346d055f"
+      },
+      {
+         "name": "Due come noi",
+         "host": "Rosaria Renna e Filippo Firli",
+         "days": 31,
+         "slots": "10:00-13:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMC9GaXJsaVJlbm5hX1JNQ19wcm9ncmFtbWktMTczNDk2NjE5ODc0MS5wbmctZHVlX2NvbWVfbm9pLnBuZw/-/0/0?r=39c3176db14b754975940fdf3df915ae"
+      },
+      {
+         "name": "La Boutique de la Musique",
+         "host": "",
+         "days": 31,
+         "slots": "13:00-14:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS8yMDI1LTA0LTI4XzExXzQyXzQxXzIwMjVfMDFfMjAtYW5kcmVhLW11bmFyaV9ybWNfcHJvZ3JhbW1pLTE3MzczODYyMTk4MjctcG5nLTE3NDU4NDA1MDA2NTkucG5nLWxhX2JvdXRpcXVlX2RlX2xhX211c2lxdWUucG5n/-/0/0?r=b4a7983d6970a768fbc458a0e0626fc3"
+      },
+      {
+         "name": "Happy Together",
+         "host": "Isabella Eleodori e Claudio Di Leo",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9STUNfX0VsZW9kb3JpX0RpLUxlb19Ub3AtMS5qcGc/-/0/0?r=82b71e91c24839cd9546bf9b5e8b1f19"
+      },
+      {
+         "name": "C’est la Vie",
+         "host": "",
+         "days": 31,
+         "slots": "16:00-18:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9DaGlhcmFMb3Jlbnp1dHRpX1JNQ19wcm9ncmFtbWktMTcwMzA3Mjg2MzM2NS5wbmctY19lc3RfbGFfdmllLnBuZw/-/0/0?r=ce257379b7800882e3587e817010df6a"
+      },
+      {
+         "name": "Take It Easy",
+         "host": "Tamara Donà e Giancarlo Cattaneo",
+         "days": 31,
+         "slots": "18:00-20:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HaWFuY2FybG8tQ2F0dGFuZW9fVGFtYXJhLURvbmEtMTY0MTIyMTg3NTY0Ni5wbmctdGFrZV9pdF9lYXN5LnBuZw/-/0/0?r=3bf87740d148449b8e260cf06b8cd1de"
+      },
+      {
+         "name": "In viaggio con DiMaggio",
+         "host": "Maurizio DiMaggio",
+         "days": 31,
+         "slots": "20:00-22:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9EaS1NYWdnaW8tTWF1cml6aW8tUk1DLXByb2dyYW1taS0xNTY3NDE1MzcxNzM2LnBuZy1kYWxsZV8xOV8wMF9hbGxlXzIyXzAwLnBuZw/-/0/0?r=e75de5465523353196492e02d7e7227f"
+      },
+      {
+         "name": "New Classics",
+         "host": "",
+         "days": 96,
+         "slots": "01:00-05:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9STUNfVG9wX0FudGVwcmltYV9OZXdDbGFzc2ljc18wMi0xNzE2OTg5NDAxOTE2LmpwZy1uZXdfY2xhc3NpY3MuanBn/-/0/0?r=52e31a55f0c0d0c8a089572f3f8c5e69"
+      },
+      {
+         "name": "Stefano Bragatto",
+         "host": "",
+         "days": 96,
+         "slots": "05:00-07:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9CcmFnYXR0by1STUMtcHJvZ3JhbW1pLTE1Njc0MjI1MzMwMDMucG5nLXN0ZWZhbm9fYnJhZ2F0dG8ucG5n/-/0/0?r=a9afa6ca016da6a83c57f978bb1c0ee2"
+      },
+      {
+         "name": "Stefano Gallarini",
+         "host": "",
+         "days": 96,
+         "slots": "07:00-10:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HYWxsYXJpbmktUk1DLXByb2dyYW1taS0xNTY3NDEyMzQwOTAwLnBuZy1zdGVmYW5vX2dhbGxhcmluaS5wbmc/-/0/0?r=c7d013015433b2aab94da21d891ef738"
+      },
+      {
+         "name": "Erina Martelli",
+         "host": "",
+         "days": 96,
+         "slots": "10:00-13:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9lcmluYS0xNTkzNDk4MjI3MDcwLnBuZy1lcmluYS5wbmc/-/0/0?r=e85594a7d1a9da2a93c68e25aaedf935"
+      },
+      {
+         "name": "Marco Porticelli",
+         "host": "",
+         "days": 96,
+         "slots": "13:00-16:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9Qb3J0aWNlbGxpLVJNQy1wcm9ncmFtbWktMTU2NzU5Njc1MDk0NS5wbmctbWFyY29fcG9ydGljZWxsaS5wbmc/-/0/0?r=74dd437fa1daffb88efe41ba34c31336"
+      },
+      {
+         "name": "Silvia Notargiacomo",
+         "host": "",
+         "days": 96,
+         "slots": "16:00-19:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wMS9TaWx2aWFfUk1DX3Byb2dyYW1taS5wbmc/-/0/0?r=1b45610c491ede041e8172bf7d7240e0"
+      },
+      {
+         "name": "Saturday Music",
+         "host": "Giorgia Venturini",
+         "days": 32,
+         "slots": "19:00-22:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS8yMDE5LTA5LTE3XzE4XzE2XzI1X2dpb3JnaWEtcm1jLXByb2dyYW1taS0xNTY3NDE2MjA5NDYzLXBuZy0xNTY4NzM3MTgxMjA5LnBuZy1zYXR1cmRheV9tdXNpYy5wbmc/-/0/0?r=ca80f1440c7d4f1bd8b3ee2adf87737e"
+      },
+      {
+         "name": "Sunday Music",
+         "host": "Giorgia Venturini",
+         "days": 64,
+         "slots": "19:00-22:00",
+         "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HaW9yZ2lhMi1STUMtcHJvZ3JhbW1pLTE1ODAzMDkxMTk2MDMucG5nLXN1bmRheV9tdXNpYy5wbmc/-/0/0?r=8b4408c37334fbf24fd86bdf0db1903b"
+      }
+   ]
+}

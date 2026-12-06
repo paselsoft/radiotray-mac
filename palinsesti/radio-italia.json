@@ -1,0 +1,117 @@
+{
+   "order": 3,
+   "name": "Radio Italia",
+   "match": [
+      "radioitaliasmi"
+   ],
+   "source": "https://www.radioitalia.it/palinsesto",
+   "updated": "2026-12",
+   "note": "Settimana tipo dal palinsesto ufficiale (dati della pagina, 6 dicembre 2026): dal lunedì al venerdì e il fine settimana sono diversi. Le fasce \"On Air\" (notte e sera) sono solo musica e non compaiono. Il nome del programma è quello dei conduttori, come sul sito; cover: foto dal sito di Radio Italia.",
+   "shows": [
+      {
+         "name": "Buone Nuove",
+         "host": "",
+         "days": 7,
+         "slots": "07:00-09:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/121741140-57b1ca73-cca3-42a2-8b16-906949cc8231.jpg"
+      },
+      {
+         "name": "Paoletta",
+         "host": "",
+         "days": 31,
+         "slots": "09:00-12:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/122238365-94a663f6-d4ef-4cce-8047-937fe4084475.jpg"
+      },
+      {
+         "name": "Classifica",
+         "host": "",
+         "days": 31,
+         "slots": "12:00-12:20",
+         "cover": "https://binaries.radioitalia.it/2026/09/28/142118768-335f0a83-2ada-4ee3-9fcb-0a54aef587cf.jpg"
+      },
+      {
+         "name": "Mario Volanti",
+         "host": "",
+         "days": 31,
+         "slots": "12:20-13:00",
+         "cover": "https://binaries.radioitalia.it/2026/09/28/142041784-cdf061b6-54b5-4ef9-b6ea-161cd43ebcd5.jpg"
+      },
+      {
+         "name": "Francesca Leto e Mauro Marino",
+         "host": "",
+         "days": 27,
+         "slots": "13:00-16:00",
+         "cover": "https://binaries.radioitalia.it/2026/05/20/133444060-d28a995f-c6be-4be9-952f-32ca1030f590.jpg"
+      },
+      {
+         "name": "Mauro Marino",
+         "host": "",
+         "days": 4,
+         "slots": "13:00-16:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/123310249-990a723c-a4a6-4b1c-9a1c-39fc18a188b7.jpg"
+      },
+      {
+         "name": "Giuditta Arecco e Marco Falivelli",
+         "host": "",
+         "days": 31,
+         "slots": "16:00-18:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/122335728-00a9e5fc-36ee-400e-94b4-5b7457ee98b5.jpg"
+      },
+      {
+         "name": "Daniela Cappelletti e Emiliano Picardi",
+         "host": "",
+         "days": 27,
+         "slots": "18:00-21:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/122407174-033de5d2-725c-4ab6-81fb-7844516b8102.jpg"
+      },
+      {
+         "name": "Emiliano Picardi",
+         "host": "",
+         "days": 4,
+         "slots": "18:00-21:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/130311778-c453bce6-b836-4fdc-8910-0e99550ce10f.jpg"
+      },
+      {
+         "name": "Fiorella Felisatti",
+         "host": "",
+         "days": 96,
+         "slots": "09:00-12:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/122431987-cb815dae-93de-488b-8183-2af384faed01.jpg"
+      },
+      {
+         "name": "Mario Volanti",
+         "host": "",
+         "days": 96,
+         "slots": "12:00-13:00",
+         "cover": "https://binaries.radioitalia.it/2026/09/28/142041784-cdf061b6-54b5-4ef9-b6ea-161cd43ebcd5.jpg"
+      },
+      {
+         "name": "Francesco Cataldo",
+         "host": "",
+         "days": 96,
+         "slots": "13:00-15:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/123352192-93572c84-1b59-4b14-a397-a536559e6fd6.jpg"
+      },
+      {
+         "name": "Edoardo Prelle",
+         "host": "",
+         "days": 96,
+         "slots": "15:00-17:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/125300296-cbf0129b-0a86-4059-bd1a-4cad23e88ca5.jpg"
+      },
+      {
+         "name": "Francesca Amendola",
+         "host": "",
+         "days": 96,
+         "slots": "17:00-19:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/122609842-9c2e03e7-edd8-470a-badd-0d5ed12cbabf.jpg"
+      },
+      {
+         "name": "Il Meglio delle Buone Nuove",
+         "host": "",
+         "days": 96,
+         "slots": "19:00-21:00",
+         "cover": "https://binaries.radioitalia.it/2025/11/19/121805120-ae582051-45e7-4d9d-9b64-4efbbe1f522c.jpg"
+      }
+   ]
+}

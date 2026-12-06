@@ -100,6 +100,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
 @property (nonatomic, strong) NSMenuItem *siteItem;         // "Apri il sito di …"
 @property (nonatomic, strong) NSMutableDictionary<NSString *, id> *homepages;   // indirizzo → sito trovato (NSNull = nessuno)
+@property (nonatomic, strong, nullable) NSData *schedulesData;   // palinsesti già pronti (scaricati o dell'app)
+@property (nonatomic, strong, nullable) NSDate *nextSchedulesCheck;
 @property (nonatomic, strong) NSMenuItem *syncItem;         // Preferenze ▸ Sincronizza le stazioni
 @property (nonatomic) BOOL syncing;
 @property (nonatomic, strong) NSDate *nextSync;
@@ -2131,6 +2133,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self updateCurrentShow];
     [self checkFollowedShows:now];
 
+    // palinsesti aggiornati da GitHub: un minuto dopo l'avvio, poi una volta al giorno
+    if (!self.nextSchedulesCheck) self.nextSchedulesCheck = [NSDate dateWithTimeIntervalSinceNow:60];
+    else if ([now compare:self.nextSchedulesCheck] != NSOrderedAscending) [self refreshSchedules];
+
     // sincronizzazione delle stazioni: poco dopo l'avvio, poi ogni 5 minuti
     if (self.settings.syncEnabled && (!self.nextSync || [now compare:self.nextSync] != NSOrderedAscending)) [self syncStations:NO];
 
@@ -3348,12 +3354,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             if ([s[@"group"] isEqual:self.currentGroup] && [s[@"station"] isEqual:self.currentStation]) [personal addObject:s];
     }
     // radio che non mandano né titoli né programma (Radio 24): il palinsesto già pronto, dall'indirizzo
-    static NSData *schedules;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
-        schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
-    });
+    NSData *schedules = [self builtInSchedules];
     NSString *url = self.currentGroup && self.currentStation
         ? [self.bookmarks stationNamed:self.currentStation inGroup:self.currentGroup].url : self.adhocStation.url;
     NSArray *builtIn = url ? [RTShows builtInShowsForURL:url schedules:schedules] : nil;
@@ -3400,15 +3401,52 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 #pragma mark - Programmi seguiti
 
+- (NSString *)schedulesCachePath
+{
+    return [[self.settings.bookmarksPath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"palinsesti.json"];
+}
+
+/// I palinsesti già pronti: l'ultima copia scaricata da GitHub, altrimenti quelli dentro l'app.
 - (NSData *)builtInSchedules
 {
-    static NSData *schedules;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
-        schedules = path ? [NSData dataWithContentsOfFile:path] : nil;
-    });
-    return schedules;
+    if (!self.schedulesData) {
+        NSData *cached = [NSData dataWithContentsOfFile:[self schedulesCachePath]];
+        if (cached && [RTShows allBuiltInShows:cached].count) {
+            self.schedulesData = cached;
+        } else {
+            NSString *path = [[NSBundle mainBundle] pathForResource:@"palinsesti" ofType:@"json"];
+            self.schedulesData = (path ? [NSData dataWithContentsOfFile:path] : nil) ?: [NSData data];
+        }
+    }
+    return self.schedulesData;
+}
+
+/// Scarica da GitHub i palinsesti aggiornati (poco dopo l'avvio, poi una volta al giorno): un palinsesto cambiato
+/// arriva senza una nuova versione. Se GitHub non risponde restano quelli che ci sono.
+- (void)refreshSchedules
+{
+    self.nextSchedulesCheck = [NSDate dateWithTimeIntervalSinceNow:24 * 3600];
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://raw.githubusercontent.com/paselsoft/radiotray-mac/main/resources/palinsesti.json"]
+                                                       cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
+    [req setValue:@"RadioTray-Mac (https://github.com/paselsoft/radiotray-mac)" forHTTPHeaderField:@"User-Agent"];
+    __weak typeof(self) weakSelf = self;
+    [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger code = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            if (code != 200 || ![RTShows allBuiltInShows:data].count) {
+                NSLog(@"RadioTray: palinsesti non aggiornati da GitHub (HTTP %ld, %@)", (long)code, error.localizedDescription ?: @"");
+                return;
+            }
+            if ([data isEqualToData:[NSData dataWithContentsOfFile:[strongSelf schedulesCachePath]] ?: [NSData data]]) return;
+            [data writeToFile:[strongSelf schedulesCachePath] atomically:YES];
+            strongSelf.schedulesData = data;
+            NSLog(@"RadioTray: palinsesti aggiornati da GitHub");
+            strongSelf.currentShow = nil;   // si ricalcola con i dati nuovi
+            [strongSelf updateCurrentShow];
+        });
+    }] resume];
 }
 
 /// I programmi della stazione scelta: palinsesto personale e già pronto.

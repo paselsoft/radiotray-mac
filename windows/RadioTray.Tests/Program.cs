@@ -1036,6 +1036,13 @@ static class Program
         Eq(Shows.OnAir(rmc.Shows, new DateTime(2026, 11, 22, 20, 0, 0))?.Subtitle, "con Giorgia Venturini");
         for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
             Check(Shows.OnAir(rmc.Shows, t) != null, "RMC senza programma alle " + t.ToString("ddd HH:mm"));
+        var r105 = Shows.RadioForUrl(radios, "http://icecast.unitedradio.it/Radio105.mp3");
+        Eq(r105?.Name, "Radio 105");
+        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/105Hits.mp3"), null);
+        Eq(Shows.OnAir(r105.Shows, new DateTime(2026, 11, 16, 8, 0, 0))?.Name, "Tutto Esaurito");
+        Eq(Shows.OnAir(r105.Shows, new DateTime(2026, 11, 21, 15, 0, 0))?.Subtitle, "con Jake La Furia");
+        for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))
+            Check(Shows.OnAir(r105.Shows, t) != null, "105 senza programma alle " + t.ToString("ddd HH:mm"));
         var ri = Shows.RadioForUrl(radios, "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/stream01/streamPlaylist.m3u8");
         Eq(ri?.Name, "Radio Italia");
         Eq(Shows.OnAir(ri.Shows, new DateTime(2026, 11, 16, 10, 0, 0))?.Name, "Paoletta");                       // lunedì

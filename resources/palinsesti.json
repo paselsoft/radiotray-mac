@@ -1,6 +1,6 @@
 {
    "version": 1,
-   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome del podcast se diverso dal programma, \"-\" se non c'è. cover (facoltativo, per programma): indirizzo della foto del programma, al posto della copertina del podcast.",
+   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. File generato da palinsesti/genera.py con i file della cartella palinsesti/ (uno per radio): si modificano quelli. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome del podcast se diverso dal programma, \"-\" se non c'è. cover (facoltativo, per programma): indirizzo della foto del programma, al posto della copertina del podcast.",
    "radios": [
       {
          "name": "Radio 24",
@@ -797,6 +797,263 @@
                "days": 96,
                "slots": "19:00-21:00",
                "cover": "https://binaries.radioitalia.it/2025/11/19/121805120-ae582051-45e7-4d9d-9b64-4efbbe1f522c.jpg"
+            }
+         ]
+      },
+      {
+         "name": "Radio 105",
+         "match": [
+            "unitedradio.it/radio105.",
+            "radio105.stream"
+         ],
+         "source": "https://www.105.net/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), giorno per giorno, con conduttori e foto. Solo la diretta principale (Radio105.mp3, Radio105.aac): le web radio 105 (Hits, Classics…) mandano già i titoli.",
+         "shows": [
+            {
+               "name": "Lo Zoo di 105 Compilation",
+               "host": "Marco Mazzoli, Noise e Alisei & Co.",
+               "days": 1,
+               "slots": "00:00-01:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzUwXzE0XzIwMjRfMDFfMTYtem9vXzEwNV9wcm9ncmFtbWFfZGpfLTMtMTcwNTQwNDMwNzM0NC1wbmcucG5n/-/0/0?r=ae919e2befb0179d632d5aabdbeb23f6"
+            },
+            {
+               "name": "Lo Zoo di 105",
+               "host": "Marco Mazzoli, Noise e Alisei & Co.",
+               "days": 30,
+               "slots": "00:00-01:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzUwXzE0XzIwMjRfMDFfMTYtem9vXzEwNV9wcm9ncmFtbWFfZGpfLTMtMTcwNTQwNDMwNzM0NC1wbmcucG5n/-/0/0?r=ae919e2befb0179d632d5aabdbeb23f6"
+            },
+            {
+               "name": "105 InDaKlubb",
+               "host": "Andrea Belli",
+               "days": 96,
+               "slots": "00:00-04:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8xMDVJbmRha2x1YmJfQW5kcmVhQmVsbGlfMTA1X1Byb2dyYW1tYV9Eai0xNjExMjM1MzU5NjUzLTMucG5nLTEwNV9pbmRha2x1YmItMy5wbmc/-/0/0?r=c471b541246ad37b809d5f2ef83a660b"
+            },
+            {
+               "name": "105 Mi Casa",
+               "host": "Max Brigante",
+               "days": 31,
+               "slots": "01:00-02:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8xMDVtaWNhc2EucG5n/-/0/0?r=58399a124384dd8c2bdf34308da9a707"
+            },
+            {
+               "name": "105 Friends",
+               "host": "Tony, Ross & Manola",
+               "days": 31,
+               "slots": "02:00-04:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SYWRpby0xMDVfMDFfMTJfMjU0MzY5LnBuZw/-/0/0?r=5a0fe74bd7d2907fb147ba8ea5146a1a"
+            },
+            {
+               "name": "105 Music & Cars",
+               "host": "Dario Spada & Lodovica Comello",
+               "days": 31,
+               "slots": "04:00-06:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9sb2RvX2RhcmlvLnBuZw/-/0/0?r=89fc8b0616dfb8a6568abb671bc4914f"
+            },
+            {
+               "name": "105 Detox",
+               "host": "",
+               "days": 96,
+               "slots": "04:00-06:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzI0XzI5X2RldG94LTE1Nzg2NDYwMzYwMDgtcG5nLnBuZw/-/0/0?r=9d614c08c9eb855d81ab77c9653f235d"
+            },
+            {
+               "name": "Avanti avanti c’è posto!",
+               "host": "",
+               "days": 63,
+               "slots": "06:00-07:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8xNDk5MjQzMTM2MjU3cG5nLS5wbmc/-/0/0?r=3f6b0725fa73e3159253bddee7df4bce"
+            },
+            {
+               "name": "105 Superweekend",
+               "host": "Niccolò Torielli",
+               "days": 64,
+               "slots": "06:00-09:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8wOC9OaWNjb2xvX1RvcmllbGxpXzEwNV9Qcm9ncmFtbWFfRGoyLTE3NDA3Mzk4NjYyMDAtNC5wbmctMTA1X3N1cGVyd2Vla2VuZC00LnBuZw/-/0/0?r=042cba779023a91aa3a0a2f9a45b6c15"
+            },
+            {
+               "name": "Tutto Esaurito Replay",
+               "host": "Marco Galli & la Ciurma",
+               "days": 32,
+               "slots": "07:00-09:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA3LTExXzAzXzA3X3R1dHRvLWVzYXVyaXRvXzEwNV9wcm9ncmFtbWFfZGotMTY2OTk2OTE2ODA2MS1wbmcucG5n/-/0/0?r=2123824d5544e59f0f24ef9eb9f7d91e"
+            },
+            {
+               "name": "Tutto Esaurito",
+               "host": "Marco Galli & la ciurma",
+               "days": 31,
+               "slots": "07:00-10:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi90dXR0by1lc2F1cml0b18xMDVfcHJvZ3JhbW1hX2RqLnBuZw/-/0/0?r=a28cf0d145c47f3c174b25da7f3fb771"
+            },
+            {
+               "name": "Tutto bene a 105",
+               "host": "Dario Micolani & Edoardo Mecca",
+               "days": 96,
+               "slots": "09:00-11:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9EQVJJTy1FRE8tUE5HLVNGT05ETy1UUkFTUEFSRU5URS0xLnBuZw/-/0/0?r=7b1c874a394ce12a84a0e00d7e0680bf"
+            },
+            {
+               "name": "105 Friends",
+               "host": "Tony, Ross & Manola",
+               "days": 31,
+               "slots": "10:00-12:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9SYWRpby0xMDVfMDFfMTJfMjU0MzY5LnBuZw/-/0/0?r=5a0fe74bd7d2907fb147ba8ea5146a1a"
+            },
+            {
+               "name": "105 Village",
+               "host": "Manola Moslehi",
+               "days": 32,
+               "slots": "11:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9NYW5vbGFfMTA1X1Byb2dyYW1tYV9EajItMTczOTE3ODYwMDIyMy0zLnBuZy0xMDVfdmlsbGFnZS0zLnBuZw/-/0/0?r=9f7c45b45c9ccbfc61a41c986d29a142"
+            },
+            {
+               "name": "105 Loves Music",
+               "host": "Mariasole Pollio",
+               "days": 64,
+               "slots": "11:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzI5XzIzX21hcmlhc29sZV9wb2xsaW9fNF8xMDVfcHJvZ3JhbW1hX2RqLTE2OTU5NzcyMzQ5NjMtcG5nLnBuZw/-/0/0?r=811150aa49e3d7ceabaea0b7fedfa641"
+            },
+            {
+               "name": "105 Take Away",
+               "host": "Daniele & Camilla",
+               "days": 2,
+               "slots": "12:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzQzXzEyXzIwMjVfMDFfMTYtY2FtaWxsYS1naGluaV9kYW5pZWxlLWJhdHRhZ2xpYV8xMDVfcHJvZ3JhbW1hX2RqXy0zLTE3MzcwMzc4MTM1ODctcG5nLnBuZw/-/0/0?r=be6688b4e4d98d3693b455c2337e2e73"
+            },
+            {
+               "name": "105 Take Away",
+               "host": "Daniele Battaglia & Diletta Leotta",
+               "days": 8,
+               "slots": "12:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9EYW5pZWxlLUJhdHRhZ2xpYV9EaWxldHRhLUxlb3R0YV8xMDVfUHJvZ3JhbW1hX0RqMS0xNjk5MzcxMjg1MzM2cG5nLTEwNV90YWtlX2F3YXktMTMxLnBuZw/-/0/0?r=232a27c10bbce76fac8d9982d93552ad"
+            },
+            {
+               "name": "105 Take Away",
+               "host": "Daniele, Jake & Camilla",
+               "days": 21,
+               "slots": "12:00-13:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wNy9qYWtlX2JhdHRhZ2xpYV9naGluaS5wbmc/-/0/0?r=b11323976e2c8f7d1abbd59bb4ce7842"
+            },
+            {
+               "name": "Gli Squizzati di 105",
+               "host": "Enrico Papi, Ludovica e Rebecca",
+               "days": 31,
+               "slots": "13:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wNi9wYXBpX2ZyYXNjYV9wYXBpLnBuZw/-/0/0?r=54d859e370cf43574ffb47471c02d38f"
+            },
+            {
+               "name": "105 Open Club",
+               "host": "Bryan",
+               "days": 96,
+               "slots": "13:00-14:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzIxXzMzXzIwMjRfMTBfMDctYnJ5YW5fMl8xMDVfcHJvZ3JhbW1hX2RqLTE3MjgyODg0ODE3MDMtcG5nLnBuZw/-/0/0?r=829ce2b7f1fed263c08db24b7809d15e"
+            },
+            {
+               "name": "Lo Zoo di 105 Compilation",
+               "host": "Marco Mazzoli, Noise e Alisei & Co.",
+               "days": 3,
+               "slots": "14:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzUwXzE0XzIwMjRfMDFfMTYtem9vXzEwNV9wcm9ncmFtbWFfZGpfLTMtMTcwNTQwNDMwNzM0NC1wbmcucG5n/-/0/0?r=ae919e2befb0179d632d5aabdbeb23f6"
+            },
+            {
+               "name": "Lo Zoo di 105",
+               "host": "Marco Mazzoli, Noise e Alisei & Co.",
+               "days": 28,
+               "slots": "14:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzUwXzE0XzIwMjRfMDFfMTYtem9vXzEwNV9wcm9ncmFtbWFfZGpfLTMtMTcwNTQwNDMwNzM0NC1wbmcucG5n/-/0/0?r=ae919e2befb0179d632d5aabdbeb23f6"
+            },
+            {
+               "name": "Jake Hit Up!",
+               "host": "Jake La Furia",
+               "days": 96,
+               "slots": "14:00-16:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9KYWtlaGl0dXAucG5n/-/0/0?r=fe34529c6489e75b4541d5ad73c8f020"
+            },
+            {
+               "name": "105 Music & Cars",
+               "host": "Dario Spada & Lodovica Comello",
+               "days": 31,
+               "slots": "16:00-18:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9sb2RvX2RhcmlvLnBuZw/-/0/0?r=89fc8b0616dfb8a6568abb671bc4914f"
+            },
+            {
+               "name": "105 Après-ski",
+               "host": "Niccolò Torielli",
+               "days": 96,
+               "slots": "16:00-18:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA3LTE0XzU4XzMzXzIwMjZfMDFfMDctcmFkaW9fMTA1XzAxXzEyXzI1MzQ1NC0xNzY3NzgwNTcwNTMyLXBuZy5wbmc/-/0/0?r=c332033bc696bbbe96baf49795bce8c1"
+            },
+            {
+               "name": "La Carovana di 105",
+               "host": "Paolino, Martin & Linda Pani",
+               "days": 31,
+               "slots": "18:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9MSU5EQV9QQU9MSU5PX01BUlRJTi5wbmc/-/0/0?r=954044d5a9f5d3b03454a1c326239e2b"
+            },
+            {
+               "name": "105 Mindset",
+               "host": "Moko",
+               "days": 96,
+               "slots": "18:00-20:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzExXzMxXzIwMjRfMDdfMjYtMjAyNC0wNy0yNl8xN18zMV8xOF9tb2tvXzNfMTA1X3Byb2dyYW1tYV9kai0xNjk2NDE0MDUzMjkzLXBuZy0xNzIyMDA3OTE4MDY1LXBuZy5wbmc/-/0/0?r=0ccb98b137ea8a57a711441da5d3630a"
+            },
+            {
+               "name": "105 Mi Casa",
+               "host": "Max Brigante",
+               "days": 14,
+               "slots": "20:00-21:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8xMDVtaWNhc2EucG5n/-/0/0?r=58399a124384dd8c2bdf34308da9a707"
+            },
+            {
+               "name": "Mi Casa Live",
+               "host": "Max Brigante",
+               "days": 17,
+               "slots": "20:00-21:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8xMDVtaWNhc2EucG5n/-/0/0?r=58399a124384dd8c2bdf34308da9a707"
+            },
+            {
+               "name": "105 Mamacita",
+               "host": "Max Brigante",
+               "days": 96,
+               "slots": "20:00-21:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzQyXzQxX21heC1icmlnYW50ZV9tYW1hY2l0YTFfMTA1X3Byb2dyYW1tYV9kai0xNjk4MDcxMTE5MTc1LXBuZy5wbmc/-/0/0?r=4e561ad7787326297efad27153ccb8de"
+            },
+            {
+               "name": "105 Night Express",
+               "host": "Alessandro Sansone & Lucilla Agosti",
+               "days": 31,
+               "slots": "21:00-23:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi9OaWdodEV4cHJlc3MucG5n/-/0/0?r=c70741b371d20c9654156fe9ba749291"
+            },
+            {
+               "name": "105 Miami",
+               "host": "Vicky",
+               "days": 96,
+               "slots": "21:00-23:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzUzXzU2X3ZpY2t5XzEwNV9wcm9ncmFtbWFfZGotMTYxMTIzNTI5ODkzOC1wbmcucG5n/-/0/0?r=07015b9778cfb19347b0f26035309ce5"
+            },
+            {
+               "name": "Lo Zoo di 105",
+               "host": "Marco Mazzoli, Noise e Alisei & Co.",
+               "days": 15,
+               "slots": "23:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIyXzUwXzE0XzIwMjRfMDFfMTYtem9vXzEwNV9wcm9ncmFtbWFfZGpfLTMtMTcwNTQwNDMwNzM0NC1wbmcucG5n/-/0/0?r=ae919e2befb0179d632d5aabdbeb23f6"
+            },
+            {
+               "name": "105 Swipe Up RMX",
+               "host": "",
+               "days": 16,
+               "slots": "23:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA5LTAwXzAzXzQ0XzIwMjRfMDFfMTItMTA1c3dpcGV1cF8xMDVfcHJvZ3JhbW1hX2RqLTE3MDUwNzU1MzIxODEtcG5nLnBuZw/-/0/0?r=6ad676cb4a87fe56aa308e99176df1c9"
+            },
+            {
+               "name": "105 VidaLoca",
+               "host": "",
+               "days": 96,
+               "slots": "23:00-24:00",
+               "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzQ5XzUyXzIwMjVfMDFfMDktdmlkYWxvY2FfMTA1X3Byb2dyYW1tYV9kai0xNzM2NDE3NzcxNzI3LXBuZy5wbmc/-/0/0?r=1897e93e105dba6e76533ddb81dace70"
             }
          ]
       }

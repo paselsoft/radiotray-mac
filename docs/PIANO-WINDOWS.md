@@ -307,6 +307,13 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.17.0: palinsesti in una cartella, aggiornati da GitHub
+- `palinsesti/`: un file `.json` per radio (Radio 24, RMC, Radio Italia, Radio 105) e `genera.py`, che controlla
+  orari e sovrapposizioni, scrive le tabelle `.md` e il file unico `resources/palinsesti.json` (dentro l'app). In CI
+  `genera.py --check`. Radio 105: solo la diretta (`match` "unitedradio.it/radio105.").
+- L'app scarica `resources/palinsesti.json` dal ramo main (`Shows.OnlineUrl`) 2 minuti dopo l'avvio e poi ogni 24 ore,
+  lo salva in `%APPDATA%\RadioTray\palinsesti.json` e lo usa al posto di quello incorporato (se è valido).
+
 ### 0.16.1: copertine e loghi
 - `Artwork.SearchUrl` con `country=it` (il negozio americano non ha molti brani italiani); primo artista anche prima
   di ";". `Artwork.KnownLogo`: loghi delle web radio RMC (`rmcweb001`…`rmcweb026`, su unitedradio.it o

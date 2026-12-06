@@ -211,6 +211,12 @@ namespace RadioTray
                 ? l.OfType<Dictionary<string, object>>().Select(ShowFromJson).Where(s => s.Name.Length > 0 && SlotsFromString(s.Slots) != null).ToList()
                 : new List<Show>();
 
+        /// <summary>
+        /// palinsesti.json sempre aggiornato (cartella palinsesti/ del repository, ramo main): l'app lo scarica una volta
+        /// al giorno, così un palinsesto cambiato arriva senza una nuova versione.
+        /// </summary>
+        public const string OnlineUrl = "https://raw.githubusercontent.com/paselsoft/radiotray-mac/main/resources/palinsesti.json";
+
         /// <summary>Il file palinsesti.json; elenco vuoto se non è valido.</summary>
         public static List<Radio> ParseBuiltIn(string json)
         {

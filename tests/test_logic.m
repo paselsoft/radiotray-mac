@@ -1348,6 +1348,11 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTShows showOnAir:rmc date:at(20, 23, 0) calendar:cal][@"name"], @"Monte Carlo Nights Story");
             CHECK_EQ([RTShows showOnAir:rmc date:at(21, 0, 30) calendar:cal][@"name"], @"Buddha Bar Monte Carlo");
             CHECK_EQ([RTShows showOnAir:rmc date:at(22, 20, 0) calendar:cal][@"host"], @"Giorgia Venturini");
+            // 1.30: Radio 105 (solo la diretta principale)
+            NSArray *r105 = [RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:real];
+            CHECK_EQ([RTShows showOnAir:r105 date:at(16, 8, 0) calendar:cal][@"name"], @"Tutto Esaurito");
+            CHECK_EQ([RTShows showOnAir:r105 date:at(21, 15, 0) calendar:cal][@"name"], @"Jake Hit Up!");
+            CHECK([RTShows builtInShowsForURL:@"http://icy.unitedradio.it/105Hits.mp3" schedules:real] == nil);
             // 1.20.1: copertina del programma dal suo podcast (editore "podcasts" della radio)
             NSData *sched2 = D(@"{\"radios\":[{\"name\":\"Radio 24\",\"match\":[\"radio24\"],\"podcasts\":\"Radio 24\","
                                "\"shows\":[{\"name\":\"Melog (replica)\",\"days\":127,\"slots\":\"00:00-24:00\"},"

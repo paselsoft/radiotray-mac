@@ -9,6 +9,14 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.30 (Mac e Windows 0.17.0)
+- **Palinsesto di Radio 105** già pronto (la diretta principale manda solo "Radio 105"): programma in onda con
+  conduttori e foto, giorno per giorno come sul sito ufficiale, "A seguire", "Palinsesto di oggi" e programmi seguiti
+- **Palinsesti sempre aggiornati**: i palinsesti già pronti (Radio 24, Radio Monte Carlo, Radio Italia, Radio 105) ora
+  stanno nella cartella [palinsesti](palinsesti) del progetto, un file per radio con la sua tabella leggibile. RadioTray
+  li scarica da lì una volta al giorno: quando un palinsesto cambia arriva senza una nuova versione (se GitHub non
+  risponde si usano quelli che ci sono)
+
 ### Novità della 1.29.1 (Mac e Windows 0.16.1)
 - **Copertine**: si cercano sul catalogo italiano di Apple Music, che ha anche i brani italiani (Coez, Patrizia…) oltre a
   quelli internazionali; trovate anche con più artisti separati da punto e virgola ("Massive Attack; Shara Nelson")

@@ -1,0 +1,37 @@
+# Palinsesti già pronti
+
+Le radio che non mandano né il titolo del brano né il nome del programma (Radio 24, la diretta di Radio Monte Carlo,
+Radio 105) e quelle che lo mandano solo a volte (Radio Italia) hanno qui il loro palinsesto della settimana tipo.
+RadioTray lo usa per mostrare il programma in onda con i conduttori e la foto, "A seguire", il "Palinsesto di oggi" e
+per gli avvisi dei programmi seguiti.
+
+| Radio | File | Tabella |
+|---|---|---|
+| Radio 24 | [radio24.json](radio24.json) | [radio24.md](radio24.md) |
+| Radio Monte Carlo | [radio-monte-carlo.json](radio-monte-carlo.json) | [radio-monte-carlo.md](radio-monte-carlo.md) |
+| Radio Italia | [radio-italia.json](radio-italia.json) | [radio-italia.md](radio-italia.md) |
+| Radio 105 | [radio-105.json](radio-105.json) | [radio-105.md](radio-105.md) |
+
+## Come si aggiorna
+
+1. Si modifica il file `.json` della radio (anche dal sito di GitHub, con la matita). Formato di ogni programma:
+   `{"name": "La Zanzara", "host": "Giuseppe Cruciani", "days": 31, "slots": "18:30-21:00"}`
+   - `days`: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64, si
+     sommano (dal lunedì al venerdì = 31, sabato e domenica = 96, tutti i giorni = 127);
+   - `slots`: una o più fasce "HH:MM-HH:MM" separate da virgole; "22:00-01:00" passa la mezzanotte, "23:00-24:00"
+     finisce a mezzanotte;
+   - facoltativi: `cover` (foto del programma, indirizzo https), `podcast` (nome del podcast per la copertina, "-"
+     se non c'è).
+2. Si esegue `python3 palinsesti/genera.py`: controlla orari e sovrapposizioni, rigenera le tabelle `.md` e il file
+   unico `resources/palinsesti.json`. La compilazione su GitHub ripete il controllo (`--check`).
+3. Una volta su `main`, le app già installate ricevono il palinsesto aggiornato entro un giorno, senza nuova versione:
+   lo scaricano da GitHub (se GitHub non risponde usano quello che hanno dentro).
+
+Una radio nuova è un file nuovo con `name`, `match` (una parte dell'indirizzo dello stream, almeno 4 caratteri,
+minuscola), `source`, `updated`, `note`, `shows`, e una riga in questa tabella.
+
+## Fonti
+
+Ogni palinsesto è ricavato dalla pagina ufficiale della radio (campo `source`), con la data del controllo. Nella
+cartella [fonti](fonti) ci sono i documenti di partenza (per esempio quelli preparati con manus.ai), da controllare
+sempre sul sito: per Radio Italia, per esempio, riportava per tutta la settimana il palinsesto del fine settimana.
