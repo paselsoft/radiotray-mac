@@ -223,6 +223,9 @@ static class Program
         Check(merged.Contains("nuovo") && !merged.Contains("bbbb"));     // B: quello scaricato è più nuovo
         Check(merged.Contains("cccc"));                                  // C: solo su GitHub
         Check(Shows.MergeSchedules(app, "non è json").Contains("bbbb"));
+        string appFm = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"],\"fm\":{\"SI\":[\"90.8\"]},\"shows\":[]}]}";
+        string netNoFm = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"],\"shows\":[]}]}";
+        Check(Shows.MergeSchedules(appFm, netNoFm).Contains("90.8"));   // il campo nuovo dell'app resta
         Check(Shows.MergeSchedules(app, null).Contains("bbbb"));
         t = TrackInfo.FromStreamTitle("Azzurro * Adriano Celentano * 11712");
         Eq(t.Title, "Azzurro");
@@ -1083,7 +1086,9 @@ static class Program
         var r105fm = radios.First(x => x.Name == "Radio 105");
         Eq(Shows.DescribeFm(Shows.FmFor(r105fm, "SI", out bool other2), false), "FM 105.7");   // solo la città: si usa quella
         Check(other2);
-        Eq(Shows.FmFor(radios.First(x => x.Name == "Radio 24"), "RM", out _), null);
+        Eq(Shows.DescribeFm(Shows.FmFor(radios.First(x => x.Name == "Radio 24"), "RM-città", out _), false), "FM 107.9");
+        Eq(Shows.DescribeFm(Shows.FmFor(Shows.RadioForUrl(radios, "https://icestreaming.rai.it/2.mp3"), "SI-città", out _), false), "FM 92.5");
+        Eq(Shows.RadioForUrl(radios, "https://icestreaming.rai.it/2.mp3").Shows.Count, 0);   // il programma Rai arriva dal servizio
         Eq(Shows.FmFor(dj, null, out _), null);
         foreach (var name in new[] { "R101", "Virgin Radio", "RTL 102.5", "Radiofreccia", "Radio Deejay", "Radio Capital", "Radio Kiss Kiss", "Radio Subasio", "RDS 100% Grandi Successi" })
         {

@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `shoutcast.com/radiofrecc
 
 File generato da `genera.py`: si modifica `radiofreccia.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 102.1 |
+| Siena (città) | 93.2 |
+
+Fonte delle frequenze: manus.ai (dicembre 2026, da verificare sui siti ufficiali)
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

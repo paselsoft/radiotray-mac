@@ -1,0 +1,23 @@
+{
+   "order": 16,
+   "name": "Rai Radio 2",
+   "match": [
+      "icestreaming.rai.it/2.mp3",
+      "cont=162063"
+   ],
+   "source": "https://www.raiplaysound.it/",
+   "updated": "2026-12",
+   "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
+   "shows": [],
+   "fm": {
+      "SI-città": [
+         "92.5",
+         "90.55"
+      ],
+      "RM-città": [
+         "91.7",
+         "91.2"
+      ]
+   },
+   "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+}

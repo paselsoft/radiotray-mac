@@ -192,5 +192,19 @@
          "slots": "21:00-24:00",
          "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
       }
-   ]
+   ],
+   "fm": {
+      "SI-città": [
+         "102.5",
+         "101.2",
+         "103.5"
+      ],
+      "RM-città": [
+         "102.5",
+         "91.5",
+         "92.2",
+         "92.4"
+      ]
+   },
+   "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
 }

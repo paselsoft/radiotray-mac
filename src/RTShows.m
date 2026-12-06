@@ -136,7 +136,15 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     for (id r in mine) {
         id other = nil;
         for (id t in theirs) if ([field(t, @"name") isEqualToString:field(r, @"name")]) { other = t; break; }
-        [result addObject:other && [field(other, @"updated") compare:field(r, @"updated")] != NSOrderedAscending ? other : r];
+        if (other && [other isKindOfClass:[NSDictionary class]] && [r isKindOfClass:[NSDictionary class]] &&
+            [field(other, @"updated") compare:field(r, @"updated")] != NSOrderedAscending) {
+            // quello scaricato, con i campi che non ha ancora presi dall'app (per esempio "fm" in una versione di prova)
+            NSMutableDictionary *m = [other mutableCopy];
+            for (NSString *k in r) if (!m[k]) m[k] = r[k];
+            [result addObject:m];
+        } else {
+            [result addObject:r];
+        }
     }
     for (id t in theirs) {
         BOOL known = NO;

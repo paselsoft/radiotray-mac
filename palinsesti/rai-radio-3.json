@@ -1,0 +1,24 @@
+{
+   "order": 17,
+   "name": "Rai Radio 3",
+   "match": [
+      "icestreaming.rai.it/3.mp3",
+      "cont=162841"
+   ],
+   "source": "https://www.raiplaysound.it/",
+   "updated": "2026-12",
+   "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
+   "shows": [],
+   "fm": {
+      "SI-città": [
+         "92.9",
+         "96.2",
+         "103.9"
+      ],
+      "RM-città": [
+         "93.7",
+         "98.4"
+      ]
+   },
+   "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+}

@@ -512,5 +512,20 @@
          "podcast": "-"
       }
    ],
-   "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione."
+   "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione.",
+   "fm": {
+      "SI-città": [
+         "103.5"
+      ],
+      "RM-città": [
+         "107.9"
+      ],
+      "RM": [
+         "107.9",
+         "89.5",
+         "95.0",
+         "97.9"
+      ]
+   },
+   "fm_source": "https://www.radio24.ilsole24ore.com/pagine/frequenze (via manus.ai (dicembre 2026, da verificare sui siti ufficiali))"
 }

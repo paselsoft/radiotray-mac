@@ -515,7 +515,22 @@
                "podcast": "-"
             }
          ],
-         "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione."
+         "note": "Settimana tipo di dicembre 2026, controllata sulla pagina ufficiale del palinsesto (giorni dal 3 al 10 dicembre 2026): la fine di ogni programma è l'inizio del successivo. Le feste (per esempio l'8 dicembre) hanno un palinsesto diverso. Da aggiornare quando cambia la stagione.",
+         "fm": {
+            "SI-città": [
+               "103.5"
+            ],
+            "RM-città": [
+               "107.9"
+            ],
+            "RM": [
+               "107.9",
+               "89.5",
+               "95.0",
+               "97.9"
+            ]
+         },
+         "fm_source": "https://www.radio24.ilsole24ore.com/pagine/frequenze (via manus.ai (dicembre 2026, da verificare sui siti ufficiali))"
       },
       {
          "name": "Radio Monte Carlo",
@@ -1631,7 +1646,21 @@
                "slots": "21:00-24:00",
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "SI-città": [
+               "102.5",
+               "101.2",
+               "103.5"
+            ],
+            "RM-città": [
+               "102.5",
+               "91.5",
+               "92.2",
+               "92.4"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
       },
       {
          "name": "Radiofreccia",
@@ -1734,7 +1763,16 @@
                "slots": "21:00-24:00",
                "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-snky4.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "SI-città": [
+               "93.2"
+            ],
+            "RM-città": [
+               "102.1"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
       },
       {
          "name": "Radio Deejay",
@@ -2369,10 +2407,20 @@
             "SI": [
                "88.7",
                "90.4"
+            ],
+            "SI-città": [
+               "88.7",
+               "95.8",
+               "96.0",
+               "102.0"
+            ],
+            "RM-città": [
+               "97.2",
+               "97.9"
             ]
          },
          "fm_source": "https://kisskiss.it/frequenze/",
-         "fm_note": "Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città."
+         "fm_note": "Città da manus.ai (dicembre 2026, da verificare sui siti ufficiali); provincia dal sito (Civitavecchia, Colleferro, Chianciano Terme)."
       },
       {
          "name": "Radio Subasio",
@@ -2509,7 +2557,23 @@
                "slots": "21:00-24:00",
                "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/QUAGLIETTI_24102018-191x300.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "SI-città": [
+               "89.9",
+               "94.0",
+               "94.4",
+               "97.2",
+               "98.1",
+               "100.0",
+               "101.5"
+            ],
+            "RM-città": [
+               "94.0",
+               "94.5"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
       },
       {
          "name": "RDS 100% Grandi Successi",
@@ -2661,6 +2725,91 @@
             ]
          },
          "fm_source": "https://www.m2o.it/frequenze/"
+      },
+      {
+         "name": "Rai Radio 1",
+         "match": [
+            "icestreaming.rai.it/1.mp3",
+            "cont=162834"
+         ],
+         "source": "https://www.raiplaysound.it/",
+         "updated": "2026-12",
+         "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
+         "shows": [],
+         "fm": {
+            "SI-città": [
+               "88.1",
+               "88.3",
+               "88.5"
+            ],
+            "RM-città": [
+               "89.7",
+               "87.6"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+      },
+      {
+         "name": "Rai Radio 2",
+         "match": [
+            "icestreaming.rai.it/2.mp3",
+            "cont=162063"
+         ],
+         "source": "https://www.raiplaysound.it/",
+         "updated": "2026-12",
+         "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
+         "shows": [],
+         "fm": {
+            "SI-città": [
+               "92.5",
+               "90.55"
+            ],
+            "RM-città": [
+               "91.7",
+               "91.2"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+      },
+      {
+         "name": "Rai Radio 3",
+         "match": [
+            "icestreaming.rai.it/3.mp3",
+            "cont=162841"
+         ],
+         "source": "https://www.raiplaysound.it/",
+         "updated": "2026-12",
+         "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
+         "shows": [],
+         "fm": {
+            "SI-città": [
+               "92.9",
+               "96.2",
+               "103.9"
+            ],
+            "RM-città": [
+               "93.7",
+               "98.4"
+            ]
+         },
+         "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+      },
+      {
+         "name": "Radio Siena",
+         "match": [
+            "xdevel.com:8042"
+         ],
+         "source": "https://www.radiosiena.it/",
+         "updated": "2026-12",
+         "note": "Solo le frequenze FM (il sito non era raggiungibile).",
+         "shows": [],
+         "fm": {
+            "SI-città": [
+               "92.2",
+               "93.7"
+            ]
+         },
+         "fm_source": "elenco Stazioni Radio, via manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
       }
    ]
 }

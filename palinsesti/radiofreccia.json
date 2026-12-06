@@ -100,5 +100,14 @@
          "slots": "21:00-24:00",
          "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-snky4.jpg"
       }
-   ]
+   ],
+   "fm": {
+      "SI-città": [
+         "93.2"
+      ],
+      "RM-città": [
+         "102.1"
+      ]
+   },
+   "fm_source": "manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
 }

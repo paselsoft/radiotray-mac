@@ -1,0 +1,18 @@
+{
+   "order": 18,
+   "name": "Radio Siena",
+   "match": [
+      "xdevel.com:8042"
+   ],
+   "source": "https://www.radiosiena.it/",
+   "updated": "2026-12",
+   "note": "Solo le frequenze FM (il sito non era raggiungibile).",
+   "shows": [],
+   "fm": {
+      "SI-città": [
+         "92.2",
+         "93.7"
+      ]
+   },
+   "fm_source": "elenco Stazioni Radio, via manus.ai (dicembre 2026, da verificare sui siti ufficiali)"
+}

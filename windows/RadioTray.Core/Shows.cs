@@ -271,7 +271,14 @@ namespace RadioTray
             foreach (var r in mine)
             {
                 var other = theirs.FirstOrDefault(t => NameOf(t) == NameOf(r));
-                result.Add(other != null && string.CompareOrdinal(UpdatedOf(other), UpdatedOf(r)) >= 0 ? other : r);
+                if (other is Dictionary<string, object> od && r is Dictionary<string, object> rd && string.CompareOrdinal(UpdatedOf(other), UpdatedOf(r)) >= 0)
+                {
+                    // quello scaricato, con i campi che non ha ancora presi dall'app (per esempio "fm" in una versione di prova)
+                    var mergedRadio = new Dictionary<string, object>(od);
+                    foreach (var kv in rd) if (!mergedRadio.ContainsKey(kv.Key)) mergedRadio[kv.Key] = kv.Value;
+                    result.Add(mergedRadio);
+                }
+                else result.Add(r);
             }
             foreach (var t in theirs)
                 if (!mine.Any(r => NameOf(r) == NameOf(t))) result.Add(t);

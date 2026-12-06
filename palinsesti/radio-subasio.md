@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `unitedradio.it/subasio.`
 
 File generato da `genera.py`: si modifica `radio-subasio.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 94.0, 94.5 |
+| Siena (città) | 89.9, 94.0, 94.4, 97.2, 98.1, 100.0, 101.5 |
+
+Fonte delle frequenze: manus.ai (dicembre 2026, da verificare sui siti ufficiali)
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

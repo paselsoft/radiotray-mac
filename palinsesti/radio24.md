@@ -8,6 +8,16 @@ Si riconosce dall'indirizzo dello stream che contiene: `radio24`, `ilsole24ore-r
 
 File generato da `genera.py`: si modifica `radio24.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Provincia di Roma | 107.9, 89.5, 95.0, 97.9 |
+| Roma (città) | 107.9 |
+| Siena (città) | 103.5 |
+
+Fonte delle frequenze: https://www.radio24.ilsole24ore.com/pagine/frequenze (via manus.ai (dicembre 2026, da verificare sui siti ufficiali))
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

@@ -13,8 +13,9 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 - **Frequenze FM**: in Preferenze ▸ Frequenze FM scegli Roma (città), Provincia di Roma, Siena (città) o Provincia di
   Siena; accanto alla stazione compare la frequenza su cui la ascolti anche con una radio normale ("Radio Deejay · FM
   90.3"), e nel menu, sotto la stazione, anche le altre frequenze della zona. Per ora Roma e Siena, per RDS, Radio
-  Deejay, Radio Capital, m2o, Radio 105, R101, Virgin Radio, Radio Monte Carlo, Radio Italia e Radio Kiss Kiss (solo
-  alcune località delle due province), dai siti ufficiali; si aggiornano da GitHub come i palinsesti
+  Deejay, Radio Capital, m2o, Radio 105, R101, Virgin Radio, Radio Monte Carlo, Radio Italia, Radio Kiss Kiss, RTL
+  102.5, Radiofreccia, Radio Subasio, Radio 24, Rai Radio 1, 2 e 3 e Radio Siena; si aggiornano da GitHub come i
+  palinsesti
 
 ### Novità della 1.32 (Mac e Windows 0.19.0)
 - **Palinsesti già pronti per altre sei radio**: Radiofreccia, Radio Deejay, Radio Capital, Radio Kiss Kiss, Radio

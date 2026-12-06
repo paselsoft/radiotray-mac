@@ -34,10 +34,10 @@ seguiti). Le web radio tematiche trasmettono solo musica con i titoli dei brani:
 
 ## Frequenze FM (Roma e Siena)
 
-Ci sono per: RDS, Radio Deejay, Radio Capital, m2o, Radio 105, R101, Virgin Radio, Radio Monte Carlo, Radio Italia,
-Radio Kiss Kiss (solo Civitavecchia, Colleferro e Chianciano Terme: il sito elenca le località solo fino alla L).
-Mancano: RTL 102.5, Radiofreccia, Radio Subasio, Radio 24 e Rai (i loro siti non pubblicano le frequenze in un formato
-leggibile; da cercare), Radio Siena (sito non raggiungibile).
+Dai siti ufficiali: RDS, Radio Deejay, Radio Capital, m2o, Radio 105, R101, Virgin Radio, Radio Monte Carlo, Radio Italia,
+Radio Kiss Kiss (provincia: Civitavecchia, Colleferro, Chianciano Terme), Radio 24 (provincia di Roma).
+Da manus.ai, da verificare (Roma e Siena città): RTL 102.5, Radiofreccia, Radio Subasio, Radio 24, Radio Kiss Kiss,
+Rai Radio 1, 2 e 3, Radio Siena (solo Siena). Mancano i singoli comuni delle due province.
 
 ## Rai
 

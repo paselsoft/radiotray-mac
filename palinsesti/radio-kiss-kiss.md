@@ -13,9 +13,11 @@ File generato da `genera.py`: si modifica `radio-kiss-kiss.json`.
 | Dove | MHz |
 |---|---|
 | Provincia di Roma | 104.5, 96.8, 93.6 |
+| Roma (città) | 97.2, 97.9 |
 | Provincia di Siena | 88.7, 90.4 |
+| Siena (città) | 88.7, 95.8, 96.0, 102.0 |
 
-Fonte delle frequenze: https://kisskiss.it/frequenze/ — Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città.
+Fonte delle frequenze: https://kisskiss.it/frequenze/ — Città da manus.ai (dicembre 2026, da verificare sui siti ufficiali); provincia dal sito (Civitavecchia, Colleferro, Chianciano Terme).
 
 ## Lunedì
 

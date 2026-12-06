@@ -168,8 +168,18 @@
       "SI": [
          "88.7",
          "90.4"
+      ],
+      "SI-città": [
+         "88.7",
+         "95.8",
+         "96.0",
+         "102.0"
+      ],
+      "RM-città": [
+         "97.2",
+         "97.9"
       ]
    },
    "fm_source": "https://kisskiss.it/frequenze/",
-   "fm_note": "Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città."
+   "fm_note": "Città da manus.ai (dicembre 2026, da verificare sui siti ufficiali); provincia dal sito (Civitavecchia, Colleferro, Chianciano Terme)."
 }

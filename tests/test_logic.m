@@ -1364,6 +1364,9 @@ int main(int argc, const char *argv[])
             BOOL fmOther = NO;
             CHECK_EQ([RTShows describeFm:[RTShows fmForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:real place:@"SI" other:&fmOther] withOthers:NO], @"FM 105.7");
             CHECK(fmOther);
+            NSData *appFm = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"],\"fm\":{\"SI\":[\"90.8\"]}}]}");
+            NSData *netNoFm = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"]}]}");
+            CHECK_EQ([RTShows describeFm:[RTShows fmForURL:@"http://x/aaaa" schedules:[RTShows mergeSchedules:appFm downloaded:netNoFm] place:@"SI" other:NULL] withOthers:NO], @"FM 90.8");
             CHECK([RTShows fmForURL:djURL schedules:real place:nil other:NULL] == nil);
             CHECK([[RTTrackInfo infoWithStreamTitle:@"R101 Enjoy the music" split:YES] isFillerForStation:@"R101"]);
             NSData *appS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"]}]}");
