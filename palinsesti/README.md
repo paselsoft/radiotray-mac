@@ -14,6 +14,14 @@ per gli avvisi dei programmi seguiti.
 | R101 | [r101.json](r101.json) | [r101.md](r101.md) |
 | Virgin Radio | [virgin-radio.json](virgin-radio.json) | [virgin-radio.md](virgin-radio.md) |
 | RTL 102.5 | [rtl-1025.json](rtl-1025.json) | [rtl-1025.md](rtl-1025.md) |
+| Radiofreccia | [radiofreccia.json](radiofreccia.json) | [radiofreccia.md](radiofreccia.md) |
+| Radio Deejay | [radio-deejay.json](radio-deejay.json) | [radio-deejay.md](radio-deejay.md) |
+| Radio Capital | [radio-capital.json](radio-capital.json) | [radio-capital.md](radio-capital.md) |
+| Radio Kiss Kiss | [radio-kiss-kiss.json](radio-kiss-kiss.json) | [radio-kiss-kiss.md](radio-kiss-kiss.md) |
+| Radio Subasio | [radio-subasio.json](radio-subasio.json) | [radio-subasio.md](radio-subasio.md) |
+| RDS 100% Grandi Successi | [rds.json](rds.json) | [rds.md](rds.md) |
+
+L'elenco delle stazioni italiane, con quelle che hanno già il palinsesto spuntate, è in [STAZIONI.md](STAZIONI.md).
 
 ## Come si aggiorna
 

@@ -1,0 +1,163 @@
+{
+   "order": 10,
+   "name": "Radio Capital",
+   "match": [
+      "msvdn.net/radiocapital/radiocapital/"
+   ],
+   "source": "https://www.capital.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale.",
+   "shows": [
+      {
+         "name": "Funky Town",
+         "host": "Gianluca Costella",
+         "days": 32,
+         "slots": "00:00-02:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/costella-320x320.jpg"
+      },
+      {
+         "name": "CAPITAL BY NIGHT",
+         "host": "",
+         "days": 31,
+         "slots": "00:00-06:00"
+      },
+      {
+         "name": "CAPITAL BY NIGHT",
+         "host": "",
+         "days": 96,
+         "slots": "02:00-06:00"
+      },
+      {
+         "name": "Buongiorno Capital",
+         "host": "Camilla Fraschini e Francesco Martinelli",
+         "days": 31,
+         "slots": "06:00-07:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/camilla-320x320.jpg"
+      },
+      {
+         "name": "Best Guest",
+         "host": "",
+         "days": 96,
+         "slots": "06:00-07:00"
+      },
+      {
+         "name": "The Breakfast Club",
+         "host": "Imma Baccelliere, Andrea Lucatello e Riccardo Quadrano",
+         "days": 31,
+         "slots": "07:00-10:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Imma_Baccelliere-320x320.jpg"
+      },
+      {
+         "name": "Cose Che Capital",
+         "host": "Betty Senatore",
+         "days": 96,
+         "slots": "07:00-10:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/COSE_CHE_CAPITAL-320x320.jpg"
+      },
+      {
+         "name": "Il Mezzogiornale",
+         "host": "Benny e Stefano Meloccaro",
+         "days": 31,
+         "slots": "10:00-12:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/BENNY_1-320x320.jpg"
+      },
+      {
+         "name": "I Miracolati",
+         "host": "Lalaura e Fabio Canino",
+         "days": 96,
+         "slots": "10:00-12:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/LaLaura_PRIMA-320x320.jpg"
+      },
+      {
+         "name": "Capital Circus",
+         "host": "Carolina Di Domenico e Pier Ferrantini",
+         "days": 31,
+         "slots": "12:00-14:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/07/carolina-da-sola-320x320.jpg"
+      },
+      {
+         "name": "Fattore C",
+         "host": "Mary Cacciola e Flavia Cercato",
+         "days": 96,
+         "slots": "12:00-14:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/mary-320x320.jpg"
+      },
+      {
+         "name": "Capital Records pt 1",
+         "host": "Luca De Gennaro e Mixo",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/DEGE_1-320x320.jpg"
+      },
+      {
+         "name": "Capital Hall of Fame",
+         "host": "Fabio Arboit",
+         "days": 96,
+         "slots": "14:00-16:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Fabio_Arboit-320x320.jpg"
+      },
+      {
+         "name": "Capital Records pt 2",
+         "host": "Marco Biondi",
+         "days": 31,
+         "slots": "16:00-18:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/marcobiondi-320x320.jpg"
+      },
+      {
+         "name": "Capital Hall Of Fame",
+         "host": "Edoardo Rossi",
+         "days": 96,
+         "slots": "16:00-18:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/07/edo-320x320.jpg"
+      },
+      {
+         "name": "TG Zero",
+         "host": "Doris Zaccone e Edoardo Buffoni",
+         "days": 31,
+         "slots": "18:00-20:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Doris_1-320x320.jpg"
+      },
+      {
+         "name": "Capital Weekend",
+         "host": "Matilde Amato e Alessandro Prisco",
+         "days": 96,
+         "slots": "18:00-20:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/matilde-320x320.jpg"
+      },
+      {
+         "name": "Vibe",
+         "host": "Massimo Oldani",
+         "days": 31,
+         "slots": "20:00-22:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/05/oldani_scheda_bio-320x320.jpg"
+      },
+      {
+         "name": "Soulsista",
+         "host": "Irene Lamedica",
+         "days": 96,
+         "slots": "20:00-22:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2025/08/irene_lamedica-320x320.jpg"
+      },
+      {
+         "name": "Capital Party",
+         "host": "Andrea Prezioso",
+         "days": 32,
+         "slots": "22:00-02:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/11/prezioso-white1-1200x627-320x320.jpg"
+      },
+      {
+         "name": "B-Side",
+         "host": "Alessio Bertallot",
+         "days": 31,
+         "slots": "22:00-24:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/BERTALLOT_1-320x320.jpg"
+      },
+      {
+         "name": "Night 4 Heroes",
+         "host": "Mixo",
+         "days": 64,
+         "slots": "22:00-24:00",
+         "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/MIXO_1-320x320.jpg"
+      }
+   ]
+}

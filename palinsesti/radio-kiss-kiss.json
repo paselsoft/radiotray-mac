@@ -1,0 +1,162 @@
+{
+   "order": 11,
+   "name": "Radio Kiss Kiss",
+   "match": [
+      "/kisskiss.mp3",
+      "/kisskiss.aac"
+   ],
+   "source": "https://kisskiss.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori.",
+   "shows": [
+      {
+         "name": "La notte vola",
+         "host": "",
+         "days": 31,
+         "slots": "00:00-03:00"
+      },
+      {
+         "name": "La notte vola",
+         "host": "",
+         "days": 96,
+         "slots": "00:00-05:00"
+      },
+      {
+         "name": "Pippo Pelo Show (Replica)",
+         "host": "Pippo Pelo e Adriana Petro",
+         "days": 31,
+         "slots": "03:00-05:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+      },
+      {
+         "name": "I Mattinieri",
+         "host": "Max Poli e La Leti",
+         "days": 31,
+         "slots": "05:00-07:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxpoli.png"
+      },
+      {
+         "name": "Pippo Pelo Show (Replica)",
+         "host": "Pippo Pelo e Adriana Petro",
+         "days": 32,
+         "slots": "05:00-07:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+      },
+      {
+         "name": "Kiss Kiss Play Music - Tutta la musica più bella",
+         "host": "",
+         "days": 64,
+         "slots": "05:00-07:00"
+      },
+      {
+         "name": "Pippo Pelo Show",
+         "host": "Pippo Pelo e Adriana Petro",
+         "days": 31,
+         "slots": "07:00-09:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+      },
+      {
+         "name": "Kiss the weekend",
+         "host": "Raoul",
+         "days": 96,
+         "slots": "07:00-09:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2021/03/raoul-4.png"
+      },
+      {
+         "name": "Good Morning Kiss Kiss",
+         "host": "Max Giannini e Max Vitale",
+         "days": 63,
+         "slots": "09:00-12:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxgiannini.png"
+      },
+      {
+         "name": "Cartoline d'Italia",
+         "host": "Max Poli e La Leti",
+         "days": 64,
+         "slots": "09:00-12:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxpoli.png"
+      },
+      {
+         "name": "Kiss Kiss Play Sport",
+         "host": "Carmine Martino e Giorgia Rossi",
+         "days": 32,
+         "slots": "12:00-13:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2026/08/carmine_martino.png"
+      },
+      {
+         "name": "Kiss Kiss Trend Zone",
+         "host": "Lucilla e Paolo Franceschini",
+         "days": 31,
+         "slots": "12:00-14:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2021/06/lucilla2.png"
+      },
+      {
+         "name": "Non è domenica senza Kiss Kiss",
+         "host": "Benny e Marta Martinez",
+         "days": 64,
+         "slots": "12:00-15:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2025/07/benny-4.png"
+      },
+      {
+         "name": "Metti un sabato a Kiss Kiss",
+         "host": "Benny e Marta Martinez",
+         "days": 32,
+         "slots": "13:00-15:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2025/07/benny-4.png"
+      },
+      {
+         "name": "Dedikiss",
+         "host": "Marco e Raf",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/marco.png"
+      },
+      {
+         "name": "Io, tu e il weekend",
+         "host": "Stefano Piccirillo",
+         "days": 96,
+         "slots": "15:00-18:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
+      },
+      {
+         "name": "I Corrieri di Kiss Kiss",
+         "host": "Ciro e Alfio",
+         "days": 31,
+         "slots": "16:00-19:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/ciro.png"
+      },
+      {
+         "name": "Kiss Kiss Play Chart",
+         "host": "Adriana Petro",
+         "days": 32,
+         "slots": "18:00-20:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2024/01/adriana.png"
+      },
+      {
+         "name": "La notte vola",
+         "host": "",
+         "days": 64,
+         "slots": "18:00-24:00"
+      },
+      {
+         "name": "Portami a casa Kiss Kiss",
+         "host": "Rita Manzo",
+         "days": 31,
+         "slots": "19:00-21:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2021/03/ritamanzo-3.png"
+      },
+      {
+         "name": "La notte vola",
+         "host": "",
+         "days": 32,
+         "slots": "20:00-24:00"
+      },
+      {
+         "name": "Io, tu e Kiss Kiss",
+         "host": "Stefano Piccirillo",
+         "days": 31,
+         "slots": "21:00-24:00",
+         "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
+      }
+   ]
+}

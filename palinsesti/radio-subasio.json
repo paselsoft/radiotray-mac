@@ -1,0 +1,138 @@
+{
+   "order": 12,
+   "name": "Radio Subasio",
+   "match": [
+      "unitedradio.it/subasio."
+   ],
+   "source": "https://www.radiosubasio.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con le foto: i programmi hanno il nome dei conduttori. Di notte solo musica (Radio Subasio).",
+   "shows": [
+      {
+         "name": "Radio Subasio Disco Club",
+         "host": "",
+         "days": 64,
+         "slots": "00:00-02:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Radio-Subasio-logo-Disco-Club-1-300x167.jpg"
+      },
+      {
+         "name": "Radio Subasio",
+         "host": "",
+         "days": 63,
+         "slots": "00:00-05:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/06/icona_notte-300x300.jpg"
+      },
+      {
+         "name": "Radio Subasio",
+         "host": "",
+         "days": 64,
+         "slots": "02:00-05:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/07/icona_notte-300x300.jpg"
+      },
+      {
+         "name": "Vera Torrisi",
+         "host": "",
+         "days": 31,
+         "slots": "05:00-07:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/TORRISI_31102018-191x300.jpg"
+      },
+      {
+         "name": "Ignazio Failla",
+         "host": "",
+         "days": 96,
+         "slots": "05:00-09:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Screenshot-2025-07-02-114303-237x300.png"
+      },
+      {
+         "name": "Gianluca Giurato",
+         "host": "",
+         "days": 31,
+         "slots": "07:00-10:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2021/08/GIANLUCA_GIURATO_conduttori-191x300.jpg"
+      },
+      {
+         "name": "Jonathan Mensi",
+         "host": "",
+         "days": 96,
+         "slots": "09:00-11:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/12/JM-204x300.png"
+      },
+      {
+         "name": "Stefano Pozzovivo",
+         "host": "",
+         "days": 31,
+         "slots": "10:00-13:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/POZZOVIVO_24102018-190x300.jpg"
+      },
+      {
+         "name": "Manuel Saraca",
+         "host": "",
+         "days": 96,
+         "slots": "11:00-13:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2022/01/fotosito_manuel2-234x300.jpg"
+      },
+      {
+         "name": "Alessandra Barzaghi",
+         "host": "",
+         "days": 96,
+         "slots": "13:00-15:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/BARZAGHI_24102018-200x300.jpg"
+      },
+      {
+         "name": "Leonardo Fabrizi",
+         "host": "",
+         "days": 31,
+         "slots": "13:00-16:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/FABRIZI_24102018-202x300.jpg"
+      },
+      {
+         "name": "Davide Berton",
+         "host": "",
+         "days": 96,
+         "slots": "15:00-17:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/12/davide_berton_600x600-300x300.jpg"
+      },
+      {
+         "name": "Leonardo Fabrizi e Katia Giuliani",
+         "host": "",
+         "days": 31,
+         "slots": "16:00-17:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2022/05/leokatia-240x300.jpg"
+      },
+      {
+         "name": "Davide Berton e Gloria Gallo",
+         "host": "",
+         "days": 96,
+         "slots": "17:00-18:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Screenshot-2025-07-28-101307-272x300.png"
+      },
+      {
+         "name": "Katia Giuliani",
+         "host": "",
+         "days": 31,
+         "slots": "17:00-20:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/12/katia_giuliani_600x600-300x300.jpg"
+      },
+      {
+         "name": "Gloria Gallo",
+         "host": "",
+         "days": 96,
+         "slots": "18:00-21:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/01/gloria_gallo_logosubasio-217x300.jpg"
+      },
+      {
+         "name": "Roberta Reversi",
+         "host": "",
+         "days": 31,
+         "slots": "20:00-24:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/07/REVERSI-200x300.jpg"
+      },
+      {
+         "name": "Francesca Quaglietti",
+         "host": "",
+         "days": 96,
+         "slots": "21:00-24:00",
+         "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/QUAGLIETTI_24102018-191x300.jpg"
+      }
+   ]
+}

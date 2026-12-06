@@ -57,6 +57,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.29.1 | copertine dal catalogo italiano, web radio RMC con titoli, copertine e loghi giusti, palinsesto di Radio Italia, loghi Rai, Windows 0.16.1 | fatta (provata sul PC d'ufficio) |
 | 1.30.0 | cartella palinsesti con aggiornamento giornaliero da GitHub, palinsesto di Radio 105, Windows 0.17.0 | fatta (provata sul PC d'ufficio) |
 | 1.31.0 | palinsesti di R101, Virgin Radio e RTL 102.5, Windows 0.18.0 | fatta (provata sul PC d'ufficio) |
+| 1.32.0 | palinsesti di Radiofreccia, Deejay, Capital, Kiss Kiss, Subasio e RDS (13 radio), Windows 0.19.0 | in preparazione |
 
 ## Scaricare
 

@@ -1,0 +1,104 @@
+{
+   "order": 8,
+   "name": "Radiofreccia",
+   "match": [
+      "shoutcast.com/radiofreccia$",
+      "shoutcast.com/radiofreccia_",
+      "shoutcast.com/radiofreccia."
+   ],
+   "source": "https://radiofreccia.rtl.it/radio/palinsesto/lunedi/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. La domenica dalle 19 alle 21 il sito non indica nulla: si è messo Rebel Yell, come il sabato.",
+   "shows": [
+      {
+         "name": "Una freccia nel buio",
+         "host": "Sautufau",
+         "days": 127,
+         "slots": "00:00-06:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/una-freccia-nel-buio-wide-site-tuff1.jpg"
+      },
+      {
+         "name": "Rock morning",
+         "host": "La Fra e Tobia",
+         "days": 15,
+         "slots": "06:00-10:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rock-morning-wide-site-ddoqm.jpg"
+      },
+      {
+         "name": "Rock morning",
+         "host": "Juliet e Lau",
+         "days": 112,
+         "slots": "06:00-10:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rock-morning-wide-site-l7jkn.jpg"
+      },
+      {
+         "name": "Good vibrations",
+         "host": "Doctor Mann, Eddi Berni e Jimmy D",
+         "days": 15,
+         "slots": "10:00-14:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/good-vibrations-wide-site-ii5c6.jpg"
+      },
+      {
+         "name": "Good vibrations",
+         "host": "Double M e Wally",
+         "days": 112,
+         "slots": "10:00-14:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/good-vibrations-wide-site-5f9io.jpg"
+      },
+      {
+         "name": "Electric Ladyland",
+         "host": "Cecile B",
+         "days": 15,
+         "slots": "14:00-17:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/electric-ladyland-wide-site-sojwz.jpg"
+      },
+      {
+         "name": "Electric Ladyland",
+         "host": "AmbraMarie",
+         "days": 112,
+         "slots": "14:00-17:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/electric-ladyland-wide-site-bdr4c.jpg"
+      },
+      {
+         "name": "Terra di nessuno",
+         "host": "Nessuno",
+         "days": 31,
+         "slots": "17:00-18:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/terra-di-nessuno-wide-site-7xuro.jpg"
+      },
+      {
+         "name": "Note di stile",
+         "host": "Gianni Rojatti",
+         "days": 96,
+         "slots": "17:00-18:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/note-di-stile-wide-site-1v2q0.jpg"
+      },
+      {
+         "name": "Rebel Yell",
+         "host": "Cat",
+         "days": 112,
+         "slots": "18:00-21:00"
+      },
+      {
+         "name": "Rebel Yell",
+         "host": "Step",
+         "days": 15,
+         "slots": "18:00-21:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rebel-yell-wide-site-t6agk.jpg"
+      },
+      {
+         "name": "L'ultima luna",
+         "host": "Cassidy",
+         "days": 15,
+         "slots": "21:00-24:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-sautx.jpg"
+      },
+      {
+         "name": "L'ultima luna",
+         "host": "Titania",
+         "days": 112,
+         "slots": "21:00-24:00",
+         "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-snky4.jpg"
+      }
+   ]
+}

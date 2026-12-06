@@ -1576,6 +1576,929 @@
                "cover": "https://cloud.rtl.it/RTLFM/program/200xH/suite-1025-wide-site-mmwpg.jpg"
             }
          ]
+      },
+      {
+         "name": "Radiofreccia",
+         "match": [
+            "shoutcast.com/radiofreccia$",
+            "shoutcast.com/radiofreccia_",
+            "shoutcast.com/radiofreccia."
+         ],
+         "source": "https://radiofreccia.rtl.it/radio/palinsesto/lunedi/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. La domenica dalle 19 alle 21 il sito non indica nulla: si è messo Rebel Yell, come il sabato.",
+         "shows": [
+            {
+               "name": "Una freccia nel buio",
+               "host": "Sautufau",
+               "days": 127,
+               "slots": "00:00-06:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/una-freccia-nel-buio-wide-site-tuff1.jpg"
+            },
+            {
+               "name": "Rock morning",
+               "host": "La Fra e Tobia",
+               "days": 15,
+               "slots": "06:00-10:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rock-morning-wide-site-ddoqm.jpg"
+            },
+            {
+               "name": "Rock morning",
+               "host": "Juliet e Lau",
+               "days": 112,
+               "slots": "06:00-10:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rock-morning-wide-site-l7jkn.jpg"
+            },
+            {
+               "name": "Good vibrations",
+               "host": "Doctor Mann, Eddi Berni e Jimmy D",
+               "days": 15,
+               "slots": "10:00-14:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/good-vibrations-wide-site-ii5c6.jpg"
+            },
+            {
+               "name": "Good vibrations",
+               "host": "Double M e Wally",
+               "days": 112,
+               "slots": "10:00-14:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/good-vibrations-wide-site-5f9io.jpg"
+            },
+            {
+               "name": "Electric Ladyland",
+               "host": "Cecile B",
+               "days": 15,
+               "slots": "14:00-17:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/electric-ladyland-wide-site-sojwz.jpg"
+            },
+            {
+               "name": "Electric Ladyland",
+               "host": "AmbraMarie",
+               "days": 112,
+               "slots": "14:00-17:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/electric-ladyland-wide-site-bdr4c.jpg"
+            },
+            {
+               "name": "Terra di nessuno",
+               "host": "Nessuno",
+               "days": 31,
+               "slots": "17:00-18:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/terra-di-nessuno-wide-site-7xuro.jpg"
+            },
+            {
+               "name": "Note di stile",
+               "host": "Gianni Rojatti",
+               "days": 96,
+               "slots": "17:00-18:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/note-di-stile-wide-site-1v2q0.jpg"
+            },
+            {
+               "name": "Rebel Yell",
+               "host": "Cat",
+               "days": 112,
+               "slots": "18:00-21:00"
+            },
+            {
+               "name": "Rebel Yell",
+               "host": "Step",
+               "days": 15,
+               "slots": "18:00-21:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/rebel-yell-wide-site-t6agk.jpg"
+            },
+            {
+               "name": "L'ultima luna",
+               "host": "Cassidy",
+               "days": 15,
+               "slots": "21:00-24:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-sautx.jpg"
+            },
+            {
+               "name": "L'ultima luna",
+               "host": "Titania",
+               "days": 112,
+               "slots": "21:00-24:00",
+               "cover": "https://cloud.rtl.it/radiofreccia/program/200xH/l-ultima-luna-wide-site-snky4.jpg"
+            }
+         ]
+      },
+      {
+         "name": "Radio Deejay",
+         "match": [
+            "msvdn.net/radiodeejay/radiodeejay/"
+         ],
+         "source": "https://www.deejay.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale degli altri giorni feriali. Radio Deejay manda anche titoli e programma dal suo servizio.",
+         "shows": [
+            {
+               "name": "La Bomba",
+               "host": "Luciana Littizzetto e Vic",
+               "days": 1,
+               "slots": "00:00-02:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/luciana-littizzetto-320x320.jpg"
+            },
+            {
+               "name": "Legend",
+               "host": "Aladyn e Alex Farolfi",
+               "days": 64,
+               "slots": "00:00-03:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Podcast",
+               "host": "",
+               "days": 30,
+               "slots": "00:00-05:00"
+            },
+            {
+               "name": "Legend",
+               "host": "Aladyn e Alex Farolfi",
+               "days": 32,
+               "slots": "00:00-05:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Legend",
+               "host": "Aladyn e Alex Farolfi",
+               "days": 1,
+               "slots": "02:00-05:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Sunday Morning",
+               "host": "",
+               "days": 64,
+               "slots": "03:00-05:00"
+            },
+            {
+               "name": "Deejay Chiama Italia",
+               "host": "Linus e Nicola Savino",
+               "days": 127,
+               "slots": "05:00-06:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+            },
+            {
+               "name": "Deejay 6 Tu",
+               "host": "Andrea Marchesi e Michele Mainardi",
+               "days": 31,
+               "slots": "06:00-07:30",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/andrea-320x320.jpg"
+            },
+            {
+               "name": "¡Hola Deejay!",
+               "host": "Florencia",
+               "days": 96,
+               "slots": "06:00-08:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/08/thumbnail_florencia-destefano-abichain-320x320.jpg"
+            },
+            {
+               "name": "Chiamate Roma Triuno Triuno",
+               "host": "Trio Medusa",
+               "days": 31,
+               "slots": "07:30-09:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/trio-medusa-320x320.jpg"
+            },
+            {
+               "name": "Rudy e Laura",
+               "host": "Laura Antonini e Rudy Zerbi",
+               "days": 96,
+               "slots": "08:00-10:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/laura-320x320.jpg"
+            },
+            {
+               "name": "Il Volo Del Mattino",
+               "host": "Fabio Volo",
+               "days": 31,
+               "slots": "09:00-10:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2026/09/FabioVolo_Copertina_1200x627-320x320.png"
+            },
+            {
+               "name": "La Bomba",
+               "host": "Luciana Littizzetto e Vic",
+               "days": 32,
+               "slots": "10:00-12:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/luciana-littizzetto-320x320.jpg"
+            },
+            {
+               "name": "Deejay Chiama Italia",
+               "host": "Linus e Nicola Savino",
+               "days": 95,
+               "slots": "10:00-12:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+            },
+            {
+               "name": "Catteland",
+               "host": "Alessandro Cattelan",
+               "days": 31,
+               "slots": "12:00-13:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/07/DEEJAY_CATTELAND-conduttore-320x320.jpg"
+            },
+            {
+               "name": "Deejay Football Club",
+               "host": "Fabio Caressa e Ivan Zazzaroni",
+               "days": 32,
+               "slots": "12:00-13:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/caressa-320x320.jpg"
+            },
+            {
+               "name": "Deejay Training Center",
+               "host": "Linus",
+               "days": 64,
+               "slots": "12:00-13:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+            },
+            {
+               "name": "Vic e Marisa",
+               "host": "Marisa Passera e Vic",
+               "days": 31,
+               "slots": "13:00-14:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/marisa1-320x320.jpg"
+            },
+            {
+               "name": "Top Five",
+               "host": "",
+               "days": 32,
+               "slots": "13:00-14:00"
+            },
+            {
+               "name": "Animal House",
+               "host": "Dunia Rahwan e Paolo Menegatti",
+               "days": 64,
+               "slots": "13:00-14:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/dunia1-320x320.jpg"
+            },
+            {
+               "name": "Summer Camp",
+               "host": "Aladyn, Federico Russo, Francesco Quarna e Nikki",
+               "days": 31,
+               "slots": "14:00-16:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+            },
+            {
+               "name": "30 Songs",
+               "host": "",
+               "days": 96,
+               "slots": "14:00-16:00"
+            },
+            {
+               "name": "Gazzology",
+               "host": "Gianluca Gazzoli",
+               "days": 31,
+               "slots": "16:00-17:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/gazzoli-320x320.jpg"
+            },
+            {
+               "name": "Pecchia e Damiani",
+               "host": "Davide Damiani e Federico Pecchia",
+               "days": 96,
+               "slots": "16:00-18:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/Davide-Damiani_Cover-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Pinocchio",
+               "host": "Diego Passoni, La Pina e Valentina Ricci",
+               "days": 31,
+               "slots": "17:00-19:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/diego-320x320.jpg"
+            },
+            {
+               "name": "Umberto e Damiano",
+               "host": "Umberto e Damiano",
+               "days": 96,
+               "slots": "18:00-20:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2024/08/umberto-damiano-DEF-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Chiacchiericcio",
+               "host": "Chiara Galeazzi e Francesco Lancia",
+               "days": 31,
+               "slots": "19:00-20:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/ChiaraGaleazzi_Cover-1200x627-320x320.jpg"
+            },
+            {
+               "name": "Ciao Belli",
+               "host": "Dj Angelo e Roberto Ferrari",
+               "days": 31,
+               "slots": "20:00-21:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/dj-angelo-320x320.jpg"
+            },
+            {
+               "name": "GiBi Show",
+               "host": "Guido Bagatta",
+               "days": 64,
+               "slots": "20:00-22:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2022/09/bagatta1200-320x320.jpg"
+            },
+            {
+               "name": "Io e Annie",
+               "host": "Annie Mazzola",
+               "days": 32,
+               "slots": "20:00-23:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2025/05/Annie-Mazzola_1200X627-320x320.jpg"
+            },
+            {
+               "name": "Say Waaad?",
+               "host": "Wad",
+               "days": 15,
+               "slots": "21:00-22:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/wad-320x320.jpg"
+            },
+            {
+               "name": "Say Waaad?",
+               "host": "Wad",
+               "days": 16,
+               "slots": "21:00-23:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/wad-320x320.jpg"
+            },
+            {
+               "name": "Dee Notte",
+               "host": "Gianluca Vitiello e Nicola Vitiello",
+               "days": 15,
+               "slots": "22:00-24:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/gianluca-vitiello-320x320.jpg"
+            },
+            {
+               "name": "Deejay On The Road",
+               "host": "Frank",
+               "days": 64,
+               "slots": "22:00-24:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/frank-320x320.jpg"
+            },
+            {
+               "name": "Deejay Time",
+               "host": "Albertino",
+               "days": 16,
+               "slots": "23:00-24:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
+            },
+            {
+               "name": "Deejay Parade",
+               "host": "Albertino",
+               "days": 32,
+               "slots": "23:00-24:00",
+               "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
+            }
+         ]
+      },
+      {
+         "name": "Radio Capital",
+         "match": [
+            "msvdn.net/radiocapital/radiocapital/"
+         ],
+         "source": "https://www.capital.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale.",
+         "shows": [
+            {
+               "name": "Funky Town",
+               "host": "Gianluca Costella",
+               "days": 32,
+               "slots": "00:00-02:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/costella-320x320.jpg"
+            },
+            {
+               "name": "CAPITAL BY NIGHT",
+               "host": "",
+               "days": 31,
+               "slots": "00:00-06:00"
+            },
+            {
+               "name": "CAPITAL BY NIGHT",
+               "host": "",
+               "days": 96,
+               "slots": "02:00-06:00"
+            },
+            {
+               "name": "Buongiorno Capital",
+               "host": "Camilla Fraschini e Francesco Martinelli",
+               "days": 31,
+               "slots": "06:00-07:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/camilla-320x320.jpg"
+            },
+            {
+               "name": "Best Guest",
+               "host": "",
+               "days": 96,
+               "slots": "06:00-07:00"
+            },
+            {
+               "name": "The Breakfast Club",
+               "host": "Imma Baccelliere, Andrea Lucatello e Riccardo Quadrano",
+               "days": 31,
+               "slots": "07:00-10:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Imma_Baccelliere-320x320.jpg"
+            },
+            {
+               "name": "Cose Che Capital",
+               "host": "Betty Senatore",
+               "days": 96,
+               "slots": "07:00-10:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/COSE_CHE_CAPITAL-320x320.jpg"
+            },
+            {
+               "name": "Il Mezzogiornale",
+               "host": "Benny e Stefano Meloccaro",
+               "days": 31,
+               "slots": "10:00-12:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/BENNY_1-320x320.jpg"
+            },
+            {
+               "name": "I Miracolati",
+               "host": "Lalaura e Fabio Canino",
+               "days": 96,
+               "slots": "10:00-12:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/LaLaura_PRIMA-320x320.jpg"
+            },
+            {
+               "name": "Capital Circus",
+               "host": "Carolina Di Domenico e Pier Ferrantini",
+               "days": 31,
+               "slots": "12:00-14:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/07/carolina-da-sola-320x320.jpg"
+            },
+            {
+               "name": "Fattore C",
+               "host": "Mary Cacciola e Flavia Cercato",
+               "days": 96,
+               "slots": "12:00-14:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/mary-320x320.jpg"
+            },
+            {
+               "name": "Capital Records pt 1",
+               "host": "Luca De Gennaro e Mixo",
+               "days": 31,
+               "slots": "14:00-16:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/DEGE_1-320x320.jpg"
+            },
+            {
+               "name": "Capital Hall of Fame",
+               "host": "Fabio Arboit",
+               "days": 96,
+               "slots": "14:00-16:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Fabio_Arboit-320x320.jpg"
+            },
+            {
+               "name": "Capital Records pt 2",
+               "host": "Marco Biondi",
+               "days": 31,
+               "slots": "16:00-18:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/marcobiondi-320x320.jpg"
+            },
+            {
+               "name": "Capital Hall Of Fame",
+               "host": "Edoardo Rossi",
+               "days": 96,
+               "slots": "16:00-18:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/07/edo-320x320.jpg"
+            },
+            {
+               "name": "TG Zero",
+               "host": "Doris Zaccone e Edoardo Buffoni",
+               "days": 31,
+               "slots": "18:00-20:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/Doris_1-320x320.jpg"
+            },
+            {
+               "name": "Capital Weekend",
+               "host": "Matilde Amato e Alessandro Prisco",
+               "days": 96,
+               "slots": "18:00-20:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/09/matilde-320x320.jpg"
+            },
+            {
+               "name": "Vibe",
+               "host": "Massimo Oldani",
+               "days": 31,
+               "slots": "20:00-22:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2026/05/oldani_scheda_bio-320x320.jpg"
+            },
+            {
+               "name": "Soulsista",
+               "host": "Irene Lamedica",
+               "days": 96,
+               "slots": "20:00-22:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2025/08/irene_lamedica-320x320.jpg"
+            },
+            {
+               "name": "Capital Party",
+               "host": "Andrea Prezioso",
+               "days": 32,
+               "slots": "22:00-02:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2024/11/prezioso-white1-1200x627-320x320.jpg"
+            },
+            {
+               "name": "B-Side",
+               "host": "Alessio Bertallot",
+               "days": 31,
+               "slots": "22:00-24:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/BERTALLOT_1-320x320.jpg"
+            },
+            {
+               "name": "Night 4 Heroes",
+               "host": "Mixo",
+               "days": 64,
+               "slots": "22:00-24:00",
+               "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/MIXO_1-320x320.jpg"
+            }
+         ]
+      },
+      {
+         "name": "Radio Kiss Kiss",
+         "match": [
+            "/kisskiss.mp3",
+            "/kisskiss.aac"
+         ],
+         "source": "https://kisskiss.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori.",
+         "shows": [
+            {
+               "name": "La notte vola",
+               "host": "",
+               "days": 31,
+               "slots": "00:00-03:00"
+            },
+            {
+               "name": "La notte vola",
+               "host": "",
+               "days": 96,
+               "slots": "00:00-05:00"
+            },
+            {
+               "name": "Pippo Pelo Show (Replica)",
+               "host": "Pippo Pelo e Adriana Petro",
+               "days": 31,
+               "slots": "03:00-05:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+            },
+            {
+               "name": "I Mattinieri",
+               "host": "Max Poli e La Leti",
+               "days": 31,
+               "slots": "05:00-07:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxpoli.png"
+            },
+            {
+               "name": "Pippo Pelo Show (Replica)",
+               "host": "Pippo Pelo e Adriana Petro",
+               "days": 32,
+               "slots": "05:00-07:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+            },
+            {
+               "name": "Kiss Kiss Play Music - Tutta la musica più bella",
+               "host": "",
+               "days": 64,
+               "slots": "05:00-07:00"
+            },
+            {
+               "name": "Pippo Pelo Show",
+               "host": "Pippo Pelo e Adriana Petro",
+               "days": 31,
+               "slots": "07:00-09:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/pippopelo.png"
+            },
+            {
+               "name": "Kiss the weekend",
+               "host": "Raoul",
+               "days": 96,
+               "slots": "07:00-09:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2021/03/raoul-4.png"
+            },
+            {
+               "name": "Good Morning Kiss Kiss",
+               "host": "Max Giannini e Max Vitale",
+               "days": 63,
+               "slots": "09:00-12:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxgiannini.png"
+            },
+            {
+               "name": "Cartoline d'Italia",
+               "host": "Max Poli e La Leti",
+               "days": 64,
+               "slots": "09:00-12:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/maxpoli.png"
+            },
+            {
+               "name": "Kiss Kiss Play Sport",
+               "host": "Carmine Martino e Giorgia Rossi",
+               "days": 32,
+               "slots": "12:00-13:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2026/08/carmine_martino.png"
+            },
+            {
+               "name": "Kiss Kiss Trend Zone",
+               "host": "Lucilla e Paolo Franceschini",
+               "days": 31,
+               "slots": "12:00-14:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2021/06/lucilla2.png"
+            },
+            {
+               "name": "Non è domenica senza Kiss Kiss",
+               "host": "Benny e Marta Martinez",
+               "days": 64,
+               "slots": "12:00-15:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2025/07/benny-4.png"
+            },
+            {
+               "name": "Metti un sabato a Kiss Kiss",
+               "host": "Benny e Marta Martinez",
+               "days": 32,
+               "slots": "13:00-15:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2025/07/benny-4.png"
+            },
+            {
+               "name": "Dedikiss",
+               "host": "Marco e Raf",
+               "days": 31,
+               "slots": "14:00-16:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/marco.png"
+            },
+            {
+               "name": "Io, tu e il weekend",
+               "host": "Stefano Piccirillo",
+               "days": 96,
+               "slots": "15:00-18:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
+            },
+            {
+               "name": "I Corrieri di Kiss Kiss",
+               "host": "Ciro e Alfio",
+               "days": 31,
+               "slots": "16:00-19:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/ciro.png"
+            },
+            {
+               "name": "Kiss Kiss Play Chart",
+               "host": "Adriana Petro",
+               "days": 32,
+               "slots": "18:00-20:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2024/01/adriana.png"
+            },
+            {
+               "name": "La notte vola",
+               "host": "",
+               "days": 64,
+               "slots": "18:00-24:00"
+            },
+            {
+               "name": "Portami a casa Kiss Kiss",
+               "host": "Rita Manzo",
+               "days": 31,
+               "slots": "19:00-21:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2021/03/ritamanzo-3.png"
+            },
+            {
+               "name": "La notte vola",
+               "host": "",
+               "days": 32,
+               "slots": "20:00-24:00"
+            },
+            {
+               "name": "Io, tu e Kiss Kiss",
+               "host": "Stefano Piccirillo",
+               "days": 31,
+               "slots": "21:00-24:00",
+               "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
+            }
+         ]
+      },
+      {
+         "name": "Radio Subasio",
+         "match": [
+            "unitedradio.it/subasio."
+         ],
+         "source": "https://www.radiosubasio.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con le foto: i programmi hanno il nome dei conduttori. Di notte solo musica (Radio Subasio).",
+         "shows": [
+            {
+               "name": "Radio Subasio Disco Club",
+               "host": "",
+               "days": 64,
+               "slots": "00:00-02:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Radio-Subasio-logo-Disco-Club-1-300x167.jpg"
+            },
+            {
+               "name": "Radio Subasio",
+               "host": "",
+               "days": 63,
+               "slots": "00:00-05:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/06/icona_notte-300x300.jpg"
+            },
+            {
+               "name": "Radio Subasio",
+               "host": "",
+               "days": 64,
+               "slots": "02:00-05:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/07/icona_notte-300x300.jpg"
+            },
+            {
+               "name": "Vera Torrisi",
+               "host": "",
+               "days": 31,
+               "slots": "05:00-07:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/TORRISI_31102018-191x300.jpg"
+            },
+            {
+               "name": "Ignazio Failla",
+               "host": "",
+               "days": 96,
+               "slots": "05:00-09:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Screenshot-2025-07-02-114303-237x300.png"
+            },
+            {
+               "name": "Gianluca Giurato",
+               "host": "",
+               "days": 31,
+               "slots": "07:00-10:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2021/08/GIANLUCA_GIURATO_conduttori-191x300.jpg"
+            },
+            {
+               "name": "Jonathan Mensi",
+               "host": "",
+               "days": 96,
+               "slots": "09:00-11:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/12/JM-204x300.png"
+            },
+            {
+               "name": "Stefano Pozzovivo",
+               "host": "",
+               "days": 31,
+               "slots": "10:00-13:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/POZZOVIVO_24102018-190x300.jpg"
+            },
+            {
+               "name": "Manuel Saraca",
+               "host": "",
+               "days": 96,
+               "slots": "11:00-13:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2022/01/fotosito_manuel2-234x300.jpg"
+            },
+            {
+               "name": "Alessandra Barzaghi",
+               "host": "",
+               "days": 96,
+               "slots": "13:00-15:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/BARZAGHI_24102018-200x300.jpg"
+            },
+            {
+               "name": "Leonardo Fabrizi",
+               "host": "",
+               "days": 31,
+               "slots": "13:00-16:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/FABRIZI_24102018-202x300.jpg"
+            },
+            {
+               "name": "Davide Berton",
+               "host": "",
+               "days": 96,
+               "slots": "15:00-17:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/12/davide_berton_600x600-300x300.jpg"
+            },
+            {
+               "name": "Leonardo Fabrizi e Katia Giuliani",
+               "host": "",
+               "days": 31,
+               "slots": "16:00-17:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2022/05/leokatia-240x300.jpg"
+            },
+            {
+               "name": "Davide Berton e Gloria Gallo",
+               "host": "",
+               "days": 96,
+               "slots": "17:00-18:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/07/Screenshot-2025-07-28-101307-272x300.png"
+            },
+            {
+               "name": "Katia Giuliani",
+               "host": "",
+               "days": 31,
+               "slots": "17:00-20:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/12/katia_giuliani_600x600-300x300.jpg"
+            },
+            {
+               "name": "Gloria Gallo",
+               "host": "",
+               "days": 96,
+               "slots": "18:00-21:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2025/01/gloria_gallo_logosubasio-217x300.jpg"
+            },
+            {
+               "name": "Roberta Reversi",
+               "host": "",
+               "days": 31,
+               "slots": "20:00-24:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2020/07/REVERSI-200x300.jpg"
+            },
+            {
+               "name": "Francesca Quaglietti",
+               "host": "",
+               "days": 96,
+               "slots": "21:00-24:00",
+               "cover": "https://www.radiosubasio.it/wp-content/uploads/2013/05/QUAGLIETTI_24102018-191x300.jpg"
+            }
+         ]
+      },
+      {
+         "name": "RDS 100% Grandi Successi",
+         "match": [
+            "stream.rds.radio/audio/rds.stream"
+         ],
+         "source": "https://www.rds.it/palinsesto",
+         "updated": "2026-12",
+         "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori abituali: RDS cambia spesso le coppie da un giorno all'altro, quindi a volte il conduttore vero è un altro. Il programma ha il nome dei conduttori, come sul sito.",
+         "shows": [
+            {
+               "name": "Alessandro & Filippo",
+               "host": "Alessandro Corsi e Filippo Ferraro",
+               "days": 30,
+               "slots": "01:00-05:00"
+            },
+            {
+               "name": "Corrado Trisoglio",
+               "host": "Corrado Trisoglio",
+               "days": 97,
+               "slots": "01:00-05:00"
+            },
+            {
+               "name": "Beppe & Melania",
+               "host": "Melania Agrimano e Beppe De Marco",
+               "days": 31,
+               "slots": "05:00-07:00"
+            },
+            {
+               "name": "Max & Roberta Fiore",
+               "host": "Roberta Fiore e Max Del Buono",
+               "days": 96,
+               "slots": "05:00-09:00"
+            },
+            {
+               "name": "Tutti Pazzi per RDS",
+               "host": "Rossella Brescia, Giacomo Valenti e Marco Bazzoni",
+               "days": 31,
+               "slots": "07:00-10:00"
+            },
+            {
+               "name": "Chiara & Leo",
+               "host": "Chiara De Pisa e Leo Di Bello",
+               "days": 96,
+               "slots": "09:00-13:00"
+            },
+            {
+               "name": "Anna & Sergio",
+               "host": "Anna Pettinelli e Sergio Friscia",
+               "days": 31,
+               "slots": "10:00-12:00"
+            },
+            {
+               "name": "Petra & Giovanni",
+               "host": "Petra Loreggian e Giovanni Vernia",
+               "days": 31,
+               "slots": "12:00-15:00"
+            },
+            {
+               "name": "Elisabetta & Jason",
+               "host": "Jason Gagliani e Elisabetta Sacchi",
+               "days": 96,
+               "slots": "13:00-17:00"
+            },
+            {
+               "name": "Roberta & Claudio",
+               "host": "Roberta Lanfranchi e Claudio Guerrini",
+               "days": 31,
+               "slots": "15:00-19:00"
+            },
+            {
+               "name": "Francesca & Renzo",
+               "host": "Francesca Manzini e Renzo Di Falco",
+               "days": 96,
+               "slots": "17:00-21:00"
+            },
+            {
+               "name": "Chiara & Mauro",
+               "host": "Chiara De Pisa e Mauro Casciari",
+               "days": 31,
+               "slots": "19:00-22:00"
+            },
+            {
+               "name": "Francesca Romana & Paolo",
+               "host": "Francesca Romana D'Andrea e Paolo Piva",
+               "days": 96,
+               "slots": "21:00-01:00"
+            },
+            {
+               "name": "Elisabetta & Jason",
+               "host": "Jason Gagliani e Elisabetta Sacchi",
+               "days": 15,
+               "slots": "22:00-01:00"
+            },
+            {
+               "name": "Party RDS",
+               "host": "",
+               "days": 16,
+               "slots": "22:00-01:00"
+            }
+         ]
       }
    ]
 }

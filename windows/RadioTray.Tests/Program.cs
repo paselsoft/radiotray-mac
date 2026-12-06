@@ -1064,7 +1064,16 @@ static class Program
         Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025")?.Name, "RTL 102.5");
         Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025_48.aac")?.Name, "RTL 102.5");
         Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/rtl-1025-broandsis"), null);
-        foreach (var name in new[] { "R101", "Virgin Radio", "RTL 102.5" })
+        // 1.32: Radiofreccia, Deejay, Capital, Kiss Kiss, Subasio, RDS
+        Eq(Shows.RadioForUrl(radios, "https://streamingv2.shoutcast.com/radiofreccia")?.Name, "Radiofreccia");
+        Eq(Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8")?.Name, "Radio Deejay");
+        Eq(Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8")?.Name, "Radio Capital");
+        Eq(Shows.RadioForUrl(radios, "http://ice07.fluidstream.net:8080/KissKiss.mp3")?.Name, "Radio Kiss Kiss");
+        Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/Subasio.mp3")?.Name, "Radio Subasio");
+        Eq(Shows.RadioForUrl(radios, "https://stream.rds.radio/audio/rds.stream_aac/playlist.m3u8")?.Name, "RDS 100% Grandi Successi");
+        Eq(Shows.RadioForUrl(radios, "https://stream.rds.radio/audio/rdsnext.stream_aac/playlist.m3u8"), null);   // RDS Next
+        Eq(Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8"), null);
+        foreach (var name in new[] { "R101", "Virgin Radio", "RTL 102.5", "Radiofreccia", "Radio Deejay", "Radio Capital", "Radio Kiss Kiss", "Radio Subasio", "RDS 100% Grandi Successi" })
         {
             var rr = radios.First(x => x.Name == name);
             for (var t = new DateTime(2026, 11, 16, 0, 0, 0); t < new DateTime(2026, 11, 23, 0, 0, 0); t = t.AddMinutes(30))

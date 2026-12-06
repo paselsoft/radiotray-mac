@@ -1,0 +1,260 @@
+{
+   "order": 9,
+   "name": "Radio Deejay",
+   "match": [
+      "msvdn.net/radiodeejay/radiodeejay/"
+   ],
+   "source": "https://www.deejay.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale degli altri giorni feriali. Radio Deejay manda anche titoli e programma dal suo servizio.",
+   "shows": [
+      {
+         "name": "La Bomba",
+         "host": "Luciana Littizzetto e Vic",
+         "days": 1,
+         "slots": "00:00-02:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/luciana-littizzetto-320x320.jpg"
+      },
+      {
+         "name": "Legend",
+         "host": "Aladyn e Alex Farolfi",
+         "days": 64,
+         "slots": "00:00-03:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Podcast",
+         "host": "",
+         "days": 30,
+         "slots": "00:00-05:00"
+      },
+      {
+         "name": "Legend",
+         "host": "Aladyn e Alex Farolfi",
+         "days": 32,
+         "slots": "00:00-05:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Legend",
+         "host": "Aladyn e Alex Farolfi",
+         "days": 1,
+         "slots": "02:00-05:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Sunday Morning",
+         "host": "",
+         "days": 64,
+         "slots": "03:00-05:00"
+      },
+      {
+         "name": "Deejay Chiama Italia",
+         "host": "Linus e Nicola Savino",
+         "days": 127,
+         "slots": "05:00-06:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+      },
+      {
+         "name": "Deejay 6 Tu",
+         "host": "Andrea Marchesi e Michele Mainardi",
+         "days": 31,
+         "slots": "06:00-07:30",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/andrea-320x320.jpg"
+      },
+      {
+         "name": "¡Hola Deejay!",
+         "host": "Florencia",
+         "days": 96,
+         "slots": "06:00-08:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/08/thumbnail_florencia-destefano-abichain-320x320.jpg"
+      },
+      {
+         "name": "Chiamate Roma Triuno Triuno",
+         "host": "Trio Medusa",
+         "days": 31,
+         "slots": "07:30-09:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/trio-medusa-320x320.jpg"
+      },
+      {
+         "name": "Rudy e Laura",
+         "host": "Laura Antonini e Rudy Zerbi",
+         "days": 96,
+         "slots": "08:00-10:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/laura-320x320.jpg"
+      },
+      {
+         "name": "Il Volo Del Mattino",
+         "host": "Fabio Volo",
+         "days": 31,
+         "slots": "09:00-10:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2026/09/FabioVolo_Copertina_1200x627-320x320.png"
+      },
+      {
+         "name": "La Bomba",
+         "host": "Luciana Littizzetto e Vic",
+         "days": 32,
+         "slots": "10:00-12:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/luciana-littizzetto-320x320.jpg"
+      },
+      {
+         "name": "Deejay Chiama Italia",
+         "host": "Linus e Nicola Savino",
+         "days": 95,
+         "slots": "10:00-12:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+      },
+      {
+         "name": "Catteland",
+         "host": "Alessandro Cattelan",
+         "days": 31,
+         "slots": "12:00-13:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/07/DEEJAY_CATTELAND-conduttore-320x320.jpg"
+      },
+      {
+         "name": "Deejay Football Club",
+         "host": "Fabio Caressa e Ivan Zazzaroni",
+         "days": 32,
+         "slots": "12:00-13:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/caressa-320x320.jpg"
+      },
+      {
+         "name": "Deejay Training Center",
+         "host": "Linus",
+         "days": 64,
+         "slots": "12:00-13:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/linus-320x320.jpg"
+      },
+      {
+         "name": "Vic e Marisa",
+         "host": "Marisa Passera e Vic",
+         "days": 31,
+         "slots": "13:00-14:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/marisa1-320x320.jpg"
+      },
+      {
+         "name": "Top Five",
+         "host": "",
+         "days": 32,
+         "slots": "13:00-14:00"
+      },
+      {
+         "name": "Animal House",
+         "host": "Dunia Rahwan e Paolo Menegatti",
+         "days": 64,
+         "slots": "13:00-14:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/dunia1-320x320.jpg"
+      },
+      {
+         "name": "Summer Camp",
+         "host": "Aladyn, Federico Russo, Francesco Quarna e Nikki",
+         "days": 31,
+         "slots": "14:00-16:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/DJ-Aladyn-1200x627-320x320.jpg"
+      },
+      {
+         "name": "30 Songs",
+         "host": "",
+         "days": 96,
+         "slots": "14:00-16:00"
+      },
+      {
+         "name": "Gazzology",
+         "host": "Gianluca Gazzoli",
+         "days": 31,
+         "slots": "16:00-17:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/gazzoli-320x320.jpg"
+      },
+      {
+         "name": "Pecchia e Damiani",
+         "host": "Davide Damiani e Federico Pecchia",
+         "days": 96,
+         "slots": "16:00-18:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/Davide-Damiani_Cover-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Pinocchio",
+         "host": "Diego Passoni, La Pina e Valentina Ricci",
+         "days": 31,
+         "slots": "17:00-19:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/diego-320x320.jpg"
+      },
+      {
+         "name": "Umberto e Damiano",
+         "host": "Umberto e Damiano",
+         "days": 96,
+         "slots": "18:00-20:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2024/08/umberto-damiano-DEF-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Chiacchiericcio",
+         "host": "Chiara Galeazzi e Francesco Lancia",
+         "days": 31,
+         "slots": "19:00-20:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2023/09/ChiaraGaleazzi_Cover-1200x627-320x320.jpg"
+      },
+      {
+         "name": "Ciao Belli",
+         "host": "Dj Angelo e Roberto Ferrari",
+         "days": 31,
+         "slots": "20:00-21:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/dj-angelo-320x320.jpg"
+      },
+      {
+         "name": "GiBi Show",
+         "host": "Guido Bagatta",
+         "days": 64,
+         "slots": "20:00-22:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2022/09/bagatta1200-320x320.jpg"
+      },
+      {
+         "name": "Io e Annie",
+         "host": "Annie Mazzola",
+         "days": 32,
+         "slots": "20:00-23:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2025/05/Annie-Mazzola_1200X627-320x320.jpg"
+      },
+      {
+         "name": "Say Waaad?",
+         "host": "Wad",
+         "days": 15,
+         "slots": "21:00-22:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/wad-320x320.jpg"
+      },
+      {
+         "name": "Say Waaad?",
+         "host": "Wad",
+         "days": 16,
+         "slots": "21:00-23:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/wad-320x320.jpg"
+      },
+      {
+         "name": "Dee Notte",
+         "host": "Gianluca Vitiello e Nicola Vitiello",
+         "days": 15,
+         "slots": "22:00-24:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/gianluca-vitiello-320x320.jpg"
+      },
+      {
+         "name": "Deejay On The Road",
+         "host": "Frank",
+         "days": 64,
+         "slots": "22:00-24:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2020/01/frank-320x320.jpg"
+      },
+      {
+         "name": "Deejay Time",
+         "host": "Albertino",
+         "days": 16,
+         "slots": "23:00-24:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
+      },
+      {
+         "name": "Deejay Parade",
+         "host": "Albertino",
+         "days": 32,
+         "slots": "23:00-24:00",
+         "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
+      }
+   ]
+}

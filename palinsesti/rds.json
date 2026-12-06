@@ -1,0 +1,102 @@
+{
+   "order": 13,
+   "name": "RDS 100% Grandi Successi",
+   "match": [
+      "stream.rds.radio/audio/rds.stream"
+   ],
+   "source": "https://www.rds.it/palinsesto",
+   "updated": "2026-12",
+   "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori abituali: RDS cambia spesso le coppie da un giorno all'altro, quindi a volte il conduttore vero è un altro. Il programma ha il nome dei conduttori, come sul sito.",
+   "shows": [
+      {
+         "name": "Alessandro & Filippo",
+         "host": "Alessandro Corsi e Filippo Ferraro",
+         "days": 30,
+         "slots": "01:00-05:00"
+      },
+      {
+         "name": "Corrado Trisoglio",
+         "host": "Corrado Trisoglio",
+         "days": 97,
+         "slots": "01:00-05:00"
+      },
+      {
+         "name": "Beppe & Melania",
+         "host": "Melania Agrimano e Beppe De Marco",
+         "days": 31,
+         "slots": "05:00-07:00"
+      },
+      {
+         "name": "Max & Roberta Fiore",
+         "host": "Roberta Fiore e Max Del Buono",
+         "days": 96,
+         "slots": "05:00-09:00"
+      },
+      {
+         "name": "Tutti Pazzi per RDS",
+         "host": "Rossella Brescia, Giacomo Valenti e Marco Bazzoni",
+         "days": 31,
+         "slots": "07:00-10:00"
+      },
+      {
+         "name": "Chiara & Leo",
+         "host": "Chiara De Pisa e Leo Di Bello",
+         "days": 96,
+         "slots": "09:00-13:00"
+      },
+      {
+         "name": "Anna & Sergio",
+         "host": "Anna Pettinelli e Sergio Friscia",
+         "days": 31,
+         "slots": "10:00-12:00"
+      },
+      {
+         "name": "Petra & Giovanni",
+         "host": "Petra Loreggian e Giovanni Vernia",
+         "days": 31,
+         "slots": "12:00-15:00"
+      },
+      {
+         "name": "Elisabetta & Jason",
+         "host": "Jason Gagliani e Elisabetta Sacchi",
+         "days": 96,
+         "slots": "13:00-17:00"
+      },
+      {
+         "name": "Roberta & Claudio",
+         "host": "Roberta Lanfranchi e Claudio Guerrini",
+         "days": 31,
+         "slots": "15:00-19:00"
+      },
+      {
+         "name": "Francesca & Renzo",
+         "host": "Francesca Manzini e Renzo Di Falco",
+         "days": 96,
+         "slots": "17:00-21:00"
+      },
+      {
+         "name": "Chiara & Mauro",
+         "host": "Chiara De Pisa e Mauro Casciari",
+         "days": 31,
+         "slots": "19:00-22:00"
+      },
+      {
+         "name": "Francesca Romana & Paolo",
+         "host": "Francesca Romana D'Andrea e Paolo Piva",
+         "days": 96,
+         "slots": "21:00-01:00"
+      },
+      {
+         "name": "Elisabetta & Jason",
+         "host": "Jason Gagliani e Elisabetta Sacchi",
+         "days": 15,
+         "slots": "22:00-01:00"
+      },
+      {
+         "name": "Party RDS",
+         "host": "",
+         "days": 16,
+         "slots": "22:00-01:00"
+      }
+   ]
+}
