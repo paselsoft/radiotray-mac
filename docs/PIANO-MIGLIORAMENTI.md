@@ -64,6 +64,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **33. Radio Monte Carlo**: palinsesto già pronto con conduttori e foto, titoli giusti per le web radio RMC e 105, finestra In riproduzione ridimensionabile sul Mac (1.29)
 - [x] **34. Palinsesti nella cartella `palinsesti/`**, aggiornati da GitHub ogni giorno, e palinsesto di Radio 105; programma in onda anche durante le canzoni (1.30)
 - [x] **35. Altri palinsesti già pronti**: R101, Virgin Radio e RTL 102.5 con conduttori e foto (1.31)
+- [x] **36a. Palinsesti di Radiofreccia, Deejay, Capital, Kiss Kiss, Subasio e RDS** (13 radio in tutto) ed elenco delle stazioni italiane in `palinsesti/STAZIONI.md` (1.32)
 
 ## Da fare
 
@@ -71,7 +72,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **36. Palinsesti di tutte le stazioni italiane** (elenco in `palinsesti/STAZIONI.md`)
+- [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
 - [ ] **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
   sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
