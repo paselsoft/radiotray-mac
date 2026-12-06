@@ -62,6 +62,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **23. Cerca stazioni: SomaFM e Xiph (Icecast)** come altre fonti oltre a Radio Browser (1.28)
 - [x] **27. Apri il sito della stazione** dal menu e dalla finestra In riproduzione (1.28)
 - [x] **33. Radio Monte Carlo**: palinsesto già pronto con conduttori e foto, titoli giusti per le web radio RMC e 105, finestra In riproduzione ridimensionabile sul Mac (1.29)
+- [x] **34. Palinsesti nella cartella `palinsesti/`**, aggiornati da GitHub ogni giorno, e palinsesto di Radio 105; programma in onda anche durante le canzoni (1.30)
 
 ## Da fare
 
@@ -69,7 +70,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **34. Palinsesti nella cartella `palinsesti/`**, aggiornati da GitHub ogni giorno; Radio 105, poi Virgin, R101, RTL 102.5
+- [ ] **35. Altri palinsesti già pronti**: Virgin Radio, R101, RTL 102.5 (cartella `palinsesti/`)
 - [ ] **17. Comandi AppleScript**
 - [ ] **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
   sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
