@@ -48,6 +48,48 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return [self showOnAir:mine date:date calendar:calendar];
 }
 
+/// La radio dei palinsesti già pronti a cui appartiene l'indirizzo, oppure nil.
++ (NSDictionary *)radioForURL:(NSString *)url schedules:(NSData *)json
+{
+    NSString *u = url.lowercaseString;
+    if (!u.length || !json) return nil;
+    id root = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+    NSArray *radios = [root isKindOfClass:[NSDictionary class]] ? root[@"radios"] : nil;
+    if (![radios isKindOfClass:[NSArray class]]) return nil;
+    for (NSDictionary *radio in radios) {
+        if (![radio isKindOfClass:[NSDictionary class]] || ![radio[@"match"] isKindOfClass:[NSArray class]]) continue;
+        for (id m in radio[@"match"]) {
+            NSString *part = [m isKindOfClass:[NSString class]] ? [m lowercaseString] : @"";
+            if ([part hasSuffix:@"$"]) { if (part.length >= 5 && [u hasSuffix:[part substringToIndex:part.length - 1]]) return radio; }
+            else if (part.length >= 4 && [u containsString:part]) return radio;
+        }
+    }
+    return nil;
+}
+
++ (NSArray<NSString *> *)fmForURL:(NSString *)url schedules:(NSData *)json place:(NSString *)place other:(BOOL *)other
+{
+    if (other) *other = NO;
+    if (!place.length) return nil;
+    NSDictionary *radio = [self radioForURL:url schedules:json];
+    NSDictionary *fm = [radio[@"fm"] isKindOfClass:[NSDictionary class]] ? radio[@"fm"] : nil;
+    NSArray *f = [fm[place] isKindOfClass:[NSArray class]] ? fm[place] : nil;
+    if (f.count) return f;
+    NSString *alt = [place hasSuffix:@"-città"] ? [place substringToIndex:place.length - 6] : [place stringByAppendingString:@"-città"];
+    f = [fm[alt] isKindOfClass:[NSArray class]] ? fm[alt] : nil;
+    if (f.count && other) *other = YES;
+    return f.count ? f : nil;
+}
+
++ (NSString *)describeFm:(NSArray<NSString *> *)freqs withOthers:(BOOL)withOthers
+{
+    if (!freqs.count) return nil;
+    NSString *text = [@"FM " stringByAppendingString:freqs[0]];
+    if (withOthers && freqs.count > 1)
+        text = [text stringByAppendingFormat:@" (anche %@)", [[freqs subarrayWithRange:NSMakeRange(1, freqs.count - 1)] componentsJoinedByString:@", "]];
+    return text;
+}
+
 + (NSArray<NSDictionary *> *)builtInShowsForURL:(NSString *)url schedules:(NSData *)json
 {
     NSString *u = url.lowercaseString;

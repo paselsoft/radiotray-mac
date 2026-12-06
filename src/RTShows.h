@@ -19,6 +19,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<NSDictionary *> *)allBuiltInShows:(nullable NSData *)json;
 /// Palinsesti dell'app uniti a quelli scaricati da GitHub, radio per radio: vale quello scaricato se è aggiornato almeno
 /// quanto quello dell'app ("updated"); restano le radio che GitHub non ha ancora (testabile).
+/// Frequenze FM della radio (palinsesti.json, campo "fm") nel luogo scelto ("RM-città", "SI"…); se mancano, quelle della
+/// città o della provincia corrispondente (other = YES). nil se la radio non ne ha (testabile).
++ (nullable NSArray<NSString *> *)fmForURL:(NSString *)url schedules:(nullable NSData *)json place:(nullable NSString *)place
+                                     other:(nullable BOOL *)other;
+/// "FM 90.3" oppure "FM 90.3 (anche 96.5, 101)".
++ (nullable NSString *)describeFm:(nullable NSArray<NSString *> *)freqs withOthers:(BOOL)withOthers;
 + (nullable NSData *)mergeSchedules:(nullable NSData *)bundled downloaded:(nullable NSData *)downloaded;
 /// Il primo programma che inizia dopo date, nelle prossime 24 ore: {"show": programma, "start": NSDate}; nil se nessuno (testabile).
 + (nullable NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;

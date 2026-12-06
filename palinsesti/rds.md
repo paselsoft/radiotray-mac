@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `stream.rds.radio/audio/r
 
 File generato da `genera.py`: si modifica `rds.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Provincia di Roma | 103.0, 89.9, 90.6, 91.0, 96.2, 103.3, 105.1, 106.9 |
+| Provincia di Siena | 102.7, 87.5, 98.2, 100.7, 102.8, 105.4, 106.0, 107.0 |
+
+Fonte delle frequenze: https://www.rds.it/frequenze
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

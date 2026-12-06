@@ -1357,6 +1357,14 @@ int main(int argc, const char *argv[])
             CHECK([RTShows builtInShowsForURL:@"https://streamingv2.shoutcast.com/rtl-1025-broandsis" schedules:real] == nil);
             CHECK([RTShows builtInShowsForURL:@"http://icecast.unitedradio.it/r101" schedules:real].count > 0);
             CHECK([RTShows builtInShowsForURL:@"http://icy.unitedradio.it/R101_558.aac" schedules:real] == nil);
+            // 1.33: frequenze FM
+            NSString *djURL = @"https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8";
+            CHECK_EQ([RTShows describeFm:[RTShows fmForURL:djURL schedules:real place:@"RM-città" other:NULL] withOthers:YES], @"FM 90.3");
+            CHECK_EQ([RTShows describeFm:[RTShows fmForURL:djURL schedules:real place:@"SI" other:NULL] withOthers:YES], @"FM 90.8 (anche 92, 96.5, 101.8)");
+            BOOL fmOther = NO;
+            CHECK_EQ([RTShows describeFm:[RTShows fmForURL:@"http://icecast.unitedradio.it/Radio105.mp3" schedules:real place:@"SI" other:&fmOther] withOthers:NO], @"FM 105.7");
+            CHECK(fmOther);
+            CHECK([RTShows fmForURL:djURL schedules:real place:nil other:NULL] == nil);
             CHECK([[RTTrackInfo infoWithStreamTitle:@"R101 Enjoy the music" split:YES] isFillerForStation:@"R101"]);
             NSData *appS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"]}]}");
             NSData *netS = D(@"{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-11\",\"match\":[\"vecchio\"]},{\"name\":\"B\",\"updated\":\"2027-01\",\"match\":[\"nuovo\"]},{\"name\":\"C\",\"updated\":\"2027-01\",\"match\":[\"cccc\"]}]}");

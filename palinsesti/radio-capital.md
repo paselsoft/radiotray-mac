@@ -8,6 +8,17 @@ Si riconosce dall'indirizzo dello stream che contiene: `msvdn.net/radiocapital/r
 
 File generato da `genera.py`: si modifica `radio-capital.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Provincia di Roma | 95.5, 95.7, 98.9, 90.5 |
+| Roma (città) | 95.5, 90.5 |
+| Provincia di Siena | 87.9, 94.7, 95.3, 97 |
+| Siena (città) | 97.8, 97 |
+
+Fonte delle frequenze: https://www.capital.it/frequenze/
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

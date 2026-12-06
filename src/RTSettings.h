@@ -63,6 +63,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSString *syncGistURL;
 @property (nonatomic, strong, nullable) NSDate *syncLast;     // ultima sincronizzazione riuscita
 @property (nonatomic, copy, nullable) NSString *syncError;    // ultimo errore, nil se l'ultima è riuscita
+@property (nonatomic, copy, nullable) NSString *fmPlace;      // frequenze FM per "RM-città", "RM", "SI-città", "SI"; nil = no
 
 /// Stazioni che scrivono "Titolo - Artista" al contrario (chiave come per il tempo di ascolto).
 @property (nonatomic, copy) NSArray<NSString *> *swappedStations;

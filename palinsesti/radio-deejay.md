@@ -8,6 +8,17 @@ Si riconosce dall'indirizzo dello stream che contiene: `msvdn.net/radiodeejay/ra
 
 File generato da `genera.py`: si modifica `radio-deejay.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Provincia di Roma | 90.3, 96.5, 101 |
+| Roma (città) | 90.3 |
+| Provincia di Siena | 90.8, 92, 96.5, 101.8 |
+| Siena (città) | 89 |
+
+Fonte delle frequenze: https://www.deejay.it/frequenze/
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

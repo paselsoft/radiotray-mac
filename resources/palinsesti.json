@@ -1,6 +1,6 @@
 {
    "version": 1,
-   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. File generato da palinsesti/genera.py con i file della cartella palinsesti/ (uno per radio): si modificano quelli. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome del podcast se diverso dal programma, \"-\" se non c'è. cover (facoltativo, per programma): indirizzo della foto del programma, al posto della copertina del podcast.",
+   "note": "Palinsesti delle radio che non mandano né titoli né nome del programma. File generato da palinsesti/genera.py con i file della cartella palinsesti/ (uno per radio): si modificano quelli. Ogni radio si riconosce da una parte dell'indirizzo dello stream (match). days: lunedì = 1, martedì = 2, mercoledì = 4, giovedì = 8, venerdì = 16, sabato = 32, domenica = 64 (lun-ven = 31, tutti i giorni = 127). slots: \"HH:MM-HH:MM\", più fasce separate da virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome del podcast se diverso dal programma, \"-\" se non c'è. cover (facoltativo, per programma): indirizzo della foto del programma, al posto della copertina del podcast. fm (facoltativo): frequenze FM per provincia (\"RM\") e per città (\"RM-città\"), la prima è la principale.",
    "radios": [
       {
          "name": "Radio 24",
@@ -682,7 +682,18 @@
                "slots": "19:00-22:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HaW9yZ2lhMi1STUMtcHJvZ3JhbW1pLTE1ODAzMDkxMTk2MDMucG5nLXN1bmRheV9tdXNpYy5wbmc/-/0/0?r=8b4408c37334fbf24fd86bdf0db1903b"
             }
-         ]
+         ],
+         "fm": {
+            "RM-città": [
+               "106.1",
+               "106.3"
+            ],
+            "SI-città": [
+               "106.4",
+               "106.7"
+            ]
+         },
+         "fm_source": "https://www.radiomontecarlo.net/scopri-come-ascoltare-radio-monte-carlo-sui-vari-dispositivi/"
       },
       {
          "name": "Radio Italia",
@@ -798,7 +809,19 @@
                "slots": "19:00-21:00",
                "cover": "https://binaries.radioitalia.it/2025/11/19/121805120-ae582051-45e7-4d9d-9b64-4efbbe1f522c.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "RM-città": [
+               "97.5",
+               "105.6"
+            ],
+            "SI-città": [
+               "90.2",
+               "107.4",
+               "107.6"
+            ]
+         },
+         "fm_source": "https://www.radioitalia.it/frequenze"
       },
       {
          "name": "Radio 105",
@@ -1055,7 +1078,18 @@
                "slots": "23:00-24:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzQ5XzUyXzIwMjVfMDFfMDktdmlkYWxvY2FfMTA1X3Byb2dyYW1tYV9kai0xNzM2NDE3NzcxNzI3LXBuZy5wbmc/-/0/0?r=1897e93e105dba6e76533ddb81dace70"
             }
-         ]
+         ],
+         "fm": {
+            "RM-città": [
+               "107.4",
+               "96.1"
+            ],
+            "SI-città": [
+               "105.7",
+               "98.8"
+            ]
+         },
+         "fm_source": "https://www.105.net/come-ascoltarci/"
       },
       {
          "name": "R101",
@@ -1222,7 +1256,18 @@
                "slots": "20:00-24:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wOS9SZW5nYS1SYWdhenpvbmktUjEwMS1jb3BpYS5wbmc/-/0/0?r=09ee8aa17ee9c4d1ec2bb89cea69cc64"
             }
-         ]
+         ],
+         "fm": {
+            "RM-città": [
+               "92",
+               "100"
+            ],
+            "SI-città": [
+               "99.7",
+               "95"
+            ]
+         },
+         "fm_source": "https://www.r101.it/come-ascoltarci/"
       },
       {
          "name": "Virgin Radio",
@@ -1380,7 +1425,18 @@
                "slots": "23:00-24:00",
                "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
             }
-         ]
+         ],
+         "fm": {
+            "RM-città": [
+               "98.7",
+               "94.2"
+            ],
+            "SI-città": [
+               "107.9",
+               "97.9"
+            ]
+         },
+         "fm_source": "https://www.virginradio.it/come-ascoltarci/"
       },
       {
          "name": "RTL 102.5",
@@ -1937,7 +1993,27 @@
                "slots": "23:00-24:00",
                "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "RM": [
+               "90.3",
+               "96.5",
+               "101"
+            ],
+            "RM-città": [
+               "90.3"
+            ],
+            "SI": [
+               "90.8",
+               "92",
+               "96.5",
+               "101.8"
+            ],
+            "SI-città": [
+               "89"
+            ]
+         },
+         "fm_source": "https://www.deejay.it/frequenze/"
       },
       {
          "name": "Radio Capital",
@@ -2099,7 +2175,30 @@
                "slots": "22:00-24:00",
                "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/MIXO_1-320x320.jpg"
             }
-         ]
+         ],
+         "fm": {
+            "RM": [
+               "95.5",
+               "95.7",
+               "98.9",
+               "90.5"
+            ],
+            "RM-città": [
+               "95.5",
+               "90.5"
+            ],
+            "SI": [
+               "87.9",
+               "94.7",
+               "95.3",
+               "97"
+            ],
+            "SI-città": [
+               "97.8",
+               "97"
+            ]
+         },
+         "fm_source": "https://www.capital.it/frequenze/"
       },
       {
          "name": "Radio Kiss Kiss",
@@ -2260,7 +2359,20 @@
                "slots": "21:00-24:00",
                "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
             }
-         ]
+         ],
+         "fm": {
+            "RM": [
+               "104.5",
+               "96.8",
+               "93.6"
+            ],
+            "SI": [
+               "88.7",
+               "90.4"
+            ]
+         },
+         "fm_source": "https://kisskiss.it/frequenze/",
+         "fm_note": "Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città."
       },
       {
          "name": "Radio Subasio",
@@ -2498,7 +2610,57 @@
                "days": 16,
                "slots": "22:00-01:00"
             }
-         ]
+         ],
+         "fm": {
+            "RM": [
+               "103.0",
+               "89.9",
+               "90.6",
+               "91.0",
+               "96.2",
+               "103.3",
+               "105.1",
+               "106.9"
+            ],
+            "SI": [
+               "102.7",
+               "87.5",
+               "98.2",
+               "100.7",
+               "102.8",
+               "105.4",
+               "106.0",
+               "107.0"
+            ]
+         },
+         "fm_source": "https://www.rds.it/frequenze"
+      },
+      {
+         "name": "Radio m2o",
+         "match": [
+            "msvdn.net/radiom2o/radiom2o/"
+         ],
+         "source": "https://www.m2o.it/palinsesto/",
+         "updated": "2026-12",
+         "note": "Solo le frequenze FM: il palinsesto del sito non si legge in modo affidabile giorno per giorno (m2o manda già titoli e programma dal suo servizio).",
+         "shows": [],
+         "fm": {
+            "RM": [
+               "97"
+            ],
+            "RM-città": [
+               "97",
+               "95.8"
+            ],
+            "SI": [
+               "107",
+               "101.2"
+            ],
+            "SI-città": [
+               "96.5"
+            ]
+         },
+         "fm_source": "https://www.m2o.it/frequenze/"
       }
    ]
 }

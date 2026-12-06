@@ -31,6 +31,7 @@ Uso
 - Palinsesti già pronti (Radio 24, RMC, Radio Italia, Radio 105, R101, Virgin, RTL 102.5, Radiofreccia,
   Deejay, Capital, Kiss Kiss, Subasio, RDS): si aggiornano da soli una volta al
   giorno da GitHub (cartella "palinsesti" del progetto).
+- Frequenze FM (Preferenze): accanto alla stazione la frequenza FM a Roma o a Siena (città o provincia).
 - Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).
 - La finestra In riproduzione si ridimensiona trascinando i bordi (tasto destro > Dimensione predefinita).
 - Cerca stazioni: menu Fonte per cercare anche fra i canali di SomaFM e nell'elenco Icecast di Xiph (molte radio

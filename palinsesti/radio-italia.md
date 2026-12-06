@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `radioitaliasmi`
 
 File generato da `genera.py`: si modifica `radio-italia.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 97.5, 105.6 |
+| Siena (città) | 90.2, 107.4, 107.6 |
+
+Fonte delle frequenze: https://www.radioitalia.it/frequenze
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

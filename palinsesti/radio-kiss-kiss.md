@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `/kisskiss.mp3`, `/kisski
 
 File generato da `genera.py`: si modifica `radio-kiss-kiss.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Provincia di Roma | 104.5, 96.8, 93.6 |
+| Provincia di Siena | 88.7, 90.4 |
+
+Fonte delle frequenze: https://kisskiss.it/frequenze/ — Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città.
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

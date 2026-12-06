@@ -1072,7 +1072,19 @@ static class Program
         Eq(Shows.RadioForUrl(radios, "http://icy.unitedradio.it/Subasio.mp3")?.Name, "Radio Subasio");
         Eq(Shows.RadioForUrl(radios, "https://stream.rds.radio/audio/rds.stream_aac/playlist.m3u8")?.Name, "RDS 100% Grandi Successi");
         Eq(Shows.RadioForUrl(radios, "https://stream.rds.radio/audio/rdsnext.stream_aac/playlist.m3u8"), null);   // RDS Next
-        Eq(Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8"), null);
+        var m2o = Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8");
+        Eq(m2o?.Name, "Radio m2o");
+        Eq(m2o.Shows.Count, 0);   // solo le frequenze
+        // 1.33: frequenze FM
+        var dj = radios.First(x => x.Name == "Radio Deejay");
+        Eq(Shows.DescribeFm(Shows.FmFor(dj, "RM-città", out bool other1), true), "FM 90.3");
+        Check(!other1);
+        Eq(Shows.DescribeFm(Shows.FmFor(dj, "SI", out _), true), "FM 90.8 (anche 92, 96.5, 101.8)");
+        var r105fm = radios.First(x => x.Name == "Radio 105");
+        Eq(Shows.DescribeFm(Shows.FmFor(r105fm, "SI", out bool other2), false), "FM 105.7");   // solo la città: si usa quella
+        Check(other2);
+        Eq(Shows.FmFor(radios.First(x => x.Name == "Radio 24"), "RM", out _), null);
+        Eq(Shows.FmFor(dj, null, out _), null);
         foreach (var name in new[] { "R101", "Virgin Radio", "RTL 102.5", "Radiofreccia", "Radio Deejay", "Radio Capital", "Radio Kiss Kiss", "Radio Subasio", "RDS 100% Grandi Successi" })
         {
             var rr = radios.First(x => x.Name == name);

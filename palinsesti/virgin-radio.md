@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `unitedradio.it/virgin.`
 
 File generato da `genera.py`: si modifica `virgin-radio.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 98.7, 94.2 |
+| Siena (città) | 107.9, 97.9 |
+
+Fonte delle frequenze: https://www.virginradio.it/come-ascoltarci/
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

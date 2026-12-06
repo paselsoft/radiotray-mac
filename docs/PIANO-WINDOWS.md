@@ -307,6 +307,14 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.20.0: frequenze FM
+- palinsesti/*.json: campo facoltativo `fm` ("RM", "RM-città", "SI", "SI-città" → MHz, la prima è la principale) e
+  `fm_source`; `radio-m2o.json` ha solo le frequenze (`shows` vuoto). `Shows.FmFor` (se manca la città si usa la
+  provincia e viceversa), `Shows.DescribeFm`; impostazione `fmPlace`, Preferenze ▸ Frequenze FM.
+- Fonti: pagine regionali di Deejay, Capital e m2o (provincia e città), JSON delle città di Radio Italia, pagine
+  regionali di RDS, servizio "get_frequency" dei siti Mediaset (105, R101, Virgin, RMC: comune di Roma 5908, Siena 6889),
+  elenco alfabetico di Kiss Kiss (solo fino alla L).
+
 ### 0.18.0: R101, Virgin Radio, RTL 102.5
 - palinsesti/: `r101.json` ("unitedradio.it/r101$": la diretta; R101_558 è la web radio R101 Christmas), `virgin-radio.json` ("unitedradio.it/virgin."),
   `rtl-1025.json`. `match` che finisce con "$" vale solo se l'indirizzo finisce così (`Shows.RadioForUrl`,

@@ -256,5 +256,25 @@
          "slots": "23:00-24:00",
          "cover": "https://cdn.gelestatic.it/deejay/sites/2/2019/06/ALBERTINO1-320x320.jpg"
       }
-   ]
+   ],
+   "fm": {
+      "RM": [
+         "90.3",
+         "96.5",
+         "101"
+      ],
+      "RM-città": [
+         "90.3"
+      ],
+      "SI": [
+         "90.8",
+         "92",
+         "96.5",
+         "101.8"
+      ],
+      "SI-città": [
+         "89"
+      ]
+   },
+   "fm_source": "https://www.deejay.it/frequenze/"
 }

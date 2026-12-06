@@ -20,6 +20,7 @@ static NSString *const kSyncGistId = @"sync-gist-id";
 static NSString *const kSyncGistURL = @"sync-gist-url";
 static NSString *const kSyncLast = @"sync-last";
 static NSString *const kSyncError = @"sync-error";
+static NSString *const kFmPlace = @"fm-place";
 static NSString *const kLastUpdateCheck = @"last-update-check";
 static NSString *const kTitleInBar = @"tag-info-in-label";
 static NSString *const kArtwork = @"artwork";
@@ -155,6 +156,8 @@ static NSString *const kRemoteToken = @"remote-token";
 - (void)setSyncLast:(NSDate *)v { [self.d setObject:v forKey:kSyncLast]; }
 - (NSString *)syncError { return [self.d stringForKey:kSyncError]; }
 - (void)setSyncError:(NSString *)v { [self.d setObject:v forKey:kSyncError]; }
+- (NSString *)fmPlace { return [self.d stringForKey:kFmPlace]; }
+- (void)setFmPlace:(NSString *)v { [self.d setObject:v forKey:kFmPlace]; }
 
 - (BOOL)installUpdates { return [self.d boolForKey:kInstallUpdates]; }
 - (void)setInstallUpdates:(BOOL)v { [self.d setBool:v forKey:kInstallUpdates]; }

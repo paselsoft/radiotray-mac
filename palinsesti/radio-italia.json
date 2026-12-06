@@ -113,5 +113,17 @@
          "slots": "19:00-21:00",
          "cover": "https://binaries.radioitalia.it/2025/11/19/121805120-ae582051-45e7-4d9d-9b64-4efbbe1f522c.jpg"
       }
-   ]
+   ],
+   "fm": {
+      "RM-città": [
+         "97.5",
+         "105.6"
+      ],
+      "SI-città": [
+         "90.2",
+         "107.4",
+         "107.6"
+      ]
+   },
+   "fm_source": "https://www.radioitalia.it/frequenze"
 }

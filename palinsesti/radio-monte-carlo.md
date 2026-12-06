@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `unitedradio.it/rmc.`, `r
 
 File generato da `genera.py`: si modifica `radio-monte-carlo.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 106.1, 106.3 |
+| Siena (città) | 106.4, 106.7 |
+
+Fonte delle frequenze: https://www.radiomontecarlo.net/scopri-come-ascoltare-radio-monte-carlo-sui-vari-dispositivi/
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

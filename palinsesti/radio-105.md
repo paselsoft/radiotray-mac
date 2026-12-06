@@ -8,6 +8,15 @@ Si riconosce dall'indirizzo dello stream che contiene: `unitedradio.it/radio105.
 
 File generato da `genera.py`: si modifica `radio-105.json`.
 
+## Frequenze FM
+
+| Dove | MHz |
+|---|---|
+| Roma (città) | 107.4, 96.1 |
+| Siena (città) | 105.7, 98.8 |
+
+Fonte delle frequenze: https://www.105.net/come-ascoltarci/
+
 ## Lunedì
 
 | Orario | Programma | Conduttori |

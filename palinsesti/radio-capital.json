@@ -159,5 +159,28 @@
          "slots": "22:00-24:00",
          "cover": "https://cdn.gelestatic.it/capital/sites/2/2022/12/MIXO_1-320x320.jpg"
       }
-   ]
+   ],
+   "fm": {
+      "RM": [
+         "95.5",
+         "95.7",
+         "98.9",
+         "90.5"
+      ],
+      "RM-città": [
+         "95.5",
+         "90.5"
+      ],
+      "SI": [
+         "87.9",
+         "94.7",
+         "95.3",
+         "97"
+      ],
+      "SI-città": [
+         "97.8",
+         "97"
+      ]
+   },
+   "fm_source": "https://www.capital.it/frequenze/"
 }

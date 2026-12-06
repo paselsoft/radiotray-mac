@@ -164,5 +164,16 @@
          "slots": "20:00-24:00",
          "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucjEwMS5pdC93cC1jb250ZW50L3VwbG9hZHMvMjAyNi8wOS9SZW5nYS1SYWdhenpvbmktUjEwMS1jb3BpYS5wbmc/-/0/0?r=09ee8aa17ee9c4d1ec2bb89cea69cc64"
       }
-   ]
+   ],
+   "fm": {
+      "RM-città": [
+         "92",
+         "100"
+      ],
+      "SI-città": [
+         "99.7",
+         "95"
+      ]
+   },
+   "fm_source": "https://www.r101.it/come-ascoltarci/"
 }

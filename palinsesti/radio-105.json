@@ -254,5 +254,16 @@
          "slots": "23:00-24:00",
          "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cuMTA1Lm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMi8yMDI2LTAxLTA4LTIzXzQ5XzUyXzIwMjVfMDFfMDktdmlkYWxvY2FfMTA1X3Byb2dyYW1tYV9kai0xNzM2NDE3NzcxNzI3LXBuZy5wbmc/-/0/0?r=1897e93e105dba6e76533ddb81dace70"
       }
-   ]
+   ],
+   "fm": {
+      "RM-città": [
+         "107.4",
+         "96.1"
+      ],
+      "SI-città": [
+         "105.7",
+         "98.8"
+      ]
+   },
+   "fm_source": "https://www.105.net/come-ascoltarci/"
 }

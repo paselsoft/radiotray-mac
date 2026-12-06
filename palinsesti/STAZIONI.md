@@ -32,6 +32,13 @@ seguiti). Le web radio tematiche trasmettono solo musica con i titoli dei brani:
   RMC Great Artists, RMC Love Songs, RMC Buddha-Bar, RMC 90, RMC Nights Story, RMC New Classics, RMC Jazz,
   RMC Romantic Rock, RMC Cool, RMC Music Star Mina
 
+## Frequenze FM (Roma e Siena)
+
+Ci sono per: RDS, Radio Deejay, Radio Capital, m2o, Radio 105, R101, Virgin Radio, Radio Monte Carlo, Radio Italia,
+Radio Kiss Kiss (solo Civitavecchia, Colleferro e Chianciano Terme: il sito elenca le località solo fino alla L).
+Mancano: RTL 102.5, Radiofreccia, Radio Subasio, Radio 24 e Rai (i loro siti non pubblicano le frequenze in un formato
+leggibile; da cercare), Radio Siena (sito non raggiungibile).
+
 ## Rai
 
 Rai Radio 1, 2 e 3: programma in onda e "A seguire" dal palinsesto di RaiPlay Sound (servizio, non serve un file qui).

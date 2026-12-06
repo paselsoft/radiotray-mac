@@ -502,6 +502,8 @@ namespace RadioTray
                 _menu.Items.Add(Item("    Connessione…", null, false));
             else if (state == PlayerState.Playing && _player.Format != null)
                 _menu.Items.Add(Item("    " + _player.Format, null, false));
+            string fmLine = FmText(true);
+            if (fmLine != null) _menu.Items.Add(Item("    " + fmLine, null, false));
             if (state == PlayerState.Playing)
             {
                 var swapped = Item("Titolo e artista al contrario per questa stazione", () =>
@@ -627,6 +629,7 @@ namespace RadioTray
                 alertMenu.DropDownItems.Add(it);
             }
             prefs.DropDownItems.Add(alertMenu);
+            prefs.DropDownItems.Add(FmMenu());
             var pause = new ToolStripMenuItem("Pausa automatica");
             var onLock = Item("Spegni quando blocchi il PC (Win+L)", () => { _settings.PauseOnLock = !_settings.PauseOnLock; _settings.Save(); });
             onLock.Checked = _settings.PauseOnLock;
@@ -984,14 +987,14 @@ namespace RadioTray
             bool showOnAir = state == PlayerState.Playing && _track.IsEmpty && _currentShow != null;
             if (showOnAir)
             {
-                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _nextText != null ? _station + " · " + _nextText : _station,
+                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _nextText != null ? StationWithFm() + " · " + _nextText : StationWithFm(),
                                  _player.Format, stateText, true, true, false, _player.Volume,
                                  _currentShow.FromService ? (bool?)null : _settings.FollowedShows.Contains(Shows.FollowKey(_currentShow)),
                                  canFavorite: false);
                 return;
             }
             // durante una canzone, accanto alla stazione il programma in onda (palinsesto)
-            string stationLine = state == PlayerState.Playing && _currentShow != null && !_track.IsEmpty ? _station + " · " + _currentShow.Name : _station;
+            string stationLine = state == PlayerState.Playing && _currentShow != null && !_track.IsEmpty ? StationWithFm() + " · " + _currentShow.Name : StationWithFm();
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
                              stationLine, _player.Format, stateText, state == PlayerState.Playing, state != PlayerState.Stopped, favorite, _player.Volume);
         }
@@ -1337,6 +1340,41 @@ namespace RadioTray
                 Log.Write($"Palinsesti aggiornati da GitHub: {string.Join(", ", radios.Select(x => x.Name))}");
                 UpdateCurrentShow(DateTime.Now);
             }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>Frequenza FM della stazione in ascolto nel luogo scelto in Preferenze ("FM 90.3 a Roma"), oppure null.</summary>
+        private string FmText(bool withOthers)
+        {
+            if (string.IsNullOrEmpty(_settings.FmPlace) || _url == null) return null;
+            var freqs = Shows.FmFor(Shows.RadioForUrl(BuiltInSchedules, _url), _settings.FmPlace, out bool other);
+            string text = Shows.DescribeFm(freqs, withOthers);
+            if (text == null || !withOthers) return text;
+            string place = Shows.FmPlaces.FirstOrDefault(p => p.code == _settings.FmPlace).name ?? "";
+            return text + " · " + place + (other ? (_settings.FmPlace.EndsWith("-città") ? " (provincia)" : " (città)") : "");
+        }
+
+        private string StationWithFm()
+        {
+            string fm = FmText(false);
+            return fm != null && _station != null ? _station + " · " + fm : _station;
+        }
+
+        private ToolStripMenuItem FmMenu()
+        {
+            var menu = new ToolStripMenuItem("Frequenze FM");
+            menu.ToolTipText = "Accanto alla stazione, la frequenza su cui la ascolti anche con una radio normale nella tua zona";
+            var none = Item("Non mostrarle", () => { _settings.FmPlace = null; _settings.Save(); UpdateNowPlaying(); });
+            none.Checked = string.IsNullOrEmpty(_settings.FmPlace);
+            menu.DropDownItems.Add(none);
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var (code, name) in Shows.FmPlaces)
+            {
+                string c = code;
+                var it = Item(name, () => { _settings.FmPlace = c; _settings.Save(); UpdateNowPlaying(); });
+                it.Checked = _settings.FmPlace == code;
+                menu.DropDownItems.Add(it);
+            }
+            return menu;
         }
 
         #region Sito della stazione

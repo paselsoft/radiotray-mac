@@ -99,6 +99,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
 @property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
 @property (nonatomic, strong) NSMenuItem *siteItem;         // "Apri il sito di …"
+@property (nonatomic, strong) NSMenuItem *fmItem;           // "FM 90.3 (anche …) · Roma (città)"
+@property (nonatomic, strong) NSMenu *fmMenu;               // Preferenze ▸ Frequenze FM
 @property (nonatomic, strong) NSMutableDictionary<NSString *, id> *homepages;   // indirizzo → sito trovato (NSNull = nessuno)
 @property (nonatomic, strong, nullable) NSData *schedulesData;   // palinsesti già pronti (scaricati o dell'app)
 @property (nonatomic, strong, nullable) NSDate *nextSchedulesCheck;
@@ -490,6 +492,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.qualityItem.enabled = NO;
     self.qualityItem.indentationLevel = 1;
     [self.menu addItem:self.qualityItem];
+    self.fmItem = [[NSMenuItem alloc] initWithTitle:@"" action:NULL keyEquivalent:@""];
+    self.fmItem.enabled = NO;
+    self.fmItem.indentationLevel = 1;
+    self.fmItem.hidden = YES;
+    [self.menu addItem:self.fmItem];
     self.ignoreTitlesItem = [self addItem:@"Ignora i titoli di questa stazione" action:@selector(toggleIgnoreTitles:) to:self.menu];
     self.ignoreTitlesItem.indentationLevel = 1;
     self.ignoreTitlesItem.toolTip = @"Per le radio che mandano titoli sbagliati o vecchi: al loro posto si vede il logo";
@@ -605,6 +612,16 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     keysInfo.submenu = keysMenu;
     keysInfo.tag = 7;
     [prefsMenu addItem:keysInfo];
+    NSMenuItem *fmPrefs = [[NSMenuItem alloc] initWithTitle:@"Frequenze FM" action:NULL keyEquivalent:@""];
+    fmPrefs.toolTip = @"Accanto alla stazione, la frequenza su cui la ascolti anche con una radio normale nella tua zona";
+    self.fmMenu = [[NSMenu alloc] initWithTitle:@"Frequenze FM"];
+    self.fmMenu.autoenablesItems = NO;
+    [self addItem:@"Non mostrarle" action:@selector(fmPlaceChosen:) to:self.fmMenu].representedObject = @"";
+    [self.fmMenu addItem:[NSMenuItem separatorItem]];
+    for (NSArray *p in @[@[@"RM-città", @"Roma (città)"], @[@"RM", @"Provincia di Roma"], @[@"SI-città", @"Siena (città)"], @[@"SI", @"Provincia di Siena"]])
+        [self addItem:p[1] action:@selector(fmPlaceChosen:) to:self.fmMenu].representedObject = p[0];
+    fmPrefs.submenu = self.fmMenu;
+    [prefsMenu addItem:fmPrefs];
     NSMenuItem *alertItem = [[NSMenuItem alloc] initWithTitle:@"Avviso dei programmi seguiti" action:NULL keyEquivalent:@""];
     self.alertMenu = [[NSMenu alloc] initWithTitle:@"Avviso"];
     self.alertMenu.autoenablesItems = NO;
@@ -1023,6 +1040,15 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     // qualità dello stream, sotto il volume
     NSString *quality = [self qualityText];
     self.qualityItem.hidden = !(state == RTPlayerStatePlaying && quality);
+    NSString *fmLine = [self fmTextWithOthers:YES];
+    self.fmItem.hidden = !fmLine;
+    if (fmLine) {
+        self.fmItem.attributedTitle = [[NSAttributedString alloc] initWithString:fmLine attributes:@{
+            NSFontAttributeName: [NSFont menuFontOfSize:[NSFont smallSystemFontSize]],
+            NSForegroundColorAttributeName: [NSColor secondaryLabelColor] }];
+    }
+    for (NSMenuItem *it in self.fmMenu.itemArray)
+        it.state = [it.representedObject isEqual:self.settings.fmPlace ?: @""] ? NSControlStateValueOn : NSControlStateValueOff;
     if (quality) {
         self.qualityItem.attributedTitle = [[NSAttributedString alloc] initWithString:quality attributes:@{
             NSFontAttributeName: [NSFont menuFontOfSize:[NSFont smallSystemFontSize]],
@@ -2149,6 +2175,29 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }
 }
 
+#pragma mark - Frequenze FM
+
+/// Frequenza FM della stazione in ascolto nel luogo scelto in Preferenze ("FM 90.3 · Roma (città)"), oppure nil.
+- (NSString *)fmTextWithOthers:(BOOL)withOthers
+{
+    NSString *place = self.settings.fmPlace;
+    NSString *url = [self currentStationObject].url;
+    if (!place.length || !url) return nil;
+    BOOL other = NO;
+    NSString *text = [RTShows describeFm:[RTShows fmForURL:url schedules:[self builtInSchedules] place:place other:&other] withOthers:withOthers];
+    if (!text || !withOthers) return text;
+    NSDictionary *names = @{ @"RM-città": @"Roma (città)", @"RM": @"Provincia di Roma", @"SI-città": @"Siena (città)", @"SI": @"Provincia di Siena" };
+    NSString *suffix = other ? ([place hasSuffix:@"-città"] ? @" (provincia)" : @" (città)") : @"";
+    return [NSString stringWithFormat:@"%@ · %@%@", text, names[place] ?: place, suffix];
+}
+
+- (void)fmPlaceChosen:(NSMenuItem *)sender
+{
+    NSString *place = sender.representedObject;
+    self.settings.fmPlace = place.length ? place : nil;
+    [self refresh];
+}
+
 #pragma mark - Sito della stazione
 
 /// Il sito della stazione in ascolto: quello salvato, altrimenti lo si cerca (Radio Browser, poi icy-url) e lo si
@@ -2622,6 +2671,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSUInteger index;
     NSArray *stations = [self currentGroupStations:&index];
     NSString *stationLine = self.currentStation;
+    NSString *fm = [self fmTextWithOthers:NO];
+    if (fm && stationLine) stationLine = [NSString stringWithFormat:@"%@ · %@", stationLine, fm];
     if (playing && self.track.isEmpty && (self.currentShow || self.onAirProgram) && self.nextShowText && stationLine)
         stationLine = [NSString stringWithFormat:@"%@ · %@", stationLine, self.nextShowText];
     else if (playing && !self.track.isEmpty && self.currentShow[@"name"] && stationLine)   // durante una canzone: il programma in onda

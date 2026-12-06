@@ -176,6 +176,37 @@ namespace RadioTray
             public string Source;
             public string Updated;
             public List<Show> Shows = new List<Show>();
+            /// <summary>Frequenze FM: "RM" (provincia) o "RM-città" → MHz, la prima è la principale.</summary>
+            public Dictionary<string, List<string>> Fm = new Dictionary<string, List<string>>();
+        }
+
+        /// <summary>Luoghi per cui ci sono le frequenze FM (Preferenze): codice e nome.</summary>
+        public static readonly (string code, string name)[] FmPlaces =
+        {
+            ("RM-città", "Roma (città)"), ("RM", "Provincia di Roma"), ("SI-città", "Siena (città)"), ("SI", "Provincia di Siena"),
+        };
+
+        /// <summary>
+        /// Le frequenze FM della radio nel luogo scelto ("RM-città", "SI"…): prima quelle del luogo, altrimenti quelle della
+        /// città o della provincia corrispondente. null se la radio non ne ha. inProvince: vengono dalla provincia, non dalla città.
+        /// </summary>
+        public static List<string> FmFor(Radio radio, string place, out bool fromOther)
+        {
+            fromOther = false;
+            if (radio == null || string.IsNullOrEmpty(place)) return null;
+            if (radio.Fm.TryGetValue(place, out var f) && f.Count > 0) return f;
+            string other = place.EndsWith("-città", StringComparison.Ordinal) ? place.Substring(0, place.Length - 6) : place + "-città";
+            if (radio.Fm.TryGetValue(other, out f) && f.Count > 0) { fromOther = true; return f; }
+            return null;
+        }
+
+        /// <summary>"FM 90.3" oppure "FM 90.3 (anche 96.5, 101)".</summary>
+        public static string DescribeFm(List<string> freqs, bool withOthers)
+        {
+            if (freqs == null || freqs.Count == 0) return null;
+            string text = "FM " + freqs[0];
+            if (withOthers && freqs.Count > 1) text += " (anche " + string.Join(", ", freqs.Skip(1)) + ")";
+            return text;
         }
 
         private static string Str(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) && v is string s ? s.Trim() : "";
@@ -263,6 +294,9 @@ namespace RadioTray
                 if (d.TryGetValue("match", out var m) && m is List<object> ml)
                     radio.Match = ml.OfType<string>().Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length >= 4).ToList();
                 radio.Shows = ShowsFromJson(d.TryGetValue("shows", out var s) ? s : null);
+                if (d.TryGetValue("fm", out var fm) && fm is Dictionary<string, object> fmd)
+                    foreach (var kv in fmd)
+                        if (kv.Value is List<object> fl) radio.Fm[kv.Key] = fl.OfType<string>().Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
                 string publisher = Str(d, "podcasts");
                 foreach (var show in radio.Shows)
                 {

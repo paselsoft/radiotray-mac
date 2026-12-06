@@ -1,0 +1,28 @@
+{
+   "order": 14,
+   "name": "Radio m2o",
+   "match": [
+      "msvdn.net/radiom2o/radiom2o/"
+   ],
+   "source": "https://www.m2o.it/palinsesto/",
+   "updated": "2026-12",
+   "note": "Solo le frequenze FM: il palinsesto del sito non si legge in modo affidabile giorno per giorno (m2o manda già titoli e programma dal suo servizio).",
+   "shows": [],
+   "fm": {
+      "RM": [
+         "97"
+      ],
+      "RM-città": [
+         "97",
+         "95.8"
+      ],
+      "SI": [
+         "107",
+         "101.2"
+      ],
+      "SI-città": [
+         "96.5"
+      ]
+   },
+   "fm_source": "https://www.m2o.it/frequenze/"
+}

@@ -16,6 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "resources", "palinsesti.json")
+PROVINCES = {"RM": "Roma", "SI": "Siena"}
 DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
 NOTE = ("Palinsesti delle radio che non mandano né titoli né nome del programma. File generato da palinsesti/genera.py "
         "con i file della cartella palinsesti/ (uno per radio): si modificano quelli. Ogni radio si riconosce da una parte "
@@ -24,7 +25,8 @@ NOTE = ("Palinsesti delle radio che non mandano né titoli né nome del programm
         "virgole; una fascia che passa la mezzanotte vale anche nelle prime ore del giorno dopo. podcasts (facoltativo): "
         "nome dell'editore su Apple Podcasts, per le copertine dei programmi; podcast (facoltativo, per programma): nome "
         "del podcast se diverso dal programma, \"-\" se non c'è. cover (facoltativo, per programma): indirizzo della foto "
-        "del programma, al posto della copertina del podcast.")
+        "del programma, al posto della copertina del podcast. fm (facoltativo): frequenze FM per provincia (\"RM\") e per "
+        "città (\"RM-città\"), la prima è la principale.")
 
 
 def minutes(text):
@@ -77,6 +79,16 @@ def check(radio, path):
         return errors
     if not all(isinstance(m, str) and len(m.rstrip("$")) >= 4 and m == m.lower() for m in radio["match"]):
         errors.append("match: ognuno almeno 4 caratteri, minuscolo (con $ alla fine: l'indirizzo finisce cosi)")
+    for place, freqs in radio.get("fm", {}).items():
+        import re
+        if not re.fullmatch(r"[A-Z]{2}(-città)?", place):
+            errors.append("fm: luogo non valido %s (sigla della provincia, per esempio RM, oppure RM-città)" % place)
+        for f in freqs:
+            try:
+                if not 87.5 <= float(f) <= 108.0:
+                    raise ValueError
+            except ValueError:
+                errors.append("fm %s: frequenza non valida %s" % (place, f))
     busy = {}
     for show in radio["shows"]:
         name = show.get("name", "")
@@ -111,6 +123,16 @@ def table(radio):
         lines += [radio["note"], ""]
     lines += ["Si riconosce dall'indirizzo dello stream che contiene: " + ", ".join("`%s`" % m for m in radio["match"]), "",
               "File generato da `genera.py`: si modifica `%s`." % radio["_file"], ""]
+    if radio.get("fm"):
+        lines += ["## Frequenze FM", "", "| Dove | MHz |", "|---|---|"]
+        for place in sorted(radio["fm"]):
+            where = ("Provincia di %s" if not place.endswith("-città") else "%s (città)") % PROVINCES.get(place[:2], place[:2])
+            lines.append("| %s | %s |" % (where, ", ".join(radio["fm"][place])))
+        lines.append("")
+        if radio.get("fm_source"):
+            lines += ["Fonte delle frequenze: " + radio["fm_source"] + (" — " + radio["fm_note"] if radio.get("fm_note") else ""), ""]
+    if not radio["shows"]:
+        return "\n".join(lines)
     for day in range(7):
         rows = []
         for show in radio["shows"]:

@@ -164,5 +164,16 @@
          "slots": "19:00-22:00",
          "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cucmFkaW9tb250ZWNhcmxvLm5ldC93cC1jb250ZW50L3VwbG9hZHMvMjAyNS8xMS9HaW9yZ2lhMi1STUMtcHJvZ3JhbW1pLTE1ODAzMDkxMTk2MDMucG5nLXN1bmRheV9tdXNpYy5wbmc/-/0/0?r=8b4408c37334fbf24fd86bdf0db1903b"
       }
-   ]
+   ],
+   "fm": {
+      "RM-città": [
+         "106.1",
+         "106.3"
+      ],
+      "SI-città": [
+         "106.4",
+         "106.7"
+      ]
+   },
+   "fm_source": "https://www.radiomontecarlo.net/scopri-come-ascoltare-radio-monte-carlo-sui-vari-dispositivi/"
 }

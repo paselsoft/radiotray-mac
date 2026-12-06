@@ -155,5 +155,16 @@
          "slots": "23:00-24:00",
          "cover": "https://img-api.cloud.mediaset.net/api/images/rd/v1/ita/aHR0cHM6Ly93d3cudmlyZ2lucmFkaW8uaXQvd3AtY29udGVudC91cGxvYWRzLzIwMjUvMTEvcmluZ28ucG5n/-/0/0?r=25acf9dd98b540e88a0ea23a44582eca"
       }
-   ]
+   ],
+   "fm": {
+      "RM-città": [
+         "98.7",
+         "94.2"
+      ],
+      "SI-città": [
+         "107.9",
+         "97.9"
+      ]
+   },
+   "fm_source": "https://www.virginradio.it/come-ascoltarci/"
 }

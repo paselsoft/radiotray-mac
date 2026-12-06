@@ -158,5 +158,18 @@
          "slots": "21:00-24:00",
          "cover": "https://kisskiss.it/wp-content/uploads/2021/03/stefano.png"
       }
-   ]
+   ],
+   "fm": {
+      "RM": [
+         "104.5",
+         "96.8",
+         "93.6"
+      ],
+      "SI": [
+         "88.7",
+         "90.4"
+      ]
+   },
+   "fm_source": "https://kisskiss.it/frequenze/",
+   "fm_note": "Provincia: Civitavecchia e Colleferro (Roma), Chianciano Terme (Siena); il sito non elenca Roma e Siena città."
 }

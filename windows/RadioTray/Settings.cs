@@ -49,6 +49,7 @@ namespace RadioTray
         public string SyncGistId, SyncGistUrl;
         public string SyncLast;         // ultima sincronizzazione riuscita, ISO 8601 (UTC)
         public string SyncError;        // ultimo errore, null se l'ultima è riuscita
+        public string FmPlace;          // frequenze FM per: "RM-città", "RM", "SI-città", "SI"; null = non mostrarle
 
         public static Settings Load()
         {
@@ -105,6 +106,7 @@ namespace RadioTray
                 s.SyncGistUrl = Str("syncGistUrl");
                 s.SyncLast = Str("syncLast");
                 s.SyncError = Str("syncError");
+                s.FmPlace = Str("fmPlace");
             }
             catch (Exception e)
             {
@@ -157,6 +159,7 @@ namespace RadioTray
                 ["syncGistUrl"] = SyncGistUrl,
                 ["syncLast"] = SyncLast,
                 ["syncError"] = SyncError,
+                ["fmPlace"] = FmPlace,
             };
             try
             {
