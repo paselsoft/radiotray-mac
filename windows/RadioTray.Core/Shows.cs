@@ -246,6 +246,7 @@ namespace RadioTray
         /// palinsesti.json sempre aggiornato (cartella palinsesti/ del repository, ramo main): l'app lo scarica una volta
         /// al giorno, così un palinsesto cambiato arriva senza una nuova versione.
         /// </summary>
+        public const string SiteUrl = "https://paselsoft.github.io/radiotray-mac/";   // dashboard dei palinsesti (cartella sito/)
         public const string OnlineUrl = "https://raw.githubusercontent.com/paselsoft/radiotray-mac/main/resources/palinsesti.json";
 
         /// <summary>

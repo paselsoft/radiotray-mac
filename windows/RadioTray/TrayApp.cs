@@ -563,6 +563,9 @@ namespace RadioTray
             var todayMenu = TodayMenu();
             if (todayMenu != null) _menu.Items.Add(todayMenu);
             _menu.Items.Add(FollowedMenu());
+            var site = Item("Palinsesti di tutte le radio (sito)", () => Ui.OpenInBrowser(Shows.SiteUrl));
+            site.ToolTipText = "Cosa va in onda adesso su tutte le radio, il palinsesto del giorno e le frequenze FM, nel browser";
+            _menu.Items.Add(site);
             _menu.Items.Add(Item("Palinsesto personale…", ShowShows));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(Item("Cerca stazioni…", ShowSearch));

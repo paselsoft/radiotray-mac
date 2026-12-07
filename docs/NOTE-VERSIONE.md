@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.34 (Mac e Windows 0.21.0)
+- **Sito dei palinsesti**: https://paselsoft.github.io/radiotray-mac/ mostra cosa va in onda adesso su tutte le radio
+  (programma, conduttori, foto, quanto manca, "A seguire"), il palinsesto del giorno come una guida TV, la settimana di
+  ogni radio, la ricerca per programma o conduttore e le frequenze FM a Roma o a Siena. Anche la Rai, dal palinsesto di
+  RaiPlay Sound. Si apre dal menu di RadioTray (Palinsesti di tutte le radio) e funziona anche sull'iPhone (si può
+  aggiungere alla schermata Home)
+
 ### Novità della 1.33 (Mac e Windows 0.20.0)
 - **Frequenze FM**: in Preferenze ▸ Frequenze FM scegli Roma (città), Provincia di Roma, Siena (città) o Provincia di
   Siena; accanto alla stazione compare la frequenza su cui la ascolti anche con una radio normale ("Radio Deejay · FM

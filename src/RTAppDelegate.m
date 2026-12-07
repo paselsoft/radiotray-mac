@@ -576,6 +576,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.followedItem = [self addItem:@"Programmi seguiti" action:NULL to:self.menu];
     self.followedItem.submenu = [[NSMenu alloc] initWithTitle:@"Programmi seguiti"];
     self.followedItem.submenu.autoenablesItems = NO;
+    [self addItem:@"Palinsesti di tutte le radio (sito)" action:@selector(openSchedulesSite:) to:self.menu].toolTip =
+        @"Cosa va in onda adesso su tutte le radio, il palinsesto del giorno e le frequenze FM, nel browser";
     [self addItem:@"Palinsesto personale…" action:@selector(openShows:) to:self.menu].toolTip =
         @"I programmi che segui, con orari e foto: si vedono al posto del logo quando vanno in onda";
     [self addItem:@"Programmi…" action:@selector(openPrograms:) to:self.menu].toolTip =
@@ -2173,6 +2175,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.settings.alarmLastFired = now;
         [self fireAlarm];
     }
+}
+
+- (void)openSchedulesSite:(id)sender
+{
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://paselsoft.github.io/radiotray-mac/"]];
 }
 
 #pragma mark - Frequenze FM

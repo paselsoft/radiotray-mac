@@ -307,6 +307,12 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.21.0: sito dei palinsesti
+- `sito/` (index.html, style.css, app.js, senza librerie): legge `palinsesti.json` e `rai.json` e mostra In onda,
+  Palinsesto del giorno (griglia), Settimana, Cerca, Frequenze FM; orari di Roma con Intl. `sito/rai.py` scarica il
+  palinsesto Rai dei prossimi giorni (RaiPlay Sound non è leggibile dal browser). Workflow `pages.yml`: pubblica su
+  GitHub Pages a ogni modifica su main e ogni 3 ore. Voce di menu "Palinsesti di tutte le radio (sito)" (`Shows.SiteUrl`).
+
 ### 0.20.0: frequenze FM
 - palinsesti/*.json: campo facoltativo `fm` ("RM", "RM-città", "SI", "SI-città" → MHz, la prima è la principale) e
   `fm_source`; `radio-m2o.json` ha solo le frequenze (`shows` vuoto). `Shows.FmFor` (se manca la città si usa la
