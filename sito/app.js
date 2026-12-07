@@ -487,6 +487,14 @@ function decodeText(enc, bytes) {
 // undefined se i frame non dicono niente
 function trackFromFrames(frames) {
   if (!frames.length) return undefined;
+  // RTL 102.5 e Radiofreccia: {"songInfo": {"present": {"class": "Music", "mus_sng_title", "mus_art_name"…}}}
+  const info = frames.map(f => { try { return f.text.trim().startsWith("{") ? JSON.parse(f.text) : null; } catch (e) { return null; } })
+                     .find(j => j && j.songInfo);
+  if (info) {
+    const p = info.songInfo.present;
+    if (!p || p.class !== "Music") return null;
+    return cleanTrack(p.mus_sng_title, p.mus_art_name, /^https:/.test(p.mus_sng_itunescoverbig || "") ? p.mus_sng_itunescoverbig : null);
+  }
   const json = frames.find(f => f.id === "TXXX" && f.text.trim().startsWith("{"));
   if (json) {
     // RDS: {"type": "song", "titolo", "sottotitolo", "cover"…}

@@ -331,6 +331,10 @@ qualità, stazione, artista e, se stretta, la copertina.
   unitedradio non accettano `Icy-MetaData` dal browser; 105, R101, RTL, Radiofreccia e Kiss Kiss nell'ICY mandano solo
   il nome o lo slogan; i servizi dei siti (Mediaset `getStreamInfo`, Radio Italia `onAir`, GEDI `onair`) sono senza CORS;
   Radio 24, Deejay, Capital, m2o e Radio Italia non hanno titoli nell'HLS; Rai niente titoli.
+- RTL 102.5 e Radiofreccia (trovato con l'aiuto di Gemini): lo stream Shoutcast manda solo il nome, ma lo stream HLS
+  del lettore ufficiale (`cloud.rtl.it/api-play.rtl.it/media/1.0/live/<id>/<slug>/-1/0/` → `uri` …/playlist_audio.m3u8)
+  ha in ogni segmento un frame ID3 "TEXT" con JSON `songInfo.present` (`class` "Music", `mus_sng_title`, `mus_art_name`,
+  `mus_sng_itunescoverbig`), con CORS. Il campo `stream` dei due palinsesti punta a quello.
 - localStorage: `volumi` (radio → 0–100), `brani` (☆ nel lettore, scheda "Brani ★" con link a YouTube Music e Spotify).
 
 ### Sito: ascolta la diretta (senza nuova versione dell'app)
