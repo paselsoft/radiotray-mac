@@ -131,7 +131,8 @@ function renderCards() {
       ${s.host ? `<div class="host">con ${esc(s.host)}</div>` : ""}
       <div class="time">${hhmm(cur.s)}–${hhmm(cur.e)} · mancano ${cur.e - now.min} min</div>
       <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
-      ${listen}<div class="next">${nextText}</div></div></article>`;
+      ${listen}${episodesOf(r.name, s.name).length ? `<button class="replay" data-radio="${esc(r.name)}" data-day="${now.day}" data-s="${cur.s}">⟲ Riascolta le puntate</button>` : ""}
+      <div class="next">${nextText}</div></div></article>`;
   }).join("");
   document.getElementById("cards").innerHTML = html;
 }
@@ -237,10 +238,74 @@ function showDetails(radioName, day, s) {
      <h2>${esc(sh.name)}</h2>${sh.host ? `<p>con ${esc(sh.host)}</p>` : ""}
      <p>${esc(r.name)}${fm ? " · " + esc(fm) : ""}<br>${esc(dayLabel(day, rome().day))}, ${hhmm(item.s)}–${hhmm(item.e)}</p>
      <button type="button" class="star${fav ? " on" : ""}" data-radio="${esc(r.name)}" data-name="${esc(sh.name)}">${fav ? "★ Segnato" : "☆ Segna"}</button>
-     ${day === rome().day && item.s <= rome().min && rome().min < item.e ? listenButton(r) : ""}`;
+     ${day === rome().day && item.s <= rome().min && rome().min < item.e ? listenButton(r) : ""}
+     ${episodesHtml(r.name, sh.name)}`;
   document.getElementById("details").showModal();
 }
 
+
+// --- 6. riascolta: le ultime puntate dei podcast (puntate.json, preparato dal workflow ogni 3 ore) ---
+let replays = {};
+const episodesOf = (radio, show) => (replays[radio] || {})[show] || [];
+function episodesHtml(radio, show) {
+  const list = episodesOf(radio, show);
+  if (!list.length) return "";
+  const fmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "short", day: "numeric", month: "short" });
+  return `<h3 class="eph">Riascolta le ultime puntate</h3><div class="eplist">` + list.map((e, i) => {
+    const pos = load("pos:" + e.url, 0);
+    return `<button type="button" class="ep" data-radio="${esc(radio)}" data-show="${esc(show)}" data-i="${i}">
+      <span class="epd">${e.date ? esc(fmt.format(new Date(e.date))) : ""}</span><span class="ept">${esc(e.title)}</span>
+      ${pos > 30 ? `<span class="epr">riprendi da ${clock(pos)}</span>` : ""}</button>`;
+  }).join("") + "</div>";
+}
+const clock = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+
+async function playEpisode(radio, show, i) {
+  const ep = episodesOf(radio, show)[i];
+  if (!ep) return;
+  stopAudio();
+  player.radio = null;
+  player.episode = { radio, show, ...ep };
+  document.getElementById("player").hidden = false;
+  document.body.classList.add("with-player");
+  document.getElementById("player").classList.add("episode");
+  const audio = document.getElementById("audio");
+  applyVolume(stationVolume(radio));
+  audio.src = ep.url;
+  const resume = load("pos:" + ep.url, 0);
+  audio.addEventListener("loadedmetadata", () => {
+    // riprende da dove eri (se non eri alla fine)
+    if (resume > 30 && (!audio.duration || resume < audio.duration - 30)) audio.currentTime = resume;
+  }, { once: true });
+  updatePlayerInfo("Caricamento…");
+  try { await audio.play(); } catch (e) { showError(e.name === "NotAllowedError" ? "premi ▶ per ascoltare" : "puntata non disponibile"); }
+  renderAll();
+}
+function seekBy(sec) {
+  const audio = document.getElementById("audio");
+  if (!player.episode) return;
+  audio.currentTime = Math.max(0, Math.min((audio.duration || 1e9) - 1, audio.currentTime + sec));
+}
+
+// --- 7. copertine grandi dal catalogo di Apple per i brani che arrivano senza ---
+const coverCache = new Map();
+async function findCover(t) {
+  const key = (t.artist + "|" + t.title).toLowerCase();
+  if (coverCache.has(key)) return coverCache.get(key);
+  let found = null;
+  try {
+    const core = t.title.replace(/\s*[([].*?[)\]]/g, "").trim();
+    const q = encodeURIComponent((t.artist.split(/,| feat\.| & | x /i)[0] + " " + core).trim());
+    const j = await (await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&country=it&limit=10`)).json();
+    const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const a = norm(t.artist.split(/,| feat\.| & | x /i)[0]);
+    const hit = (j.results || []).find(x => a && (norm(x.artistName).includes(a) || a.includes(norm(x.artistName))) && norm(x.trackName).startsWith(norm(core).slice(0, 6)));
+    if (hit && hit.artworkUrl100) found = hit.artworkUrl100.replace("100x100bb", "600x600bb");
+  } catch (e) { /* nessuna copertina */ }
+  coverCache.set(key, found);
+  return found;
+}
 
 // --- ascolto della diretta ---
 const HLS_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
@@ -267,6 +332,8 @@ function stopAudio() {
   const audio = document.getElementById("audio");
   setTrack(null);
   player.pending = [];
+  player.episode = null;
+  document.getElementById("player").classList.remove("episode");
   if (player.icy) { player.icy.stop(); player.icy = null; }
   if (player.hls) { player.hls.destroy(); player.hls = null; }
   audio.pause();
@@ -332,6 +399,7 @@ async function playWithHlsJs(name, url) {
 
 function togglePause() {
   const audio = document.getElementById("audio");
+  if (player.episode) { if (audio.paused) audio.play().catch(() => showError("puntata non disponibile")); else audio.pause(); return; }
   if (!player.radio) return;
   if (audio.paused) {
     if (!audio.src && !player.hls) { const n = player.radio; player.radio = null; listenTo(n); return; }
@@ -357,6 +425,7 @@ function showError(text) {
 
 // nome della radio, programma in onda e foto (anche per la schermata di blocco dell'iPhone)
 function updatePlayerInfo(status) {
+  if (player.episode) return updateEpisodeInfo(status);
   if (!player.radio) return;
   const r = radios.find(x => x.name === player.radio);
   const cur = r && hasData(r) ? onAir(r, rome()).cur : null;
@@ -395,6 +464,26 @@ function updatePlayerInfo(status) {
   }
 }
 
+function updateEpisodeInfo(status) {
+  const ep = player.episode, audio = document.getElementById("audio");
+  const fmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short" });
+  document.getElementById("pRadio").textContent = `Riascolta · ${ep.radio} · ${ep.show}${ep.date ? " · " + fmt.format(new Date(ep.date)) : ""}`;
+  const el = document.getElementById("pShow");
+  if (status || !el.classList.contains("err")) { el.classList.remove("err"); el.textContent = status || ep.title; }
+  document.getElementById("pFav").hidden = true;
+  document.getElementById("pTime").textContent = audio.duration ? `${clock(audio.currentTime)} / ${clock(audio.duration)}` : clock(audio.currentTime);
+  const pic = document.getElementById("pPic");
+  const r = radios.find(x => x.name === ep.radio);
+  const sh = r && r.shows.find(s => s.name === ep.show);
+  const cover = ep.image || (sh && sh.cover) || null;
+  if (cover) { if (pic.getAttribute("src") !== cover) pic.src = cover; pic.hidden = false; } else pic.hidden = true;
+  document.getElementById("pToggle").textContent = audio.paused ? "▶" : "⏸";
+  if ("mediaSession" in navigator && window.MediaMetadata) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: ep.title, artist: ep.show, album: ep.radio,
+      artwork: cover ? [{ src: cover, sizes: "512x512" }] : [{ src: "icona.png", sizes: "256x256", type: "image/png" }] });
+  }
+}
+
 function setupPlayer() {
   const audio = document.getElementById("audio");
   const vol = document.getElementById("pVol");
@@ -407,6 +496,22 @@ function setupPlayer() {
   });
   document.getElementById("pFav").addEventListener("click", () => { if (player.track) toggleFavoriteTrack(player.track, player.radio); });
   document.getElementById("pHist").addEventListener("click", toggleHistory);
+  document.getElementById("pBack").addEventListener("click", () => seekBy(-30));
+  document.getElementById("pFwd").addEventListener("click", () => seekBy(30));
+  // la posizione della puntata, per riprendere da dove eri
+  let lastSave = 0;
+  audio.addEventListener("timeupdate", () => {
+    if (!player.episode) return;
+    document.getElementById("pTime").textContent = audio.duration ? `${clock(audio.currentTime)} / ${clock(audio.duration)}` : clock(audio.currentTime);
+    if (Date.now() - lastSave > 5000) { lastSave = Date.now(); save("pos:" + player.episode.url, audio.duration && audio.currentTime > audio.duration - 30 ? 0 : audio.currentTime); }
+  });
+  audio.addEventListener("ended", () => { if (player.episode) { save("pos:" + player.episode.url, 0); updatePlayerInfo("Puntata finita"); } });
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler("seekbackward", () => seekBy(-30));
+      navigator.mediaSession.setActionHandler("seekforward", () => seekBy(30));
+    } catch (e) { /* non tutti i browser */ }
+  }
   document.getElementById("pSleep").addEventListener("click", cycleSleep);
   document.getElementById("pHistory").addEventListener("click", e => {
     const b = e.target.closest(".hfav");
@@ -467,6 +572,7 @@ function setTrack(t) {
   const same = (a, b) => (!a && !b) || (a && b && a.title === b.title && a.artist === b.artist);
   if (same(player.track, t)) return;
   player.track = t;
+  if (t && !t.cover && t.artist) findCover(t).then(c => { if (c && player.track === t) { t.cover = c; addHistory(player.radio, t); updatePlayerInfo(); } });
   if (t && player.radio) addHistory(player.radio, t);
   updatePlayerInfo();
   renderCards();
@@ -742,17 +848,20 @@ function renderTracks() {
 function setupKeys() {
   document.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest("input, select, textarea, button, [contenteditable]") && !(e.target.id === "pVol" && e.key === " ")) return;
+    if (e.target.closest("select, textarea, [contenteditable]") || (e.target.closest("input") && e.target.id !== "pVol")) return;
+    if (e.target.closest("button") && e.key === " ") return;   // lo spazio su un pulsante lo preme
     const audio = document.getElementById("audio");
     if (e.key === " ") {
-      if (!player.radio) return;
+      if (!player.radio && !player.episode) return;
       e.preventDefault(); togglePause();
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-      if (!player.radio) return;
+      if (!player.radio && !player.episode) return;
       e.preventDefault();
       const v = Math.max(0, Math.min(100, Math.round(audio.volume * 100) + (e.key === "ArrowUp" ? 5 : -5)));
       const vol = document.getElementById("pVol");
       vol.value = v; vol.dispatchEvent(new Event("input"));
+    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && player.episode) {
+      e.preventDefault(); seekBy(e.key === "ArrowRight" ? 30 : -30);
     } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const list = radios.filter(r => r.stream);
       if (!list.length) return;
@@ -826,6 +935,8 @@ async function start() {
   const [pal, rai] = await Promise.all([
     fetch("palinsesti.json", { cache: "no-cache" }).then(r => r.json()),
     fetch("rai.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : { radios: [] }).catch(() => ({ radios: [] })),
+    fetch("puntate.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : { radios: {} }).catch(() => ({ radios: {} }))
+      .then(j => { replays = j.radios || {}; }),
   ]);
   const raiByName = new Map((rai.radios || []).map(x => [x.name, x.days || {}]));
   radios = (pal.radios || []).map(r => ({
@@ -854,6 +965,10 @@ async function start() {
     if (lb) { listenTo(lb.dataset.radio); if (document.getElementById("details").open) document.getElementById("details").close(); return; }
     const star = e.target.closest(".star");
     if (star) { toggleFav(star.dataset.radio, star.dataset.name); if (document.getElementById("details").open) document.getElementById("details").close(); return; }
+    const rp = e.target.closest(".replay");
+    if (rp) { showDetails(rp.dataset.radio, rp.dataset.day, Number(rp.dataset.s)); return; }
+    const epb = e.target.closest(".ep");
+    if (epb) { playEpisode(epb.dataset.radio, epb.dataset.show, Number(epb.dataset.i)); document.getElementById("details").close(); return; }
     const del = e.target.closest(".tdel");
     if (del) { tracks.splice(Number(del.dataset.i), 1); save("brani", tracks); renderTracks(); updatePlayerInfo(); return; }
     const blk = e.target.closest(".blk");

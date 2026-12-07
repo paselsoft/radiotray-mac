@@ -74,7 +74,10 @@
   <div id="player" class="player" hidden role="region" aria-label="In ascolto">
     <img id="pPic" class="ppic" alt="" referrerpolicy="no-referrer" hidden>
     <div class="pinfo"><div id="pRadio" class="pradio"></div><div id="pShow" class="pshow"></div></div>
-    <button id="pHist" class="pbtn" aria-label="Ultimi brani passati" title="Ultimi brani passati">🕘</button>
+    <span id="pTime" class="ptime"></span>
+    <button id="pBack" class="pbtn eponly" aria-label="Indietro di 30 secondi" title="Indietro di 30 secondi">−30</button>
+    <button id="pFwd" class="pbtn eponly" aria-label="Avanti di 30 secondi" title="Avanti di 30 secondi">+30</button>
+    <button id="pHist" class="pbtn liveonly" aria-label="Ultimi brani passati" title="Ultimi brani passati">🕘</button>
     <button id="pSleep" class="pbtn psleep" aria-label="Timer di spegnimento">⏾</button>
     <button id="pFav" class="pbtn pfav" aria-label="Aggiungi ai brani preferiti" hidden>☆</button>
     <button id="pToggle" class="pbtn" aria-label="Pausa">⏸</button>
@@ -90,7 +93,7 @@
   <footer>
     <p>Dati dei palinsesti già pronti di <a href="https://github.com/paselsoft/radiotray-mac/tree/main/palinsesti">RadioTray</a>
       (dai siti ufficiali delle radio; Rai da RaiPlay Sound). Orari italiani. ★ = programmi segnati in questo browser.
-      Tastiera: spazio pausa, ↑ ↓ volume, ← → radio precedente e successiva.
+      Tastiera: spazio pausa, ↑ ↓ volume, ← → radio precedente e successiva (in una puntata: ±30 secondi).
       <span id="generated"></span></p>
   </footer>
   <script src="app.js"></script>
