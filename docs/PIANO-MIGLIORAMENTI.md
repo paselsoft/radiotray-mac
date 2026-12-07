@@ -79,6 +79,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **43. Sito: ultimi brani, brano sulle schede, timer**: 🕘 ultimi 10 brani di ogni radio con ☆, "♪ brano" sulle schede In onda (aggiornato ogni minuto), ⏾ timer di spegnimento 15/30/60/90 minuti
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**

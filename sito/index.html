@@ -66,12 +66,15 @@
   <div id="player" class="player" hidden role="region" aria-label="In ascolto">
     <img id="pPic" class="ppic" alt="" referrerpolicy="no-referrer" hidden>
     <div class="pinfo"><div id="pRadio" class="pradio"></div><div id="pShow" class="pshow"></div></div>
+    <button id="pHist" class="pbtn" aria-label="Ultimi brani passati" title="Ultimi brani passati">🕘</button>
+    <button id="pSleep" class="pbtn psleep" aria-label="Timer di spegnimento">⏾</button>
     <button id="pFav" class="pbtn pfav" aria-label="Aggiungi ai brani preferiti" hidden>☆</button>
     <button id="pToggle" class="pbtn" aria-label="Pausa">⏸</button>
     <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Volume">
     <span id="pVolPct" class="pvolpct" aria-hidden="true">80%</span>
     <button id="pClose" class="pbtn" aria-label="Chiudi">✕</button>
     <audio id="audio" preload="none"></audio>
+    <div id="pHistory" class="phistory" hidden></div>
   </div>
 
   <dialog id="details"><form method="dialog"><div id="detailsBody"></div><button class="close">Chiudi</button></form></dialog>

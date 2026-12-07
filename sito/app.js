@@ -100,12 +100,18 @@ function fmFor(radio) {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hasData = r => r.rai ? Object.keys(r.rai).length > 0 : r.shows.length > 0;
 
+// brano in onda di una radio: quello del lettore se la stai ascoltando, altrimenti l'ultimo letto in sottofondo
+function songLine(r) {
+  const t = player.radio === r.name ? player.track : cardTracks.get(r.name);
+  return t ? `<div class="song" title="${esc(t.title + (t.artist ? " — " + t.artist : ""))}">♪ ${esc(t.title)}${t.artist ? " — " + esc(t.artist) : ""}</div>` : "";
+}
+
 function renderCards() {
   const now = rome();
   const html = radios.map(r => {
     const fm = fmFor(r);
     const radioLine = `<div class="radio"><span>${esc(r.name)}</span>${fm ? `<span class="freq">${esc(fm)}</span>` : ""}</div>`;
-    const listen = listenButton(r);
+    const listen = listenButton(r) + songLine(r);
     const playing = player.radio === r.name ? " playing" : "";
     if (!hasData(r)) {
       return `<article class="card off${playing}"><div class="pic empty">📻</div><div class="body">${radioLine}
@@ -274,6 +280,7 @@ async function listenTo(name) {
   if (!r || !r.stream) return;
   stopAudio();
   player.radio = name;
+  if (!document.getElementById("pHistory").hidden) renderHistory();
   document.getElementById("player").hidden = false;
   document.body.classList.add("with-player");
   updatePlayerInfo("Connessione…");
@@ -336,6 +343,7 @@ function closePlayer() {
   stopAudio();
   player.radio = null;
   document.getElementById("player").hidden = true;
+  document.getElementById("pHistory").hidden = true;
   document.body.classList.remove("with-player");
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
   renderAll();
@@ -398,6 +406,18 @@ function setupPlayer() {
     if (player.radio) { const all = load("volumi", {}); all[player.radio] = Number(vol.value); save("volumi", all); }
   });
   document.getElementById("pFav").addEventListener("click", () => { if (player.track) toggleFavoriteTrack(player.track, player.radio); });
+  document.getElementById("pHist").addEventListener("click", toggleHistory);
+  document.getElementById("pSleep").addEventListener("click", cycleSleep);
+  document.getElementById("pHistory").addEventListener("click", e => {
+    const b = e.target.closest(".hfav");
+    if (!b) return;
+    const t = (played[player.radio] || [])[Number(b.dataset.i)];
+    if (t) { toggleFavoriteTrack(t, player.radio); renderHistory(); }
+  });
+  sleepTick();
+  pollCards();
+  setInterval(pollCards, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollCards(); });
   // ID3 dentro l'HLS: il brano cambia quando l'audio arriva al punto in cui il titolo è stato mandato
   audio.addEventListener("timeupdate", () => {
     let next;
@@ -447,7 +467,101 @@ function setTrack(t) {
   const same = (a, b) => (!a && !b) || (a && b && a.title === b.title && a.artist === b.artist);
   if (same(player.track, t)) return;
   player.track = t;
+  if (t && player.radio) addHistory(player.radio, t);
   updatePlayerInfo();
+  renderCards();
+}
+
+// --- 1. ultimi brani passati (per ogni radio, in questo browser) ---
+let played = load("storia", {});
+function addHistory(radio, t) {
+  const list = (played[radio] || []).filter(x => trackKey(x) !== trackKey(t));
+  list.unshift({ title: t.title, artist: t.artist, cover: t.cover || null, at: new Date().toISOString() });
+  played[radio] = list.slice(0, 10);
+  save("storia", played);
+  if (!document.getElementById("pHistory").hidden) renderHistory();
+}
+function renderHistory() {
+  const el = document.getElementById("pHistory");
+  const list = played[player.radio] || [];
+  const fmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
+  el.innerHTML = `<div class="hhead">Ultimi brani su ${esc(player.radio || "")}</div>` + (list.length
+    ? list.map((t, i) => `<div class="hrow"><span class="ht">${esc(fmt.format(new Date(t.at)))}</span>
+        <span class="hn">${esc(t.title)}${t.artist ? " — " + esc(t.artist) : ""}</span>
+        <button class="hfav${isFavoriteTrack(t) ? " on" : ""}" data-i="${i}" aria-label="Brano preferito">${isFavoriteTrack(t) ? "★" : "☆"}</button></div>`).join("")
+    : `<div class="hrow empty-note">Nessun brano ancora: compaiono qui mentre ascolti.</div>`);
+}
+function toggleHistory() {
+  const el = document.getElementById("pHistory");
+  el.hidden = !el.hidden;
+  if (!el.hidden) renderHistory();
+}
+
+// --- 3. timer di spegnimento ---
+const SLEEP_STEPS = [0, 15, 30, 60, 90];
+const sleep = { minutes: 0, until: 0, timer: null };
+function cycleSleep() {
+  const i = SLEEP_STEPS.indexOf(sleep.minutes);
+  sleep.minutes = SLEEP_STEPS[(i + 1) % SLEEP_STEPS.length];
+  clearInterval(sleep.timer);
+  sleep.until = sleep.minutes ? Date.now() + sleep.minutes * 60000 : 0;
+  if (sleep.minutes) sleep.timer = setInterval(sleepTick, 15000);
+  sleepTick();
+}
+function sleepTick() {
+  const b = document.getElementById("pSleep");
+  if (!sleep.until) { b.textContent = "⏾"; b.classList.remove("on"); b.title = "Timer di spegnimento: spento (clic: 15 minuti)"; return; }
+  const left = Math.ceil((sleep.until - Date.now()) / 60000);
+  if (left <= 0) {
+    sleep.minutes = 0; sleep.until = 0; clearInterval(sleep.timer);
+    const audio = document.getElementById("audio");
+    if (!audio.paused) audio.pause();
+    sleepTick();
+    return;
+  }
+  b.textContent = "⏾ " + left + "′";
+  b.classList.add("on");
+  b.title = `Si spegne tra ${left} minuti (clic: cambia, dopo ${SLEEP_STEPS[SLEEP_STEPS.length - 1]} si toglie)`;
+}
+
+// --- 2. brani in onda sulle schede: ogni minuto, per le radio con una fonte leggibile ---
+const cardTracks = new Map();
+const HLS_ID3 = ["RDS 100% Grandi Successi", "RTL 102.5", "Radiofreccia"];   // titoli dentro i segmenti dello stream
+function abs(u, base) { return new URL(u, base).href; }
+async function firstBytes(url, max) {
+  const res = await fetch(url, { cache: "no-store" });
+  const reader = res.body.getReader();
+  const parts = []; let n = 0;
+  while (n < max) { const { value, done } = await reader.read(); if (done) break; parts.push(value); n += value.length; }
+  reader.cancel().catch(() => {});
+  const out = new Uint8Array(n); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+async function trackFromHls(stream) {
+  let url = stream, text = await (await fetch(url, { cache: "no-store" })).text();
+  if (/#EXT-X-STREAM-INF/.test(text)) {
+    const v = text.split("\n").map(l => l.trim()).find(l => l && !l.startsWith("#"));
+    url = abs(v, url); text = await (await fetch(url, { cache: "no-store" })).text();
+  }
+  const segs = text.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  if (!segs.length) return undefined;
+  return trackFromFrames(id3Frames(await firstBytes(abs(segs[segs.length - 1], url), 32768)));
+}
+async function pollCards() {
+  if (document.hidden || document.getElementById("ora").hidden) return;
+  const jobs = radios.filter(r => r.name !== player.radio).map(async r => {
+    try {
+      let t;
+      if (TITLE_SERVICES[r.name]) t = TITLE_SERVICES[r.name].pick(await (await fetch(TITLE_SERVICES[r.name].url, { cache: "no-store" })).json());
+      else if (HLS_ID3.includes(r.name) && r.stream) t = await trackFromHls(r.stream);
+      else return;
+      if (t === undefined) return;
+      if (t) cardTracks.set(r.name, t); else cardTracks.delete(r.name);
+    } catch (e) { /* fonte non raggiungibile: niente brano sulla scheda */ }
+  });
+  await Promise.all(jobs);
+  renderCards();
 }
 
 // frame ID3 (v2.3 / v2.4) di un tag: [{id, desc, text}] (solo testo: TIT2, TPE1, TXXX…)
