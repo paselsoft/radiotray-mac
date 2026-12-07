@@ -77,6 +77,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **45. Sito: riascolta e copertine grandi**: ultime 5 puntate dei programmi di Radio 24 (puntate.json preparato dal workflow), lettore con −30/+30 secondi, tempo e "riprendi da dove eri"; copertine 600×600 dal catalogo di Apple per i brani che arrivano senza
 - [x] **46. Titoli di RTL 102.5 e Radiofreccia nell'app**, dallo stream HLS del loro lettore ufficiale (1.36)
 - [x] **47. Brani preferiti condivisi tra app e sito**, nello stesso Gist della sincronizzazione delle stazioni (1.36)
+- [x] **32b. Riascolta, secondo passo**: pausa vera, ±30 secondi, "riprendi da dove eri", puntate di RaiPlay Sound; orario del programma in onda nell'app (1.37)
 
 ## Da fare
 
@@ -87,4 +88,3 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
-- [ ] 🚧 **32b. Riascolta, secondo passo**: pausa, ±30 secondi e "riprendi da dove eri"; puntate di RaiPlay Sound

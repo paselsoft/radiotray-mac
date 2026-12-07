@@ -17,6 +17,10 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
   "riprendi da 25:10" e la puntata riparte da lì
 - **Puntate della Rai**: ascoltando Rai Radio 1, 2 o 3, sotto il programma in onda "⟲ Riascolta le ultime puntate"
   con le ultime 5 da RaiPlay Sound
+- **Orario del programma in onda**: nel menu e nella finestra In riproduzione "21:00–22:00 · mancano 55 min", oltre ad
+  "A seguire alle 22:00: …"
+- Se il feed di un podcast non si legge (per esempio un certificato che macOS 10.13 non riconosce), l'elenco delle
+  puntate arriva dal sito dei palinsesti
 
 ### Novità della 1.36 (Mac e Windows 0.23.0)
 - **Titoli di RTL 102.5 e Radiofreccia**: anche se il loro stream manda solo il nome della radio, RadioTray legge brano,

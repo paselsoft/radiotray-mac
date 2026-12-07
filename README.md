@@ -62,7 +62,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.34.0 | sito dei palinsesti (GitHub Pages) e voce nel menu, Windows 0.21.0 | fatta (provata sul PC d'ufficio) |
 | 1.35.0 | trascina e ascolta (link e file .pls/.m3u), riascolta le ultime puntate dei programmi di Radio 24, Windows 0.22.0 | fatta (provata sul PC d'ufficio) |
 | 1.36.0 | titoli di RTL 102.5 e Radiofreccia, brani preferiti condivisi con il sito, Windows 0.23.0 | fatta (provata sul PC d'ufficio) |
-| 1.37.0 | riascolta con pausa, ±30 secondi e "riprendi da dove eri", puntate della Rai, Windows 0.24.0 | in preparazione |
+| 1.37.0 | riascolta con pausa, ±30 secondi e "riprendi da dove eri", puntate della Rai, orario del programma, Windows 0.24.0 | fatta (provata sul PC d'ufficio) |
 
 ## Scaricare
 
