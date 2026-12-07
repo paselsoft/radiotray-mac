@@ -1222,6 +1222,14 @@ int main(int argc, const char *argv[])
             CHECK_EQ(eps[1][@"image"], @"https://x/3.jpg");
             CHECK_EQ(eps[2][@"url"], @"https://p/old.mp3");
             CHECK([RTPodcasts episodesFromRSS:D(feed) max:1].count == 1);
+            // lettura di riserva (stesso risultato sul feed di prova)
+            NSArray *loose = [RTPodcasts episodesFromLooseRSS:feed max:RTMaxEpisodes];
+            CHECK(loose.count == 3);
+            CHECK_EQ(loose[0][@"url"], @"https://p/261204-lazanzara.mp3");
+            CHECK_EQ(loose[1][@"url"], @"https://p/261203-lazanzara.mp3?a=1&b=2");
+            CHECK_EQ(loose[1][@"title"], @"La Zanzara del 3 dicembre 2026");
+            CHECK_EQ(loose[1][@"image"], @"https://x/3.jpg");
+            CHECK_EQ(loose[0][@"title"], @"La zanzara del 4 dicembre 2026");
             CHECK([RTPodcasts episodesFromRSS:D(@"<html><body>no</body></html>") max:5] == nil);
             CHECK([RTPodcasts episodesFromRSS:D(@"non è xml") max:5] == nil);
             CHECK([RTPodcasts episodesFromRSS:D(@"<rss><channel></channel></rss>") max:5].count == 0);

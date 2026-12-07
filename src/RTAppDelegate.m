@@ -3820,10 +3820,17 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [[session dataTaskWithURL:search.URL completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSString *feed = [RTPodcasts feedURLFromJSON:data name:name publisher:publisher];
         if (!feed) { done(nil, data ? @"podcast non trovato" : @"Apple Podcasts non risponde"); return; }
-        [[session dataTaskWithURL:[NSURL URLWithString:feed] completionHandler:^(NSData *xml, NSURLResponse *r, NSError *e) {
-            NSArray *list = [RTPodcasts episodesFromRSS:xml max:RTMaxEpisodes];
-            if (!list) NSLog(@"RadioTray: puntate di «%@» non lette (%@)", name, e.localizedDescription ?: feed);
-            done(list, list ? nil : @"elenco non leggibile");
+        NSURLRequest *req = [NSURLRequest requestWithURL:[NSURL URLWithString:feed] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30];
+        [[session dataTaskWithRequest:req completionHandler:^(NSData *xml, NSURLResponse *r, NSError *e) {
+            NSInteger code = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).statusCode : 0;
+            NSArray *list = code < 400 ? [RTPodcasts episodesFromRSS:xml max:RTMaxEpisodes] : nil;
+            if (!list) NSLog(@"RadioTray: puntate di «%@» non lette da %@: HTTP %ld, %lu byte, %@", name, feed, (long)code,
+                             (unsigned long)xml.length, e.localizedDescription ?: @"-");
+            // il motivo nel menu, per capire se è lo scaricamento o la lettura
+            NSString *why = list ? nil : e ? [@"feed non scaricato: " stringByAppendingString:e.localizedDescription]
+                          : code >= 400 ? [NSString stringWithFormat:@"feed non scaricato (HTTP %ld)", (long)code]
+                          : [NSString stringWithFormat:@"elenco non leggibile (%lu byte)", (unsigned long)xml.length];
+            done(list, why);
         }] resume];
     }] resume];
 }

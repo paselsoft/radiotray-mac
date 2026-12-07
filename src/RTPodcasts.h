@@ -13,6 +13,8 @@ extern const NSUInteger RTMaxEpisodes;
 /// Le ultime puntate (dalla più recente), solo quelle con un file audio: [{"title", "url", "image"?, "date"?: NSDate}];
 /// nil se non è un feed RSS (testabile).
 + (nullable NSArray<NSDictionary *> *)episodesFromRSS:(nullable NSData *)data max:(NSUInteger)max;
+/// Come episodesFromRSS:, ma cercando gli elementi nel testo (per i feed che il lettore XML rifiuta) (testabile).
++ (NSArray<NSDictionary *> *)episodesFromLooseRSS:(NSString *)text max:(NSUInteger)max;
 /// Data RFC 822 dei feed ("Fri, 04 Dec 2026 20:45:00 GMT", "+0100"…); nil se non si capisce (testabile).
 + (nullable NSDate *)dateFromRFC822:(nullable NSString *)text;
 /// Voce del menu: "ven 4 dic · La zanzara del 4 dicembre 2026" (data nel fuso indicato) (testabile).

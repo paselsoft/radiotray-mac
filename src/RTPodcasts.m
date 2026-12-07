@@ -30,11 +30,60 @@ static NSString *RTOneLine(NSString *s)
     return [[parts filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]] componentsJoinedByString:@" "];
 }
 
+/// Testo di un elemento XML semplice: CDATA tolto, entità più comuni sciolte.
+static NSString *RTXMLText(NSString *s)
+{
+    s = [s stringByReplacingOccurrencesOfString:@"<![CDATA[" withString:@""];
+    s = [s stringByReplacingOccurrencesOfString:@"]]>" withString:@""];
+    for (NSArray *p in @[@[@"&lt;", @"<"], @[@"&gt;", @">"], @[@"&quot;", @"\""], @[@"&apos;", @"'"], @[@"&#39;", @"'"], @[@"&amp;", @"&"]])
+        s = [s stringByReplacingOccurrencesOfString:p[0] withString:p[1]];
+    return RTOneLine(s);
+}
+
+/// Lettura di riserva, tollerante, quando il lettore XML rifiuta il feed: si cercano gli elementi delle puntate nel testo.
++ (NSArray<NSDictionary *> *)episodesFromLooseRSS:(NSString *)text max:(NSUInteger)max
+{
+    NSMutableArray *list = [NSMutableArray array];
+    NSRegularExpression *itemRe = [NSRegularExpression regularExpressionWithPattern:@"<item[\\s>].*?</item>" options:NSRegularExpressionDotMatchesLineSeparators error:NULL];
+    NSString *(^find)(NSString *, NSString *) = ^NSString *(NSString *item, NSString *pattern) {
+        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:pattern options:NSRegularExpressionDotMatchesLineSeparators | NSRegularExpressionCaseInsensitive error:NULL];
+        NSTextCheckingResult *m = [re firstMatchInString:item options:0 range:NSMakeRange(0, item.length)];
+        return m && [m rangeAtIndex:1].location != NSNotFound ? [item substringWithRange:[m rangeAtIndex:1]] : nil;
+    };
+    for (NSTextCheckingResult *m in [itemRe matchesInString:text options:0 range:NSMakeRange(0, text.length)]) {
+        NSString *item = [text substringWithRange:m.range];
+        NSString *enclosure = find(item, @"(<enclosure\\b[^>]*>)");
+        NSString *url = enclosure ? find(enclosure, @"\\burl\\s*=\\s*[\"']([^\"']+)") : nil;
+        NSString *type = enclosure ? find(enclosure, @"\\btype\\s*=\\s*[\"']([^\"']+)") : nil;
+        url = [RTXMLText(url ?: @"") stringByReplacingOccurrencesOfString:@" " withString:@""];
+        if (![url.lowercaseString hasPrefix:@"http"] || (type.length && ![type.lowercaseString hasPrefix:@"audio/"])) continue;
+        NSMutableDictionary *e = [NSMutableDictionary dictionaryWithDictionary:@{ @"url": url, @"title": RTXMLText(find(item, @"<title>(.*?)</title>") ?: @"") }];
+        NSDate *d = [self dateFromRFC822:find(item, @"<pubDate>(.*?)</pubDate>")];
+        if (d) e[@"date"] = d;
+        NSString *img = find(item, @"<itunes:image[^>]*href\\s*=\\s*[\"']([^\"']+)");
+        if ([img.lowercaseString hasPrefix:@"http"]) e[@"image"] = RTXMLText(img);
+        NSTimeInterval dur = [self durationFromString:find(item, @"<itunes:duration>(.*?)</itunes:duration>")];
+        if (dur > 0) e[@"duration"] = @(dur);
+        [list addObject:e];
+    }
+    NSArray *sorted = [list sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [(b[@"date"] ?: [NSDate distantPast]) compare:(a[@"date"] ?: [NSDate distantPast])];
+    }];
+    return sorted.count > max ? [sorted subarrayWithRange:NSMakeRange(0, max)] : sorted;
+}
+
 + (NSArray<NSDictionary *> *)episodesFromRSS:(NSData *)data max:(NSUInteger)max
 {
     if (!data.length) return nil;
-    NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data options:NSXMLNodeLoadExternalEntitiesNever error:NULL];
-    if (!doc || ![doc.rootElement.localName isEqualToString:@"rss"]) return nil;
+    NSError *xmlError = nil;
+    NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data options:NSXMLNodeLoadExternalEntitiesNever error:&xmlError];
+    if (!doc || ![doc.rootElement.localName isEqualToString:@"rss"]) {
+        NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
+                         ?: [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
+        if (![text containsString:@"<rss"]) return nil;
+        NSLog(@"RadioTray: feed letto con la lettura di riserva (%@)", xmlError.localizedDescription ?: @"radice non rss");
+        return [self episodesFromLooseRSS:text max:max];
+    }
     NSMutableArray<NSDictionary *> *list = [NSMutableArray array];
     for (NSXMLElement *item in [doc nodesForXPath:@"//*[local-name()='item']" error:NULL]) {
         if (![item isKindOfClass:[NSXMLElement class]]) continue;
