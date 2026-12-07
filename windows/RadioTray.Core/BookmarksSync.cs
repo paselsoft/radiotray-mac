@@ -16,6 +16,8 @@ namespace RadioTray
     public static class BookmarksSync
     {
         public const string GistFileName = "radiotray-bookmarks.json";
+        /// <summary>Secondo file dello stesso Gist: i brani preferiti, condivisi anche con il sito dei palinsesti.</summary>
+        public const string TracksFileName = "radiotray-brani.json";
         public const string GistDescription = "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)";
 
         /// <summary>Un'immagine che vale solo su questo computer: un percorso di file, non un indirizzo web.</summary>
@@ -293,6 +295,9 @@ namespace RadioTray
         {
             public string Id, HtmlUrl, UpdatedAt, Content, RawUrl;
             public bool Truncated;
+            /// <summary>Il file dei brani preferiti (null se non c'è ancora).</summary>
+            public string TracksContent, TracksRawUrl;
+            public bool TracksTruncated;
         }
 
         /// <summary>Un Gist come lo restituisce l'API; Content è null se il file delle stazioni non c'è.</summary>
@@ -301,33 +306,52 @@ namespace RadioTray
             if (!(Json.Parse(json) is Dictionary<string, object> d)) return null;
             string S(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) ? v as string : null;
             var g = new GistInfo { Id = S(d, "id"), HtmlUrl = S(d, "html_url"), UpdatedAt = S(d, "updated_at") };
-            if (d.TryGetValue("files", out var f) && f is Dictionary<string, object> files &&
-                files.TryGetValue(GistFileName, out var fv) && fv is Dictionary<string, object> file)
+            if (d.TryGetValue("files", out var f) && f is Dictionary<string, object> files)
             {
-                g.Content = S(file, "content");
-                g.RawUrl = S(file, "raw_url");
-                g.Truncated = file.TryGetValue("truncated", out var t) && t is bool tb && tb;
+                if (files.TryGetValue(GistFileName, out var fv) && fv is Dictionary<string, object> file)
+                {
+                    g.Content = S(file, "content");
+                    g.RawUrl = S(file, "raw_url");
+                    g.Truncated = file.TryGetValue("truncated", out var t) && t is bool tb && tb;
+                }
+                if (files.TryGetValue(TracksFileName, out var tv) && tv is Dictionary<string, object> tracks)
+                {
+                    g.TracksContent = S(tracks, "content");
+                    g.TracksRawUrl = S(tracks, "raw_url");
+                    g.TracksTruncated = tracks.TryGetValue("truncated", out var t2) && t2 is bool tb2 && tb2;
+                }
             }
             return g.Id == null ? null : g;
         }
 
-        /// <summary>Nell'elenco dei Gist dell'utente, quello di RadioTray (con il file delle stazioni).</summary>
+        /// <summary>
+        /// Nell'elenco dei Gist dell'utente, quello di RadioTray: con il file delle stazioni, oppure (creato dal sito)
+        /// solo con quello dei brani.
+        /// </summary>
         public static string FindGistId(string listJson)
         {
             if (!(Json.Parse(listJson) is List<object> list)) return null;
+            string tracksOnly = null;
             foreach (var o in list.OfType<Dictionary<string, object>>())
-                if (o.TryGetValue("files", out var f) && f is Dictionary<string, object> files && files.ContainsKey(GistFileName))
-                    return o.TryGetValue("id", out var id) ? id as string : null;
-            return null;
+            {
+                if (!(o.TryGetValue("files", out var f) && f is Dictionary<string, object> files)) continue;
+                string id = o.TryGetValue("id", out var v) ? v as string : null;
+                if (files.ContainsKey(GistFileName)) return id;
+                if (files.ContainsKey(TracksFileName) && tracksOnly == null) tracksOnly = id;
+            }
+            return tracksOnly;
         }
 
         /// <summary>Corpo JSON per creare (POST, segreto) o aggiornare (PATCH) il Gist.</summary>
-        public static string GistBody(string content, bool create)
+        public static string GistBody(string content, bool create) => GistBody(content, null, create);
+
+        /// <summary>Come sopra, con anche il file dei brani preferiti (null: non si tocca).</summary>
+        public static string GistBody(string content, string tracksContent, bool create)
         {
-            var d = new Dictionary<string, object>
-            {
-                ["files"] = new Dictionary<string, object> { [GistFileName] = new Dictionary<string, object> { ["content"] = content } },
-            };
+            var files = new Dictionary<string, object>();
+            if (content != null) files[GistFileName] = new Dictionary<string, object> { ["content"] = content };
+            if (tracksContent != null) files[TracksFileName] = new Dictionary<string, object> { ["content"] = tracksContent };
+            var d = new Dictionary<string, object> { ["files"] = files };
             if (create)
             {
                 d["description"] = GistDescription;

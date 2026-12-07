@@ -1008,6 +1008,29 @@ static void testBookmarksSync(void)
     CHECK_EQ(@([[RTBookmarksSync dateFromISO:gist[@"updated_at"]] timeIntervalSince1970]), @1796464800);
     CHECK([RTBookmarksSync gistFromJSON:[@"{\"id\":\"x\",\"files\":{\"a.txt\":{}}}" dataUsingEncoding:NSUTF8StringEncoding]][@"content"] == nil);
     CHECK_EQ([RTBookmarksSync gistIdInList:[@"[{\"id\":\"1\",\"files\":{\"a.txt\":{}}},{\"id\":\"2\",\"files\":{\"radiotray-bookmarks.json\":{}}}]" dataUsingEncoding:NSUTF8StringEncoding]], @"2");
+    // 1.36.0: brani preferiti nel secondo file del Gist (anche un Gist creato dal sito, con solo i brani)
+    CHECK_EQ([RTBookmarksSync gistIdInList:[@"[{\"id\":\"2\",\"files\":{\"radiotray-brani.json\":{}}},{\"id\":\"3\",\"files\":{\"radiotray-bookmarks.json\":{}}}]" dataUsingEncoding:NSUTF8StringEncoding]], @"3");
+    CHECK_EQ([RTBookmarksSync gistIdInList:[@"[{\"id\":\"2\",\"files\":{\"radiotray-brani.json\":{}}}]" dataUsingEncoding:NSUTF8StringEncoding]], @"2");
+    {
+        NSDictionary *g = [RTBookmarksSync gistFromJSON:[@"{\"id\":\"abc\",\"files\":{\"radiotray-brani.json\":{\"content\":\"[]\",\"raw_url\":\"https://r/b\"}}}" dataUsingEncoding:NSUTF8StringEncoding]];
+        CHECK(g[@"content"] == nil);
+        CHECK_EQ(g[@"tracks_content"], @"[]");
+        NSDictionary *tb = [NSJSONSerialization JSONObjectWithData:[RTBookmarksSync gistBody:nil tracks:@"[1]" create:NO] options:0 error:NULL];
+        CHECK(tb[@"files"][@"radiotray-brani.json"] != nil && tb[@"files"][@"radiotray-bookmarks.json"] == nil);
+        RTFavoriteTracks *(^L)(NSString *) = ^RTFavoriteTracks *(NSString *json) { return [RTFavoriteTracks tracksWithData:[json dataUsingEncoding:NSUTF8StringEncoding] error:NULL]; };
+        RTFavoriteTracks *base = L(@"[{\"title\":\"A\",\"artist\":\"X\"},{\"title\":\"B\",\"artist\":\"Y\"}]");
+        RTFavoriteTracks *local = L(@"[{\"title\":\"A\",\"artist\":\"X\"},{\"title\":\"C\",\"artist\":\"Z\",\"station\":\"RDS\"}]");
+        RTFavoriteTracks *remote = L(@"[{\"title\":\"a\",\"artist\":\"x\"},{\"title\":\"B\",\"artist\":\"Y\"},{\"title\":\"D\",\"artist\":\"W\"}]");
+        RTFavoriteTracks *m = [RTFavoriteTracks syncMergeBase:base local:local remote:remote];
+        CHECK_EQ([m.tracks valueForKey:@"title"], (@[@"A", @"C", @"D"]));
+        CHECK_EQ(m.tracks[1].station, @"RDS");
+        m = [RTFavoriteTracks syncMergeBase:nil local:local remote:remote];
+        CHECK_EQ([m.tracks valueForKey:@"title"], (@[@"A", @"C", @"B", @"D"]));
+        m = [RTFavoriteTracks syncMergeBase:base local:base remote:L(@"[{\"title\":\"B\",\"artist\":\"Y\"}]")];
+        CHECK_EQ([m.tracks valueForKey:@"title"], (@[@"B"]));
+        CHECK([m sameTracksAs:L(@"[{\"title\":\"b\",\"artist\":\"y\"}]")]);
+        CHECK(![m sameTracksAs:base]);
+    }
     NSDictionary *body = [NSJSONSerialization JSONObjectWithData:[RTBookmarksSync gistBody:@"[1]" create:YES] options:0 error:NULL];
     CHECK_EQ(body[@"public"], @NO);
     CHECK_EQ(body[@"files"][RTSyncGistFileName][@"content"], @"[1]");

@@ -72,6 +72,9 @@ Uso
 - Frequenze FM (Preferenze): accanto alla stazione la frequenza FM a Roma o a Siena (città o provincia).
 - Trascina e ascolta: trascina un link a una radio, o un file .pls / .m3u, sulla finestra In riproduzione:
   parte subito, poi dal menu Aggiungi … alle stazioni.
+- RTL 102.5 e Radiofreccia: brano e artista letti dallo stream ufficiale del loro lettore web.
+- Brani preferiti condivisi: con la sincronizzazione delle stazioni attiva vanno su GitHub anche i brani preferiti;
+  sul sito dei palinsesti (Brani ★ > Sincronizza con l'app, stessa chiave) si vedono e si aggiungono gli stessi.
 - Riascolta (programmi di Radio 24): accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti
   le ultime 5 puntate del podcast; un clic e parte, si ferma alla fine della puntata.
 - Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).

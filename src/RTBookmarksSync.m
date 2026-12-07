@@ -1,8 +1,10 @@
 #import "RTBookmarksSync.h"
+#import "RTFavoriteTracks.h"
 #import "RTBookmarks.h"
 #import <Security/Security.h>
 
 NSString *const RTSyncGistFileName = @"radiotray-bookmarks.json";
+NSString *const RTSyncTracksFileName = @"radiotray-brani.json";
 NSString *const RTSyncNewTokenURL = @"https://github.com/settings/tokens/new?scopes=gist&description=RadioTray%20-%20sincronizzazione%20stazioni";
 static NSString *const kGistDescription = @"RadioTray: elenco delle stazioni (sincronizzazione fra i computer)";
 static NSString *const kApiGists = @"https://api.github.com/gists";
@@ -292,6 +294,12 @@ static NSString *RTUrlKey(NSString *url)
         if ([file[@"raw_url"] isKindOfClass:[NSString class]]) g[@"raw_url"] = file[@"raw_url"];
         g[@"truncated"] = @([file[@"truncated"] isKindOfClass:[NSNumber class]] && [file[@"truncated"] boolValue]);
     }
+    NSDictionary *tracks = [files isKindOfClass:[NSDictionary class]] ? files[RTSyncTracksFileName] : nil;
+    if ([tracks isKindOfClass:[NSDictionary class]]) {
+        if ([tracks[@"content"] isKindOfClass:[NSString class]]) g[@"tracks_content"] = tracks[@"content"];
+        if ([tracks[@"raw_url"] isKindOfClass:[NSString class]]) g[@"tracks_raw_url"] = tracks[@"raw_url"];
+        g[@"tracks_truncated"] = @([tracks[@"truncated"] isKindOfClass:[NSNumber class]] && [tracks[@"truncated"] boolValue]);
+    }
     return g;
 }
 
@@ -299,18 +307,29 @@ static NSString *RTUrlKey(NSString *url)
 {
     id list = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     if (![list isKindOfClass:[NSArray class]]) return nil;
+    NSString *tracksOnly = nil;   // creato dal sito: solo il file dei brani
     for (id o in list) {
-        if (![o isKindOfClass:[NSDictionary class]]) continue;
+        if (![o isKindOfClass:[NSDictionary class]] || ![o[@"id"] isKindOfClass:[NSString class]]) continue;
         id files = o[@"files"];
-        if ([files isKindOfClass:[NSDictionary class]] && files[RTSyncGistFileName] && [o[@"id"] isKindOfClass:[NSString class]]) return o[@"id"];
+        if (![files isKindOfClass:[NSDictionary class]]) continue;
+        if (files[RTSyncGistFileName]) return o[@"id"];
+        if (files[RTSyncTracksFileName] && !tracksOnly) tracksOnly = o[@"id"];
     }
-    return nil;
+    return tracksOnly;
 }
 
 + (NSData *)gistBody:(NSString *)content create:(BOOL)create
 {
+    return [self gistBody:content tracks:nil create:create];
+}
+
++ (NSData *)gistBody:(NSString *)content tracks:(NSString *)tracks create:(BOOL)create
+{
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
-    d[@"files"] = @{ RTSyncGistFileName: @{ @"content": content } };
+    NSMutableDictionary *files = [NSMutableDictionary dictionary];
+    if (content) files[RTSyncGistFileName] = @{ @"content": content };
+    if (tracks) files[RTSyncTracksFileName] = @{ @"content": tracks };
+    d[@"files"] = files;
     if (create) {
         d[@"description"] = kGistDescription;
         d[@"public"] = @NO;
@@ -452,9 +471,13 @@ static NSString *RTUrlKey(NSString *url)
     return ![self sameList:local as:base];
 }
 
++ (NSString *)stringFromData:(NSData *)data { return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"[]"; }
+
 + (NSDictionary *)runWithToken:(NSString *)token gistId:(NSString *)gistId path:(NSString *)path basePath:(NSString *)basePath
-                         error:(NSString **)error
+                 favoritesPath:(NSString *)favoritesPath error:(NSString **)error
 {
+    NSString *tracksBasePath = [[basePath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"brani-sincronizzati.json"];
+    RTFavoriteTracks *localTracks = [RTFavoriteTracks tracksWithContentsOfFile:favoritesPath error:NULL] ?: [RTFavoriteTracks new];
     NSString *e = nil;
     NSMutableDictionary *result = [NSMutableDictionary dictionary];
     NSDictionary *gist = gistId ? [self getGist:gistId token:token error:&e] : nil;
@@ -476,12 +499,14 @@ static NSString *RTUrlKey(NSString *url)
     if (!gist) {
         // primo computer: si crea il Gist segreto con le stazioni di qui
         NSData *content = [self prettyData:[self sharedList:local]];
+        NSData *tracksData = [localTracks dataRepresentation];
         NSData *created = [self send:@"POST" url:kApiGists token:token
-                                body:[self gistBody:[[NSString alloc] initWithData:content encoding:NSUTF8StringEncoding] create:YES]
+                                body:[self gistBody:[self stringFromData:content] tracks:[self stringFromData:tracksData] create:YES]
                               status:NULL error:&e];
         gist = created ? [self gistFromJSON:created] : nil;
         if (!gist) { *error = e ?: @"GitHub non ha creato l'elenco"; return nil; }
         [content writeToFile:basePath atomically:YES];
+        [tracksData writeToFile:tracksBasePath atomically:YES];
         result[@"gistId"] = gist[@"id"];
         if (gist[@"html_url"]) result[@"gistURL"] = gist[@"html_url"];
         result[@"created"] = @YES;
@@ -516,13 +541,46 @@ static NSString *RTUrlKey(NSString *url)
     NSArray *merged = [self mergeBase:baseDoc local:local remote:remote localWins:localWins];
     NSData *mergedData = [self prettyData:merged];
 
-    if (!remoteText || ![[self canonical:merged] isEqualToString:[self canonical:[self sharedList:remote]]]) {
+    // brani preferiti: stessa unione a tre vie, nel secondo file del Gist
+    NSString *remoteTracksText = gist[@"tracks_content"];
+    NSData *remoteTracksData = [remoteTracksText dataUsingEncoding:NSUTF8StringEncoding];
+    if (remoteTracksText && [gist[@"tracks_truncated"] boolValue] && gist[@"tracks_raw_url"]) {
+        remoteTracksData = [self send:@"GET" url:gist[@"tracks_raw_url"] token:token body:nil status:NULL error:&e];
+        if (!remoteTracksData) { *error = e; return nil; }
+    }
+    RTFavoriteTracks *remoteTracks = (remoteTracksData ? [RTFavoriteTracks tracksWithData:remoteTracksData error:NULL] : nil) ?: [RTFavoriteTracks new];
+    RTFavoriteTracks *baseTracks = remoteTracksText ? [RTFavoriteTracks tracksWithContentsOfFile:tracksBasePath error:NULL] : nil;
+    if (baseTracks && ![[NSFileManager defaultManager] fileExistsAtPath:tracksBasePath]) baseTracks = nil;
+    RTFavoriteTracks *mergedTracks = [RTFavoriteTracks syncMergeBase:baseTracks local:localTracks remote:remoteTracks];
+    BOOL uploadTracks = !remoteTracksText || ![mergedTracks sameTracksAs:remoteTracks];
+
+    BOOL uploadStations = !remoteText || ![[self canonical:merged] isEqualToString:[self canonical:[self sharedList:remote]]];
+    if (uploadStations || uploadTracks) {
         NSString *url = [kApiGists stringByAppendingFormat:@"/%@", gist[@"id"]];
         if (![self send:@"PATCH" url:url token:token
-                   body:[self gistBody:[[NSString alloc] initWithData:mergedData encoding:NSUTF8StringEncoding] create:NO]
+                   body:[self gistBody:uploadStations ? [self stringFromData:mergedData] : nil
+                                tracks:uploadTracks ? [self stringFromData:[mergedTracks dataRepresentation]] : nil create:NO]
                  status:NULL error:&e]) { *error = e; return nil; }
         result[@"uploaded"] = @YES;
     }
+    if (![mergedTracks sameTracksAs:localTracks]) {
+        NSUInteger added = 0, removed = 0;
+        RTFavoriteTracks *final = [RTFavoriteTracks new];
+        for (RTFavoriteTrack *t in mergedTracks.tracks) {
+            // si tengono la data e la stazione di qui per i brani che c'erano già
+            RTFavoriteTrack *mine = [localTracks trackWithTitle:t.title artist:t.artist];
+            if (!mine) added++;
+            RTFavoriteTrack *use = mine ?: t;
+            [final addTitle:use.title artist:use.artist station:use.station date:use.added alreadyPresent:NULL];
+        }
+        for (RTFavoriteTrack *t in localTracks.tracks) if (![mergedTracks trackWithTitle:t.title artist:t.artist]) removed++;
+        if (![[final dataRepresentation] writeToFile:favoritesPath atomically:YES]) { *error = @"Impossibile salvare i brani preferiti"; return nil; }
+        NSMutableArray *parts = [NSMutableArray array];
+        if (added) [parts addObject:[NSString stringWithFormat:@"%lu brani preferiti aggiunti", (unsigned long)added]];
+        if (removed) [parts addObject:[NSString stringWithFormat:@"%lu tolti", (unsigned long)removed]];
+        result[@"tracksChanges"] = [parts componentsJoinedByString:@", "];
+    }
+    [[mergedTracks dataRepresentation] writeToFile:tracksBasePath atomically:YES];
 
     NSArray *newLocal = [self list:merged withLocalImagesFrom:local];
     if (![[self canonical:newLocal] isEqualToString:[self canonical:local]]) {
@@ -545,11 +603,11 @@ static NSString *RTUrlKey(NSString *url)
 }
 
 + (void)syncWithToken:(NSString *)token gistId:(NSString *)gistId bookmarksPath:(NSString *)path
-             basePath:(NSString *)basePath completion:(RTSyncCompletion)completion
+             basePath:(NSString *)basePath favoritesPath:(NSString *)favoritesPath completion:(RTSyncCompletion)completion
 {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         NSString *error = nil;
-        NSDictionary *result = [self runWithToken:token gistId:gistId path:path basePath:basePath error:&error];
+        NSDictionary *result = [self runWithToken:token gistId:gistId path:path basePath:basePath favoritesPath:favoritesPath error:&error];
         dispatch_async(dispatch_get_main_queue(), ^{ completion(result, result ? nil : (error ?: @"errore sconosciuto")); });
     });
 }

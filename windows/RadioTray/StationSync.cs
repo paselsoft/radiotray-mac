@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,6 +18,8 @@ namespace RadioTray
     {
         /// <summary>L'ultimo elenco sincronizzato: la base per capire che cosa è cambiato qui e altrove.</summary>
         public static string BasePath => Path.Combine(AppPaths.Folder, "bookmarks-sincronizzato.json");
+        /// <summary>Gli ultimi brani preferiti sincronizzati (base dell'unione dei brani, condivisi anche con il sito).</summary>
+        public static string TracksBasePath => Path.Combine(AppPaths.Folder, "brani-sincronizzati.json");
         /// <summary>Copia dell'elenco com'era prima della prima sincronizzazione che l'ha cambiato.</summary>
         public static string FirstBackupPath => Path.Combine(AppPaths.Folder, "bookmarks-prima-della-sincronizzazione.json");
 
@@ -25,6 +28,7 @@ namespace RadioTray
             public string GistId, GistUrl;
             public string Changes;     // modifiche arrivate su questo computer, oppure null
             public bool Uploaded, Created;
+            public string TracksChanges;   // brani preferiti arrivati o tolti altrove, oppure null
         }
 
         private sealed class GitHubException : Exception
@@ -59,6 +63,7 @@ namespace RadioTray
         public static void Forget()
         {
             try { if (File.Exists(BasePath)) File.Delete(BasePath); } catch (Exception) { }
+            try { if (File.Exists(TracksBasePath)) File.Delete(TracksBasePath); } catch (Exception) { }
         }
 
         private static async Task<string> Send(string token, HttpMethod method, string url, string body)
@@ -111,6 +116,8 @@ namespace RadioTray
             return (List<object>)Json.Parse(text);
         }
 
+        private static FavoriteTracks LocalTracks() => FavoriteTracks.FromFile(AppPaths.Favorites, out _) ?? new FavoriteTracks();
+
         /// <summary>Una sincronizzazione completa (in un thread a parte). Errore → eccezione con un messaggio chiaro.</summary>
         public static async Task<Result> RunAsync(string token, string gistId)
         {
@@ -127,9 +134,11 @@ namespace RadioTray
             {
                 // primo computer: si crea il Gist segreto con le stazioni di qui
                 string content = Json.Write(BookmarksSync.Shared(local));
-                gist = BookmarksSync.ParseGist(await Send(token, HttpMethod.Post, BookmarksSync.ApiGists, BookmarksSync.GistBody(content, true)).ConfigureAwait(false));
+                string tracks = LocalTracks().ToJson();
+                gist = BookmarksSync.ParseGist(await Send(token, HttpMethod.Post, BookmarksSync.ApiGists, BookmarksSync.GistBody(content, tracks, true)).ConfigureAwait(false));
                 if (gist == null) throw new NetException("GitHub non ha creato l'elenco");
                 Ui.WriteText(BasePath, content);
+                Ui.WriteText(TracksBasePath, tracks);
                 result.GistId = gist.Id;
                 result.GistUrl = gist.HtmlUrl;
                 result.Created = result.Uploaded = true;
@@ -156,12 +165,40 @@ namespace RadioTray
             var merged = BookmarksSync.Merge(baseDoc, local, remote, localWins);
             string mergedText = Json.Write(merged);
 
-            if (remoteText == null || BookmarksSync.Canonical(merged) != BookmarksSync.Canonical(BookmarksSync.Shared(remote)))
+            // brani preferiti: stessa unione a tre vie, nel secondo file del Gist
+            string remoteTracksText = gist.TracksContent;
+            if (remoteTracksText != null && gist.TracksTruncated && gist.TracksRawUrl != null)
+                remoteTracksText = await Send(token, HttpMethod.Get, gist.TracksRawUrl, null).ConfigureAwait(false);
+            var remoteTracks = remoteTracksText != null ? FavoriteTracks.Parse(remoteTracksText, out _) ?? new FavoriteTracks() : new FavoriteTracks();
+            var localTracks = LocalTracks();
+            FavoriteTracks baseTracks = null;
+            if (remoteTracksText != null && File.Exists(TracksBasePath)) baseTracks = FavoriteTracks.FromFile(TracksBasePath, out _);
+            var mergedTracks = FavoriteTracks.SyncMerge(baseTracks, localTracks, remoteTracks);
+            bool uploadTracks = remoteTracksText == null || !mergedTracks.SameTracks(remoteTracks);
+
+            bool uploadStations = remoteText == null || BookmarksSync.Canonical(merged) != BookmarksSync.Canonical(BookmarksSync.Shared(remote));
+            if (uploadStations || uploadTracks)
             {
                 await Send(token, new HttpMethod("PATCH"), BookmarksSync.ApiGists + "/" + Uri.EscapeDataString(gist.Id),
-                           BookmarksSync.GistBody(mergedText, false)).ConfigureAwait(false);
+                           BookmarksSync.GistBody(uploadStations ? mergedText : null, uploadTracks ? mergedTracks.ToJson() : null, false)).ConfigureAwait(false);
                 result.Uploaded = true;
             }
+            if (!mergedTracks.SameTracks(localTracks))
+            {
+                int added = mergedTracks.Tracks.Count(t => localTracks.Find(t.Title, t.Artist) == null);
+                int removed = localTracks.Tracks.Count(t => mergedTracks.Find(t.Title, t.Artist) == null);
+                // si tengono le date e le stazioni di qui per i brani che c'erano già
+                var final = new FavoriteTracks();
+                foreach (var t in mergedTracks.Tracks)
+                {
+                    var mine = localTracks.Find(t.Title, t.Artist) ?? t;
+                    final.Add(mine.Title, mine.Artist, mine.Station, mine.Added, out _);
+                }
+                Ui.WriteText(AppPaths.Favorites, final.ToJson());
+                result.TracksChanges = string.Join(", ", new[] { added > 0 ? $"{added} brani preferiti aggiunti" : null,
+                                                                 removed > 0 ? $"{removed} tolti" : null }.Where(x => x != null));
+            }
+            Ui.WriteText(TracksBasePath, mergedTracks.ToJson());
 
             var newLocal = BookmarksSync.WithLocalImages(merged, local);
             if (BookmarksSync.Canonical(newLocal) != BookmarksSync.Canonical(local))

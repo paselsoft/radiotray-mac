@@ -43,6 +43,13 @@ typedef NS_ENUM(NSInteger, RTTrackSearchSite) {
 - (BOOL)recordTitle:(NSString *)title artist:(NSString *)artist station:(NSString *)station
                date:(NSDate *)date limit:(NSUInteger)limit;
 
+/// Unione "a tre vie" per la sincronizzazione (app e sito, attraverso il Gist): restano i brani aggiunti da una
+/// parte o dall'altra; un brano che c'era all'ultima sincronizzazione (base) e manca da una delle due parti è stato
+/// tolto, e sparisce ovunque. Senza base (prima volta) si uniscono e basta. Prima quelli di qui (testabile).
++ (RTFavoriteTracks *)syncMergeBase:(nullable RTFavoriteTracks *)base local:(RTFavoriteTracks *)local remote:(RTFavoriteTracks *)remote;
+/// Stessi brani (maiuscole a parte).
+- (BOOL)sameTracksAs:(nullable RTFavoriteTracks *)other;
+
 /// Stazioni presenti, in ordine alfabetico.
 - (NSArray<NSString *> *)stations;
 /// Brani che contengono query (in titolo, artista o stazione; maiuscole e accenti ignorati),

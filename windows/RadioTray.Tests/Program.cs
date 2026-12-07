@@ -264,6 +264,39 @@ static class Program
         Eq(Id3.StreamTitle(only, 0, only.Length), "Avicii - Hey Brother");
     }
 
+    static void TestTracksSync()
+    {
+        FavoriteTracks L(string json) => FavoriteTracks.Parse(json, out _);
+        var baseList = L("[{\"title\":\"A\",\"artist\":\"X\"},{\"title\":\"B\",\"artist\":\"Y\"}]");
+        // qui: tolto B, aggiunto C; sul sito: tolto A? no, aggiunto D
+        var local = L("[{\"title\":\"A\",\"artist\":\"X\"},{\"title\":\"C\",\"artist\":\"Z\",\"station\":\"RDS\"}]");
+        var remote = L("[{\"title\":\"a\",\"artist\":\"x\"},{\"title\":\"B\",\"artist\":\"Y\"},{\"title\":\"D\",\"artist\":\"W\",\"added\":\"2026-12-07T10:00:00Z\"}]");
+        var m = FavoriteTracks.SyncMerge(baseList, local, remote);
+        EqList(m.Tracks.Select(t => t.Title), new[] { "A", "C", "D" });
+        Eq(m.Tracks[1].Station, "RDS");
+        Eq(m.Tracks[2].Added, new DateTime(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc));
+        // prima volta (senza base): si uniscono
+        m = FavoriteTracks.SyncMerge(null, local, remote);
+        EqList(m.Tracks.Select(t => t.Title), new[] { "A", "C", "B", "D" });
+        // tolto dal sito: sparisce anche qui
+        m = FavoriteTracks.SyncMerge(baseList, baseList, L("[{\"title\":\"B\",\"artist\":\"Y\"}]"));
+        EqList(m.Tracks.Select(t => t.Title), new[] { "B" });
+        Check(m.SameTracks(L("[{\"title\":\"b\",\"artist\":\"y\"}]")));
+        Check(!m.SameTracks(baseList));
+
+        // il Gist con i due file
+        var g = BookmarksSync.ParseGist("{\"id\":\"abc\",\"files\":{\"radiotray-brani.json\":{\"content\":\"[]\",\"raw_url\":\"https://r/b\"}}}");
+        Check(g.Content == null);
+        Eq(g.TracksContent, "[]");
+        Eq(g.TracksRawUrl, "https://r/b");
+        Eq(BookmarksSync.FindGistId("[{\"id\":\"1\",\"files\":{\"altro.txt\":{}}},{\"id\":\"2\",\"files\":{\"radiotray-brani.json\":{}}},{\"id\":\"3\",\"files\":{\"radiotray-bookmarks.json\":{}}}]"), "3");
+        Eq(BookmarksSync.FindGistId("[{\"id\":\"2\",\"files\":{\"radiotray-brani.json\":{}}}]"), "2");
+        string body = BookmarksSync.GistBody(null, "[1]", false);
+        Check(body.Contains("radiotray-brani.json") && !body.Contains("radiotray-bookmarks.json"));
+        body = BookmarksSync.GistBody("[]", "[]", true);
+        Check(body.Contains("radiotray-brani.json") && body.Contains("radiotray-bookmarks.json") && body.Contains("\"public\""));
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1426,6 +1459,7 @@ static class Program
         TestDroppedPlaylists();
         TestPodcasts();
         TestRtlTitles();
+        TestTracksSync();
         TestTrackInfo();
         TestIcy();
         TestStationName();

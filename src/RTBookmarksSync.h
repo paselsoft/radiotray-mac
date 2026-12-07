@@ -7,6 +7,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const RTSyncGistFileName;
+/// Secondo file dello stesso Gist: i brani preferiti, condivisi anche con il sito dei palinsesti.
+extern NSString *const RTSyncTracksFileName;
 extern NSString *const RTSyncNewTokenURL;
 
 typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Nullable error);
@@ -33,6 +35,8 @@ typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Null
 + (nullable NSDictionary *)gistFromJSON:(NSData *)data;
 + (nullable NSString *)gistIdInList:(NSData *)data;
 + (NSData *)gistBody:(NSString *)content create:(BOOL)create;
+/// Come sopra, con anche il file dei brani preferiti; nil per non toccare un file.
++ (NSData *)gistBody:(nullable NSString *)content tracks:(nullable NSString *)tracks create:(BOOL)create;
 + (NSString *)apiErrorForStatus:(NSInteger)status body:(nullable NSData *)body;
 + (nullable NSDate *)dateFromISO:(nullable NSString *)iso;
 
@@ -42,8 +46,9 @@ typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Null
 
 /// Una sincronizzazione completa in un thread a parte; il completamento arriva sul thread principale.
 /// result: gistId, gistURL, changes (se l'elenco di qui è cambiato), uploaded, created.
+/// favoritesPath: i brani preferiti (secondo file del Gist; result "tracksChanges" se sono cambiati qui).
 + (void)syncWithToken:(NSString *)token gistId:(nullable NSString *)gistId bookmarksPath:(NSString *)path
-             basePath:(NSString *)basePath completion:(RTSyncCompletion)completion;
+             basePath:(NSString *)basePath favoritesPath:(NSString *)favoritesPath completion:(RTSyncCompletion)completion;
 /// Le stazioni di qui sono cambiate dopo l'ultima sincronizzazione?
 + (BOOL)localChangedAt:(NSString *)path basePath:(NSString *)basePath;
 @end

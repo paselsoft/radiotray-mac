@@ -9,6 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.36 (Mac e Windows 0.23.0)
+- **Titoli di RTL 102.5 e Radiofreccia**: anche se il loro stream manda solo il nome della radio, RadioTray legge brano,
+  artista e copertina dallo stream ufficiale del loro lettore web (ogni 20 secondi, poche decine di KB)
+- **Brani preferiti condivisi con il sito**: la sincronizzazione delle stazioni (GitHub) porta anche i brani preferiti,
+  in un secondo file dello stesso Gist. Sul sito dei palinsesti, in "Brani ★", "Sincronizza con l'app" con la stessa
+  chiave: i preferiti segnati sul sito arrivano nell'app e viceversa; un brano tolto da una parte sparisce ovunque
+
 ### Novità della 1.35 (Mac e Windows 0.22.0)
 - **Trascina e ascolta**: trascina un link a una radio, o un file .pls / .m3u, sulla finestra In riproduzione e parte
   subito; poi dal menu "Aggiungi … alle stazioni". Sul Mac anche trascinandolo sull'icona nella barra dei menu, o con

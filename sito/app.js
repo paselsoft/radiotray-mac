@@ -823,6 +823,7 @@ function toggleFavoriteTrack(t, radio) {
   if (isFavoriteTrack(t)) tracks = tracks.filter(x => trackKey(x) !== trackKey(t));
   else tracks.unshift({ title: t.title, artist: t.artist, cover: t.cover || null, radio: radio || "", at: new Date().toISOString() });
   save("brani", tracks);
+  scheduleSync();
   updatePlayerInfo();
   if (!document.getElementById("brani").hidden) renderTracks();
 }
@@ -919,6 +920,122 @@ function checkAlerts() {
   }
 }
 
+// --- 8. brani preferiti condivisi con l'app: stesso Gist segreto della sincronizzazione delle stazioni ---
+// file "radiotray-brani.json": [{"title", "artist", "station", "added"}]; unione a tre vie come nell'app
+// (restano le aggiunte di entrambe le parti, un brano tolto da una parte sparisce ovunque)
+const GIST_TRACKS = "radiotray-brani.json", GIST_STATIONS = "radiotray-bookmarks.json";
+const NEW_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=RadioTray%20-%20sincronizzazione%20stazioni";
+const sync = { busy: false, timer: null, status: "", error: "" };
+const ghToken = () => load("gh-token", "");
+async function gh(method, path, body) {
+  const res = await fetch("https://api.github.com" + path, {
+    method, cache: "no-store",
+    headers: { Authorization: "Bearer " + ghToken(), Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
+  if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
+  return res.json();
+}
+const isoNow = d => (d ? new Date(d) : new Date()).toISOString().replace(/\.\d{3}Z$/, "Z");
+function scheduleSync() {
+  if (!ghToken()) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(() => syncTracks(false), 3000);
+}
+async function syncTracks(manual) {
+  if (!ghToken() || sync.busy) return;
+  sync.busy = true; sync.error = ""; renderSync();
+  try {
+    let id = load("gh-gist", ""), gist = null;
+    if (id) { try { gist = await gh("GET", "/gists/" + id); } catch (e) { if (/401|chiave/.test(e.message)) throw e; gist = null; } }
+    if (!gist) {
+      const list = await gh("GET", "/gists?per_page=100");
+      const found = list.find(g => g.files && g.files[GIST_STATIONS]) || list.find(g => g.files && g.files[GIST_TRACKS]);
+      if (found) gist = await gh("GET", "/gists/" + found.id);
+    }
+    const mine = tracks.map(t => ({ title: t.title, artist: t.artist || "", station: t.radio || "", added: isoNow(t.at) }));
+    if (!gist) {
+      // l'app non ha ancora sincronizzato: si crea il Gist segreto con i brani di qui (l'app lo troverà)
+      gist = await gh("POST", "/gists", { description: "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)", public: false,
+                                          files: { [GIST_TRACKS]: { content: JSON.stringify(mine, null, 1) } } });
+      save("gh-gist", gist.id); save("brani-base", mine.map(trackKey));
+      sync.status = "Brani salvati su GitHub: attiva la sincronizzazione nell'app con la stessa chiave";
+      return;
+    }
+    save("gh-gist", gist.id);
+    const file = gist.files[GIST_TRACKS];
+    let remote = [];
+    if (file) {
+      let text = file.content;
+      if (file.truncated && file.raw_url) text = await (await fetch(file.raw_url)).text();
+      try { remote = JSON.parse(text || "[]"); } catch (e) { remote = []; }
+      if (!Array.isArray(remote)) remote = [];
+    }
+    remote = remote.filter(t => t && (t.title || t.artist)).map(t => ({ title: String(t.title || t.artist).trim(), artist: t.title ? String(t.artist || "").trim() : "",
+                                                                         radio: String(t.station || ""), at: t.added || null, cover: null }));
+    const base = new Set(file ? load("brani-base", []) : []);
+    const localKeys = new Set(tracks.map(trackKey)), remoteKeys = new Set(remote.map(trackKey));
+    const merged = [], seen = new Set();
+    for (const t of [...tracks, ...remote]) {
+      const k = trackKey(t);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if ((localKeys.has(k) && remoteKeys.has(k)) || !base.has(k)) merged.push(t);
+    }
+    const mergedKeys = merged.map(trackKey);
+    const same = (a, b) => a.length === b.size && a.every(k => b.has(k));
+    if (!file || !same(mergedKeys, remoteKeys)) {
+      const out = merged.map(t => ({ added: isoNow(t.at), artist: t.artist || "", station: t.radio || "", title: t.title }));
+      await gh("PATCH", "/gists/" + gist.id, { files: { [GIST_TRACKS]: { content: JSON.stringify(out, null, 1) } } });
+    }
+    const added = merged.filter(t => !localKeys.has(trackKey(t))).length, removed = tracks.filter(t => !mergedKeys.includes(trackKey(t))).length;
+    tracks = merged;
+    save("brani", tracks);
+    save("brani-base", mergedKeys);
+    const fmt = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
+    sync.status = `Sincronizzati con l'app alle ${fmt.format(new Date())}` +
+      (added || removed ? ` · ${added ? added + " arrivati" : ""}${added && removed ? ", " : ""}${removed ? removed + " tolti" : ""}` : "");
+  } catch (e) {
+    sync.error = "Sincronizzazione non riuscita: " + e.message;
+  } finally {
+    sync.busy = false;
+    renderSync();
+    if (!document.getElementById("brani").hidden) renderTracks();
+    updatePlayerInfo();
+  }
+}
+function renderSync() {
+  const el = document.getElementById("sync");
+  if (!el) return;
+  if (!ghToken()) {
+    el.innerHTML = `<details><summary>🔄 Sincronizza con l'app RadioTray</summary>
+      <p>I brani preferiti del sito e quelli dell'app (Mac e Windows) diventano un elenco solo, attraverso lo stesso Gist
+      segreto di GitHub che l'app usa per le stazioni. Incolla la stessa chiave di GitHub che hai messo nell'app
+      (oppure <a href="${NEW_TOKEN_URL}" target="_blank" rel="noopener">creane una</a>, con il permesso "gist").</p>
+      <p class="hint">La chiave resta salvata in questo browser: non usarla su un computer condiviso.</p>
+      <form id="syncForm" class="syncform"><input id="syncToken" type="password" placeholder="ghp_… oppure github_pat_…" autocomplete="off">
+      <button type="submit">Collega</button></form></details>`;
+    document.getElementById("syncForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const v = document.getElementById("syncToken").value.trim();
+      if (!v) return;
+      save("gh-token", v);
+      syncTracks(true);
+    });
+    return;
+  }
+  el.innerHTML = `<span class="${sync.error ? "syncerr" : "hint"}">${esc(sync.busy ? "Sincronizzazione in corso…" : sync.error || sync.status || "Collegato all'app RadioTray")}</span>
+    <button type="button" id="syncNow" ${sync.busy ? "disabled" : ""}>Sincronizza adesso</button>
+    <button type="button" id="syncOff">Scollega</button>`;
+  document.getElementById("syncNow").addEventListener("click", () => syncTracks(true));
+  document.getElementById("syncOff").addEventListener("click", () => {
+    if (!confirm("Scollegare il sito dall'app? I brani di questo browser restano; la chiave di GitHub viene cancellata da qui.")) return;
+    for (const k of ["gh-token", "gh-gist", "brani-base"]) { try { localStorage.removeItem(k); } catch (e) { /* niente */ } }
+    sync.status = ""; sync.error = ""; renderSync();
+  });
+}
+
 // --- avvio ---
 function select(view) {
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === view));
@@ -970,13 +1087,16 @@ async function start() {
     const epb = e.target.closest(".ep");
     if (epb) { playEpisode(epb.dataset.radio, epb.dataset.show, Number(epb.dataset.i)); document.getElementById("details").close(); return; }
     const del = e.target.closest(".tdel");
-    if (del) { tracks.splice(Number(del.dataset.i), 1); save("brani", tracks); renderTracks(); updatePlayerInfo(); return; }
+    if (del) { tracks.splice(Number(del.dataset.i), 1); save("brani", tracks); renderTracks(); updatePlayerInfo(); scheduleSync(); return; }
     const blk = e.target.closest(".blk");
     if (blk) showDetails(blk.dataset.radio, blk.dataset.day, Number(blk.dataset.s));
   });
   setupPlayer();
   setupKeys();
   setupAlerts();
+  renderSync();
+  syncTracks(false);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTracks(false); });
   select(load("vista", "ora"));
   setInterval(renderAll, 30000);
 }

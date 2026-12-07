@@ -307,6 +307,17 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.23.0: titoli di RTL e Radiofreccia, brani preferiti condivisi con il sito
+- `OnAir.RtlHlsUrl` (Shoutcast "rtl-1025"/"radiofreccia" anche con "_48.aac", o msvdn S97044836/S3160845) → playlist
+  HLS del lettore ufficiale; `OnAirPoller` ogni 20 s legge l'ultimo segmento (primi 32 KB) e `OnAir.SongFromRtlSegment`
+  (frame ID3 "TEXT" con `songInfo.present`, class "Music"; altrimenti il programma `show.prg_title` → Program).
+  `TrackInfo.StationSongFromData` riconosce anche `songInfo` (vale pure se si ascolta direttamente lo stream HLS).
+  Mac: `RTOnAir rtlPlaylistForURL:`, `songFromRTLSegment:` (piccolo lettore ID3), sorgente "rtl:…".
+- Sincronizzazione: secondo file `radiotray-brani.json` nello stesso Gist ([{title, artist, station, added}]);
+  `FavoriteTracks.SyncMerge` (unione a tre vie, base `brani-sincronizzati.json`), `GistBody(stazioni, brani, create)`,
+  `FindGistId` trova anche un Gist creato dal sito con i soli brani. Dopo un brano aggiunto o tolto la sincronizzazione
+  parte entro 30 secondi. Sito: "Sincronizza con l'app" (token in localStorage, API dei Gist con CORS), stessa unione.
+
 ### 0.22.0: trascina e ascolta, riascolta l'ultima puntata
 - `PlaylistParser.StationsFromPlaylistData` (come la versione Mac: titoli, server di riserva, nome dal file),
   `LinkFromText`, `IsPlaylistFileName`; `NowPlayingWindow.Dropped` (AllowDrop su tutti i controlli: file, testo,

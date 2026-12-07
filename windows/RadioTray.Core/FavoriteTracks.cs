@@ -116,6 +116,34 @@ namespace RadioTray
             return t;
         }
 
+        private static string Key(FavoriteTrack t) => (t.Title + "\n" + t.Artist).ToLowerInvariant();
+
+        /// <summary>
+        /// Unione "a tre vie" per la sincronizzazione (app e sito, attraverso il Gist): restano i brani aggiunti da
+        /// una parte o dall'altra; un brano che c'era all'ultima sincronizzazione (base) e manca da una delle due parti
+        /// è stato tolto, e sparisce ovunque. Senza base (prima volta) si uniscono e basta. L'ordine: prima quelli di qui.
+        /// </summary>
+        public static FavoriteTracks SyncMerge(FavoriteTracks baseList, FavoriteTracks local, FavoriteTracks remote)
+        {
+            var baseKeys = new HashSet<string>((baseList?._list ?? new List<FavoriteTrack>()).Select(Key));
+            var localKeys = new HashSet<string>(local._list.Select(Key));
+            var remoteKeys = new HashSet<string>(remote._list.Select(Key));
+            var result = new FavoriteTracks();
+            var seen = new HashSet<string>();
+            foreach (var t in local._list.Concat(remote._list))
+            {
+                string k = Key(t);
+                if (!seen.Add(k)) continue;
+                bool keep = (localKeys.Contains(k) && remoteKeys.Contains(k)) || !baseKeys.Contains(k);
+                if (keep) result._list.Add(new FavoriteTrack { Title = t.Title, Artist = t.Artist, Station = t.Station, Added = t.Added });
+            }
+            return result;
+        }
+
+        /// <summary>Stessi brani (maiuscole a parte), per sapere se c'è qualcosa da salvare.</summary>
+        public bool SameTracks(FavoriteTracks other) =>
+            other != null && new HashSet<string>(_list.Select(Key)).SetEquals(other._list.Select(Key));
+
         public void Remove(IEnumerable<FavoriteTrack> tracks)
         {
             var set = new HashSet<FavoriteTrack>(tracks);

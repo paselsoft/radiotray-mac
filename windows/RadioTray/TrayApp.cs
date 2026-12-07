@@ -708,6 +708,8 @@ namespace RadioTray
         {
             try { Ui.WriteText(AppPaths.Favorites, _favorites.ToJson()); }
             catch (Exception e) { Log.Write("Impossibile salvare i brani preferiti: " + e.Message); }
+            // con la sincronizzazione attiva, il brano arriva presto anche sul sito e sugli altri computer
+            if (SyncEnabled && _nextSync > DateTime.Now.AddSeconds(30)) _nextSync = DateTime.Now.AddSeconds(30);
             if (_favoritesWindow != null && !_favoritesWindow.IsDisposed) _favoritesWindow.Refill();
         }
 
@@ -1601,11 +1603,23 @@ namespace RadioTray
                 _settings.SyncLast = FavoriteTracks.FormatDate(DateTime.UtcNow);
                 _settings.SyncError = null;
                 _settings.Save();
+                if (res.TracksChanges != null)
+                {
+                    // brani preferiti arrivati dal sito o dagli altri computer
+                    _favorites = FavoriteTracks.FromFile(AppPaths.Favorites, out _) ?? _favorites;
+                    if (_favoritesWindow != null && !_favoritesWindow.IsDisposed) _favoritesWindow.Refill();
+                    UpdateNowPlaying();
+                    Log.Write("Brani preferiti sincronizzati: " + res.TracksChanges);
+                }
                 if (res.Changes != null)
                 {
                     _quietReload = true;
                     LoadBookmarks(false);
-                    Notify("Stazioni sincronizzate", res.Changes + " (dagli altri computer)", ToolTipIcon.Info, force: manual);
+                    Notify("Stazioni sincronizzate", res.Changes + (res.TracksChanges != null ? "; " + res.TracksChanges : "") + " (dagli altri computer)", ToolTipIcon.Info, force: manual);
+                }
+                else if (res.TracksChanges != null && manual)
+                {
+                    Notify("Brani preferiti sincronizzati", res.TracksChanges + " (dal sito o dagli altri computer)", ToolTipIcon.Info, force: true);
                 }
                 else if (manual)
                 {

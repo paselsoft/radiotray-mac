@@ -9,7 +9,7 @@
 
 ARCH       ?= x86_64
 MACOS_MIN  ?= 10.13
-VERSION    ?= 1.35.0
+VERSION    ?= 1.36.0
 BUILD      := build
 APP        := $(BUILD)/RadioTray.app
 

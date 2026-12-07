@@ -157,6 +157,34 @@ static NSISO8601DateFormatter *RTDateFormatter(void)
     return YES;
 }
 
+static NSString *RTTrackKey(RTFavoriteTrack *t) { return [NSString stringWithFormat:@"%@\n%@", t.title, t.artist].lowercaseString; }
+
++ (RTFavoriteTracks *)syncMergeBase:(RTFavoriteTracks *)base local:(RTFavoriteTracks *)local remote:(RTFavoriteTracks *)remote
+{
+    NSMutableSet *baseKeys = [NSMutableSet set], *localKeys = [NSMutableSet set], *remoteKeys = [NSMutableSet set], *seen = [NSMutableSet set];
+    for (RTFavoriteTrack *t in base.tracks) [baseKeys addObject:RTTrackKey(t)];
+    for (RTFavoriteTrack *t in local.tracks) [localKeys addObject:RTTrackKey(t)];
+    for (RTFavoriteTrack *t in remote.tracks) [remoteKeys addObject:RTTrackKey(t)];
+    RTFavoriteTracks *out = [RTFavoriteTracks new];
+    for (RTFavoriteTrack *t in [local.tracks arrayByAddingObjectsFromArray:remote.tracks]) {
+        NSString *k = RTTrackKey(t);
+        if ([seen containsObject:k]) continue;
+        [seen addObject:k];
+        BOOL keep = ([localKeys containsObject:k] && [remoteKeys containsObject:k]) || ![baseKeys containsObject:k];
+        if (keep) [out addTitle:t.title artist:t.artist station:t.station date:t.added alreadyPresent:NULL];
+    }
+    return out;
+}
+
+- (BOOL)sameTracksAs:(RTFavoriteTracks *)other
+{
+    if (!other) return NO;
+    NSMutableSet *a = [NSMutableSet set], *b = [NSMutableSet set];
+    for (RTFavoriteTrack *t in self.tracks) [a addObject:RTTrackKey(t)];
+    for (RTFavoriteTrack *t in other.tracks) [b addObject:RTTrackKey(t)];
+    return [a isEqualToSet:b];
+}
+
 - (NSArray<NSString *> *)stations
 {
     NSMutableSet *set = [NSMutableSet set];

@@ -1725,6 +1725,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.volumeValue.stringValue = [NSString stringWithFormat:@"%ld%%", (long)self.player.volume];
 }
 
+/// Con la sincronizzazione attiva, un brano preferito aggiunto o tolto arriva presto anche sul sito e sugli altri computer.
+- (void)favoritesChanged
+{
+    if (self.settings.syncEnabled && [self.nextSync timeIntervalSinceNow] > 30) self.nextSync = [NSDate dateWithTimeIntervalSinceNow:30];
+}
+
 - (NSString *)favoritesPath
 {
     return [[self.settings supportDirectory] stringByAppendingPathComponent:@"brani-preferiti.json"];
@@ -1759,6 +1765,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             [self showAlert:@"Brano non salvato" text:error.localizedDescription];
             return;
         }
+        [self favoritesChanged];
         if (self.settings.notifications) {
             [[RTNotifier shared] notifyTitle:@"★ Aggiunto ai brani preferiti" message:t.displayText];
         }
@@ -2015,6 +2022,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)favoritesWindowDidChangeTracks
 {
+    [self favoritesChanged];
     [self refresh];
 }
 
@@ -2474,6 +2482,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.settings.syncGistId = nil;
     self.settings.syncError = nil;
     [[NSFileManager defaultManager] removeItemAtPath:[self syncBasePath] error:NULL];
+    [[NSFileManager defaultManager] removeItemAtPath:[[[self syncBasePath] stringByDeletingLastPathComponent]
+                                                     stringByAppendingPathComponent:@"brani-sincronizzati.json"] error:NULL];
     [[RTNotifier shared] notifyTitle:@"Sincronizzazione disattivata"
                              message:@"Le stazioni di questo Mac restano come sono; l'elenco su GitHub non si tocca."];
 }
@@ -2501,7 +2511,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.syncToken = token;
     self.syncing = YES;
     [RTBookmarksSync syncWithToken:token gistId:self.settings.syncGistId bookmarksPath:self.settings.bookmarksPath
-                          basePath:[self syncBasePath] completion:^(NSDictionary *result, NSString *error) {
+                          basePath:[self syncBasePath] favoritesPath:[self favoritesPath] completion:^(NSDictionary *result, NSString *error) {
         self.syncing = NO;
         if (!result) {
             BOOL newError = ![error isEqualToString:self.settings.syncError ?: @""];
@@ -2514,6 +2524,17 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         if (result[@"gistURL"]) self.settings.syncGistURL = result[@"gistURL"];
         self.settings.syncLast = [NSDate date];
         self.settings.syncError = nil;
+        NSString *tracksChanges = result[@"tracksChanges"];
+        if (tracksChanges) {
+            // brani preferiti arrivati dal sito o dagli altri computer
+            RTFavoriteTracks *f = [RTFavoriteTracks tracksWithContentsOfFile:[self favoritesPath] error:NULL];
+            if (f) self.favorites = f;
+            [self.favoritesWindow reload];
+            [self refresh];
+            NSLog(@"RadioTray: brani preferiti sincronizzati: %@", tracksChanges);
+            if (manual && !result[@"changes"]) [[RTNotifier shared] notifyTitle:@"Brani preferiti sincronizzati"
+                                                                         message:[tracksChanges stringByAppendingString:@" (dal sito o dagli altri computer)"]];
+        }
         NSString *changes = result[@"changes"];
         if (changes) {
             // ricarica senza la notifica "Stazioni ricaricate"
