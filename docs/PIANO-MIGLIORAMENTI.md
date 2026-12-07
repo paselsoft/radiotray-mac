@@ -77,6 +77,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **41. Sito: brano in onda, brani preferiti, volume per radio**: titolo e cantante dove il browser li riceve (RDS e altre con i titoli nello stream), ☆ nel lettore e scheda "Brani ★", volume ricordato per ogni radio
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**

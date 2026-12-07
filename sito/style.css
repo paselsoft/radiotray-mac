@@ -143,6 +143,12 @@ body.with-player { padding-bottom: 76px; }
 .pshow { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pshow.err { color: var(--now); font-weight: 500; }
 .pbtn { font-size: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; flex: none; }
+.pfav { color: var(--muted); }
+.pfav.on { color: var(--star); border-color: var(--star); }
+.pfav[hidden] { display: none; }
+.result.track { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.tlinks { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+.tdel { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 50%; width: 28px; height: 28px; cursor: pointer; }
 #pToggle { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 #pVol { width: 120px; accent-color: var(--accent); }
 .pvolpct { width: 3.2em; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }

@@ -22,6 +22,7 @@
       <button role="tab" data-view="oggi">Palinsesto del giorno</button>
       <button role="tab" data-view="settimana">Settimana</button>
       <button role="tab" data-view="cerca">Cerca</button>
+      <button role="tab" data-view="brani">Brani ★</button>
     </nav>
     <label class="fm">Frequenze FM
       <select id="fm">
@@ -56,11 +57,16 @@
       <div class="toolbar"><input id="q" type="search" placeholder="Programma o conduttore (per esempio Linus, La Zanzara)" autocomplete="off"></div>
       <div id="results" class="results"></div>
     </section>
+    <section id="brani" class="view" hidden aria-label="Brani preferiti">
+      <div class="toolbar"><span class="hint">I brani segnati con ☆ nel lettore, salvati in questo browser</span></div>
+      <div id="tracks" class="results"></div>
+    </section>
   </main>
 
   <div id="player" class="player" hidden role="region" aria-label="In ascolto">
     <img id="pPic" class="ppic" alt="" referrerpolicy="no-referrer" hidden>
     <div class="pinfo"><div id="pRadio" class="pradio"></div><div id="pShow" class="pshow"></div></div>
+    <button id="pFav" class="pbtn pfav" aria-label="Aggiungi ai brani preferiti" hidden>☆</button>
     <button id="pToggle" class="pbtn" aria-label="Pausa">⏸</button>
     <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Volume">
     <span id="pVolPct" class="pvolpct" aria-hidden="true">80%</span>

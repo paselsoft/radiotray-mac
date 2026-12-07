@@ -218,6 +218,7 @@ function renderAll() {
   if (!document.getElementById("oggi").hidden) renderGrid();
   if (!document.getElementById("settimana").hidden) renderWeek();
   if (!document.getElementById("cerca").hidden) renderSearch();
+  if (!document.getElementById("brani").hidden) renderTracks();
 }
 
 function showDetails(radioName, day, s) {
@@ -237,7 +238,7 @@ function showDetails(radioName, day, s) {
 
 // --- ascolto della diretta ---
 const HLS_URL = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
-const player = { radio: null, hls: null };
+const player = { radio: null, hls: null, track: null, pending: [], icy: null };
 let hlsLoading = null;
 
 function listenButton(r) {
@@ -258,6 +259,9 @@ function loadHls() {
 
 function stopAudio() {
   const audio = document.getElementById("audio");
+  setTrack(null);
+  player.pending = [];
+  if (player.icy) { player.icy.stop(); player.icy = null; }
   if (player.hls) { player.hls.destroy(); player.hls = null; }
   audio.pause();
   audio.removeAttribute("src");
@@ -274,10 +278,13 @@ async function listenTo(name) {
   document.body.classList.add("with-player");
   updatePlayerInfo("Connessione…");
   const audio = document.getElementById("audio");
-  audio.volume = load("volume", 80) / 100;
+  applyVolume(stationVolume(name));
   const isHls = /\.m3u8(\?|$)/i.test(r.stream);
   try {
-    if (isHls && !audio.canPlayType("application/vnd.apple.mpegurl")) {
+    // HLS: hls.js dove c'è (legge anche i titoli dentro lo stream); il lettore del browser su Safari e iPhone,
+    // che dà i titoli come tracce di metadati e continua a suonare a schermo spento
+    const safari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+    if (isHls && (!audio.canPlayType("application/vnd.apple.mpegurl") || (!safari && "MediaSource" in window))) {
       await playWithHlsJs(name, r.stream);
     } else {
       audio.src = r.stream;
@@ -291,6 +298,7 @@ async function listenTo(name) {
   } catch (e) {
     if (player.radio === name) showError(e.name === "NotAllowedError" ? "premi ▶ per ascoltare" : (e.message || "diretta non disponibile"));
   }
+  if (player.radio === name && !isHls) startIcy(name, r.stream);
   renderAll();
 }
 
@@ -302,6 +310,13 @@ async function playWithHlsJs(name, url) {
   audio.removeAttribute("src");
   player.hls = new Hls({ lowLatencyMode: false });
   player.hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) showError("diretta non disponibile"); });
+  // titoli dentro lo stream (ID3): si mostrano quando l'audio arriva a quel punto
+  player.hls.on(Hls.Events.FRAG_PARSING_METADATA, (_, data) => {
+    for (const s of data.samples || []) {
+      const t = trackFromFrames(id3Frames(s.data));
+      if (t !== undefined) player.pending.push({ at: typeof s.pts === "number" ? s.pts : 0, track: t });
+    }
+  });
   player.hls.loadSource(url);
   player.hls.attachMedia(audio);
   await audio.play();
@@ -337,21 +352,36 @@ function updatePlayerInfo(status) {
   const r = radios.find(x => x.name === player.radio);
   const cur = r && hasData(r) ? onAir(r, rome()).cur : null;
   const show = cur ? cur.show : null;
-  document.getElementById("pRadio").textContent = r ? r.name + (fmFor(r) ? " · " + fmFor(r) : "") : "";
+  const track = player.track;
+  // con un brano: il programma va nella riga piccola, titolo e cantante in quella grande
+  document.getElementById("pRadio").textContent = r ? r.name + (fmFor(r) ? " · " + fmFor(r) : "") + (track && show ? " · " + show.name : "") : "";
   const el = document.getElementById("pShow");
   if (status || !el.classList.contains("err")) {
     el.classList.remove("err");
-    el.textContent = status || (show ? show.name + (show.host ? " · con " + show.host : "") : "Diretta");
+    el.textContent = status || (track ? "♪ " + track.title + (track.artist ? " — " + track.artist : "")
+                                      : show ? show.name + (show.host ? " · con " + show.host : "") : "Diretta");
+  }
+  const fav = document.getElementById("pFav");
+  fav.hidden = !track || !!status;
+  if (track) {
+    const on = isFavoriteTrack(track);
+    fav.textContent = on ? "★" : "☆";
+    fav.classList.toggle("on", on);
+    fav.setAttribute("aria-label", on ? "Togli dai brani preferiti" : "Aggiungi ai brani preferiti");
+    fav.title = fav.getAttribute("aria-label");
   }
   const pic = document.getElementById("pPic");
-  if (show && show.cover) { pic.src = show.cover; pic.hidden = false; } else pic.hidden = true;
+  const cover = track && track.cover ? track.cover : show && show.cover ? show.cover : null;
+  if (cover) { if (pic.getAttribute("src") !== cover) pic.src = cover; pic.hidden = false; } else pic.hidden = true;
   const audio = document.getElementById("audio");
   document.getElementById("pToggle").textContent = audio.paused ? "▶" : "⏸";
   document.getElementById("pToggle").setAttribute("aria-label", audio.paused ? "Ascolta" : "Pausa");
   if ("mediaSession" in navigator && window.MediaMetadata) {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: show ? show.name : (r ? r.name : ""), artist: r ? r.name : "", album: show && show.host ? "con " + show.host : "",
-      artwork: show && show.cover ? [{ src: show.cover, sizes: "512x512" }] : [{ src: "icona.png", sizes: "256x256", type: "image/png" }],
+      title: track ? track.title : show ? show.name : (r ? r.name : ""),
+      artist: track ? track.artist || (r ? r.name : "") : r ? r.name : "",
+      album: track ? (r ? r.name : "") + (show ? " · " + show.name : "") : show && show.host ? "con " + show.host : "",
+      artwork: cover ? [{ src: cover, sizes: "512x512" }] : [{ src: "icona.png", sizes: "256x256", type: "image/png" }],
     });
   }
 }
@@ -360,10 +390,30 @@ function setupPlayer() {
   const audio = document.getElementById("audio");
   const vol = document.getElementById("pVol");
   const pct = document.getElementById("pVolPct");
-  vol.value = load("volume", 80);
-  pct.textContent = vol.value + "%";
+  applyVolume(load("volume", 80));
   vol.addEventListener("input", () => {
-    audio.volume = vol.value / 100; pct.textContent = vol.value + "%"; save("volume", Number(vol.value));
+    applyVolume(Number(vol.value));
+    save("volume", Number(vol.value));   // anche per le radio mai ascoltate
+    if (player.radio) { const all = load("volumi", {}); all[player.radio] = Number(vol.value); save("volumi", all); }
+  });
+  document.getElementById("pFav").addEventListener("click", () => { if (player.track) toggleFavoriteTrack(player.track, player.radio); });
+  // ID3 dentro l'HLS: il brano cambia quando l'audio arriva al punto in cui il titolo è stato mandato
+  audio.addEventListener("timeupdate", () => {
+    let next;
+    while (player.pending.length && player.pending[0].at <= audio.currentTime + 0.5) next = player.pending.shift();
+    if (next) setTrack(next.track);
+  });
+  // lettore HLS del browser (Safari, iPhone): i titoli arrivano come tracce di metadati
+  audio.textTracks.addEventListener("addtrack", e => {
+    const tt = e.track;
+    if (tt.kind !== "metadata") return;
+    tt.mode = "hidden";
+    tt.addEventListener("cuechange", () => {
+      const frames = [];
+      for (const c of tt.activeCues || []) if (c.value) frames.push({ id: c.value.key, desc: c.value.info || "", text: typeof c.value.data === "string" ? c.value.data : "" });
+      const t = trackFromFrames(frames);
+      if (t !== undefined) setTrack(t);
+    });
   });
   document.getElementById("pToggle").addEventListener("click", togglePause);
   document.getElementById("pClose").addEventListener("click", closePlayer);
@@ -378,6 +428,159 @@ function setupPlayer() {
     navigator.mediaSession.setActionHandler("pause", togglePause);
     try { navigator.mediaSession.setActionHandler("stop", closePlayer); } catch (e) { /* non tutti i browser */ }
   }
+}
+
+// --- volume di ogni radio ---
+function stationVolume(name) {
+  const all = load("volumi", {});
+  return typeof all[name] === "number" ? all[name] : load("volume", 80);
+}
+function applyVolume(v) {
+  document.getElementById("audio").volume = v / 100;
+  document.getElementById("pVol").value = v;
+  document.getElementById("pVolPct").textContent = v + "%";
+}
+
+// --- titolo e cantante del brano in onda ---
+function setTrack(t) {
+  const same = (a, b) => (!a && !b) || (a && b && a.title === b.title && a.artist === b.artist);
+  if (same(player.track, t)) return;
+  player.track = t;
+  updatePlayerInfo();
+}
+
+// frame ID3 (v2.3 / v2.4) di un tag: [{id, desc, text}] (solo testo: TIT2, TPE1, TXXX…)
+function id3Frames(bytes) {
+  const out = [];
+  if (!bytes) return out;
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let p = 0;
+  while (p + 10 <= b.length && b[p] === 0x49 && b[p + 1] === 0x44 && b[p + 2] === 0x33) {
+    const v = b[p + 3];
+    const size = (b[p + 6] << 21) | (b[p + 7] << 14) | (b[p + 8] << 7) | b[p + 9];
+    let q = p + 10;
+    const end = Math.min(b.length, q + size);
+    while (q + 10 <= end) {
+      const id = String.fromCharCode(b[q], b[q + 1], b[q + 2], b[q + 3]);
+      if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const fs = v === 4 ? (b[q + 4] << 21) | (b[q + 5] << 14) | (b[q + 6] << 7) | b[q + 7]
+                         : ((b[q + 4] << 24) >>> 0) + (b[q + 5] << 16) + (b[q + 6] << 8) + b[q + 7];
+      const body = b.subarray(q + 10, Math.min(end, q + 10 + fs));
+      if ((id[0] === "T") && body.length) {
+        const parts = decodeText(body[0], body.subarray(1)).split("\u0000");
+        if (id === "TXXX") out.push({ id, desc: parts[0] || "", text: parts.slice(1).join("") });
+        else out.push({ id, desc: "", text: parts.join(" ").trim() });
+      }
+      q += 10 + fs;
+    }
+    p = end;
+  }
+  return out;
+}
+function decodeText(enc, bytes) {
+  const label = enc === 0 ? "latin1" : enc === 1 ? "utf-16" : enc === 2 ? "utf-16be" : "utf-8";
+  try { return new TextDecoder(label).decode(bytes); } catch (e) { return ""; }
+}
+
+// il brano dai frame: {title, artist, cover} se è una canzone, null se in onda c'è altro (pubblicità, parlato),
+// undefined se i frame non dicono niente
+function trackFromFrames(frames) {
+  if (!frames.length) return undefined;
+  const json = frames.find(f => f.id === "TXXX" && f.text.trim().startsWith("{"));
+  if (json) {
+    // RDS: {"type": "song", "titolo", "sottotitolo", "cover"…}
+    try {
+      const j = JSON.parse(json.text);
+      if (j.type && j.type !== "song") return null;
+      const title = j.titolo || j.traccia || j.title, artist = j.sottotitolo || j.artista || j.artist;
+      if (title) return cleanTrack(title, artist, /^https:/.test(j.cover || "") ? j.cover : null);
+    } catch (e) { /* non è JSON */ }
+  }
+  const tit = (frames.find(f => f.id === "TIT2") || {}).text || "", art = (frames.find(f => f.id === "TPE1") || {}).text || "";
+  if (!tit) return undefined;
+  if (art) return cleanTrack(tit, art, null);
+  const star = tit.split(" * ");   // "Titolo * Cantante * codice"
+  if (star.length >= 2) return /^link$/i.test(star[0].trim()) ? null : cleanTrack(star[0], star[1], null);
+  return fromStreamTitle(tit);
+}
+// "Cantante - Titolo" delle web radio; null se è solo il nome della radio o uno slogan
+function fromStreamTitle(text) {
+  const t = (text || "").trim();
+  const i = t.indexOf(" - ");
+  if (i <= 0) return null;
+  const artist = t.slice(0, i).trim(), title = t.slice(i + 3).trim();
+  const r = radios.find(x => x.name === player.radio);
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!title || (r && norm(artist).includes(norm(r.name).replace(/^radio/, "")))) return null;
+  return cleanTrack(title, artist, null);
+}
+function cleanTrack(title, artist, cover) {
+  title = String(title || "").trim(); artist = String(artist || "").trim();
+  return title ? { title, artist, cover } : null;
+}
+
+// titoli ICY delle web radio classiche: una connessione breve ogni 20 secondi che legge solo il titolo.
+// Molti server non lo permettono al browser: in quel caso si smette subito, senza errori in vista.
+const icyRefused = new Set();
+function startIcy(name, url) {
+  if (icyRefused.has(url)) return;
+  let stopped = false, timer = null, ctrl = null;
+  const tick = async () => {
+    ctrl = new AbortController();
+    try {
+      const res = await fetch(url, { headers: { "Icy-MetaData": "1" }, signal: ctrl.signal, cache: "no-store" });
+      const reader = res.body.getReader();
+      let seen = 0, text = "";
+      while (seen < 200000) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        seen += value.length;
+        text = (text + new TextDecoder("latin1").decode(value)).slice(-4000);
+        const m = /StreamTitle='(.*?)';/.exec(text);
+        if (m) {
+          let title = m[1];
+          try { title = decodeURIComponent(escape(title)); } catch (e) { /* era già latin1 */ }
+          if (!stopped && player.radio === name) setTrack(fromStreamTitle(title));
+          break;
+        }
+      }
+      ctrl.abort();
+    } catch (e) {
+      if (!stopped) { icyRefused.add(url); return; }
+    }
+    if (!stopped) timer = setTimeout(tick, 20000);
+  };
+  player.icy = { stop() { stopped = true; clearTimeout(timer); if (ctrl) ctrl.abort(); } };
+  tick();
+}
+
+// --- brani preferiti (in questo browser) ---
+let tracks = load("brani", []);
+const trackKey = t => (t.title + "|" + t.artist).toLowerCase();
+function isFavoriteTrack(t) { return tracks.some(x => trackKey(x) === trackKey(t)); }
+function toggleFavoriteTrack(t, radio) {
+  if (isFavoriteTrack(t)) tracks = tracks.filter(x => trackKey(x) !== trackKey(t));
+  else tracks.unshift({ title: t.title, artist: t.artist, cover: t.cover || null, radio: radio || "", at: new Date().toISOString() });
+  save("brani", tracks);
+  updatePlayerInfo();
+  if (!document.getElementById("brani").hidden) renderTracks();
+}
+function renderTracks() {
+  const el = document.getElementById("tracks");
+  if (!tracks.length) {
+    el.innerHTML = `<p class="empty-note">Nessun brano. Mentre ascolti, quando nel lettore in basso compare il titolo, premi ☆.</p>`;
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", year: "numeric" });
+  el.innerHTML = tracks.map((t, i) => {
+    const q = encodeURIComponent(t.artist + " " + t.title);
+    return `<div class="result track">
+      <div><div class="n">${esc(t.title)}</div><div class="w">${esc(t.artist)}</div>
+        <div class="r">${esc(t.radio)}${t.at ? " · " + esc(fmt.format(new Date(t.at))) : ""}</div></div>
+      <div class="tlinks"><a href="https://music.youtube.com/search?q=${q}" target="_blank" rel="noopener">YouTube Music</a>
+        <a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a>
+        <button class="tdel" data-i="${i}" aria-label="Togli dai preferiti">✕</button></div></div>`;
+  }).join("");
 }
 
 // --- avvio ---
@@ -424,6 +627,8 @@ async function start() {
     if (lb) { listenTo(lb.dataset.radio); if (document.getElementById("details").open) document.getElementById("details").close(); return; }
     const star = e.target.closest(".star");
     if (star) { toggleFav(star.dataset.radio, star.dataset.name); if (document.getElementById("details").open) document.getElementById("details").close(); return; }
+    const del = e.target.closest(".tdel");
+    if (del) { tracks.splice(Number(del.dataset.i), 1); save("brani", tracks); renderTracks(); updatePlayerInfo(); return; }
     const blk = e.target.closest(".blk");
     if (blk) showDetails(blk.dataset.radio, blk.dataset.day, Number(blk.dataset.s));
   });

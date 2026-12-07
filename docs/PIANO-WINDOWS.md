@@ -320,6 +320,14 @@ qualità, stazione, artista e, se stretta, la copertina.
   le puntate si scaricano quando si apre, cache di 3 ore. `Player.Play(…, finite: true)`: alla fine dello stream si
   ferma (evento `Finished`) invece di ricollegarsi; sul Mac `RTPlayer.finite` e `playerDidFinish:`.
 
+### Sito: brano in onda, brani preferiti, volume per radio
+- Titoli: ID3 dentro l'HLS (hls.js `FRAG_PARSING_METADATA`, mostrati quando `currentTime` arriva al `pts`; su Safari le
+  tracce di metadati del lettore nativo); RDS manda in TXXX "JSI3" un JSON con type/titolo/sottotitolo/cover
+  ("link" = pubblicità). ICY: ogni 20 s una connessione breve con `Icy-MetaData: 1` che legge solo StreamTitle; i server
+  che non lo permettono al browser (unitedradio, shoutcast, Rai) si saltano. Le pagine "in onda" di Deejay, Capital,
+  m2o e Radio Italia non hanno CORS: dal sito non si leggono.
+- localStorage: `volumi` (radio → 0–100), `brani` (☆ nel lettore, scheda "Brani ★" con link a YouTube Music e Spotify).
+
 ### Sito: ascolta la diretta (senza nuova versione dell'app)
 - Campo `stream` (https) nei file dei palinsesti; nel sito pulsante ▶ Ascolta e lettore in basso (`<audio>`; HLS con il
   lettore del browser e, se non va, con hls.js 1.5.17 da jsDelivr), Media Session per la schermata di blocco. Foto Rai
