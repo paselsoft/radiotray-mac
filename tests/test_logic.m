@@ -1248,9 +1248,10 @@ int main(int argc, const char *argv[])
                 NSCalendar *cal = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
                 cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
                 NSDate *at2105 = [NSDate dateWithTimeIntervalSince1970:1796677500];   // lunedì 7/12/2026 21:05 UTC
-                CHECK_EQ([RTShows describeTimesForShow:@{ @"name": @"Effetto notte", @"days": @31, @"slots": @"21:00-22:00" } date:at2105 calendar:cal],
-                         @"21:00–22:00 · mancano 55 min");
-                CHECK([RTShows describeTimesForShow:@{ @"name": @"X", @"days": @31, @"slots": @"06:00-07:00" } date:at2105 calendar:cal] == nil);
+                NSDictionary *notte = @{ @"name": @"Effetto notte", @"days": @31, @"slots": @"21:00-22:00" };
+                NSDictionary *mattina = @{ @"name": @"X", @"days": @31, @"slots": @"06:00-07:00" };
+                CHECK_EQ([RTShows describeTimesForShow:notte date:at2105 calendar:cal], @"21:00–22:00 · mancano 55 min");
+                CHECK([RTShows describeTimesForShow:mattina date:at2105 calendar:cal] == nil);
                 NSArray *site = [RTPodcasts episodesFromSiteJSON:D(@"{\"radios\":{\"Radio 24\":{\"Smart Car\":[{\"title\":\"Automotive\","
                     "\"date\":\"2026-12-03T09:00:00+00:00\",\"url\":\"https://podcast-radio24.ilsole24ore.com/a.mp3\",\"image\":null}]}}}") radio:@"Radio 24" show:@"Smart Car"];
                 CHECK(site.count == 1);
