@@ -31,6 +31,7 @@ L'elenco delle stazioni italiane, con quelle che hanno già il palinsesto spunta
      sommano (dal lunedì al venerdì = 31, sabato e domenica = 96, tutti i giorni = 127);
    - `slots`: una o più fasce "HH:MM-HH:MM" separate da virgole; "22:00-01:00" passa la mezzanotte, "23:00-24:00"
      finisce a mezzanotte;
+   - per la radio, facoltativo: `stream`, l'indirizzo https della diretta (per il pulsante Ascolta del sito);
    - per la radio, facoltativo: `fm`, le frequenze FM per provincia ("RM") e per città ("RM-città"), la prima è la
      principale, con `fm_source` (la pagina da cui vengono);
    - facoltativi: `cover` (foto del programma, indirizzo https), `podcast` (nome del podcast per la copertina, "-"

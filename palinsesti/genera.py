@@ -79,6 +79,8 @@ def check(radio, path):
         return errors
     if not all(isinstance(m, str) and len(m.rstrip("$")) >= 4 and m == m.lower() for m in radio["match"]):
         errors.append("match: ognuno almeno 4 caratteri, minuscolo (con $ alla fine: l'indirizzo finisce cosi)")
+    if "stream" in radio and not str(radio["stream"]).startswith("https://"):
+        errors.append("stream: la diretta deve essere https (il sito non può riprodurre http)")
     for place, freqs in radio.get("fm", {}).items():
         import re
         if not re.fullmatch(r"[A-Z]{2}(-città)?", place):

@@ -307,6 +307,11 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### Sito: ascolta la diretta (senza nuova versione dell'app)
+- Campo `stream` (https) nei file dei palinsesti; nel sito pulsante ▶ Ascolta e lettore in basso (`<audio>`; HLS con il
+  lettore del browser e, se non va, con hls.js 1.5.17 da jsDelivr), Media Session per la schermata di blocco. Foto Rai
+  in JPEG (`cropgd/600x600`).
+
 ### 0.21.0: sito dei palinsesti
 - `sito/` (index.html, style.css, app.js, senza librerie): legge `palinsesti.json` e `rai.json` e mostra In onda,
   Palinsesto del giorno (griglia), Settimana, Cerca, Frequenze FM; orari di Roma con Intl. `sito/rai.py` scarica il

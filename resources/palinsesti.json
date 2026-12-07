@@ -8,6 +8,7 @@
             "radio24",
             "ilsole24ore-radio"
          ],
+         "stream": "https://ilsole24ore-radio.akamaized.net/hls/live/2035301/radio24/playlist.m3u8",
          "source": "https://www.radio24.ilsole24ore.com/palinsesto",
          "updated": "2026-12",
          "podcasts": "Radio 24",
@@ -539,6 +540,7 @@
             "radiomontecarlo.net/rmc.",
             "rmc.stream"
          ],
+         "stream": "https://icy.unitedradio.it/RMC.aac",
          "source": "https://www.radiomontecarlo.net/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo controllata sulla pagina ufficiale del palinsesto il 5 dicembre 2026; conduttori dalle pagine dei programmi. Solo la diretta principale (RMC.mp3, RMC.aac): le web radio rmcweb… mandano già i titoli. cover: foto del programma dal sito di RMC.",
@@ -715,6 +717,7 @@
          "match": [
             "radioitaliasmi"
          ],
+         "stream": "https://radioitaliasmi.akamaized.net/hls/live/2093120/RISMI/master.m3u8",
          "source": "https://www.radioitalia.it/palinsesto",
          "updated": "2026-12",
          "note": "Settimana tipo dal palinsesto ufficiale (dati della pagina, 6 dicembre 2026): dal lunedì al venerdì e il fine settimana sono diversi. Le fasce \"On Air\" (notte e sera) sono solo musica e non compaiono. Il nome del programma è quello dei conduttori, come sul sito; cover: foto dal sito di Radio Italia.",
@@ -844,6 +847,7 @@
             "unitedradio.it/radio105.",
             "radio105.stream"
          ],
+         "stream": "https://icy.unitedradio.it/Radio105.aac",
          "source": "https://www.105.net/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), giorno per giorno, con conduttori e foto. Solo la diretta principale (Radio105.mp3, Radio105.aac): le web radio 105 (Hits, Classics…) mandano già i titoli.",
@@ -1113,6 +1117,7 @@
             "unitedradio.it/r101.",
             "unitedradio.it/r101/"
          ],
+         "stream": "https://icecast.unitedradio.it/r101",
          "source": "https://www.r101.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con conduttori e foto. Solo la diretta (icecast.unitedradio.it/r101, che quando parla il conduttore manda \"R101 Enjoy the music\"): le web radio R101 Christmas (R101_558), '80… hanno altri indirizzi.",
@@ -1289,6 +1294,7 @@
          "match": [
             "unitedradio.it/virgin."
          ],
+         "stream": "https://icy.unitedradio.it/Virgin.aac",
          "source": "https://www.virginradio.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale del palinsesto (dati del 6 dicembre 2026), con le foto; gli speciali di una settimana sono sostituiti dal programma di sempre. Virgin Radio manda anche i titoli dei brani: il programma si vede quando parla il conduttore e accanto alla stazione.",
@@ -1460,6 +1466,7 @@
             "shoutcast.com/rtl-1025_",
             "s97044836"
          ],
+         "stream": "https://streamingv2.shoutcast.com/rtl-1025",
          "source": "https://www.rtl.it/radio/palinsesto/lunedi/",
          "updated": "2026-12",
          "note": "Settimana tipo dalle pagine ufficiali del palinsesto (dati del 6 dicembre 2026), con le foto e i conduttori (dalle pagine dei programmi); gli speciali (Champions League, X Factor) sono sostituiti dal programma di sempre. Solo la diretta: rtl-1025$ non comprende le web radio come RTL 102.5 Groove (rtl-1025-broandsis). RTL manda anche i titoli dei brani.",
@@ -1669,6 +1676,7 @@
             "shoutcast.com/radiofreccia_",
             "shoutcast.com/radiofreccia."
          ],
+         "stream": "https://streamingv2.shoutcast.com/radiofreccia",
          "source": "https://radiofreccia.rtl.it/radio/palinsesto/lunedi/",
          "updated": "2026-12",
          "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. La domenica dalle 19 alle 21 il sito non indica nulla: si è messo Rebel Yell, come il sabato.",
@@ -1779,6 +1787,7 @@
          "match": [
             "msvdn.net/radiodeejay/radiodeejay/"
          ],
+         "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/master_ma.m3u8",
          "source": "https://www.deejay.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale degli altri giorni feriali. Radio Deejay manda anche titoli e programma dal suo servizio.",
@@ -2058,6 +2067,7 @@
          "match": [
             "msvdn.net/radiocapital/radiocapital/"
          ],
+         "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiocapital/radiocapital/master_ma.m3u8",
          "source": "https://www.capital.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalle pagine ufficiali (dati del 6 dicembre 2026), con conduttori e foto. Lunedì 7 e martedì 8 dicembre il sito ha la programmazione delle feste: per quei giorni si è usata quella normale.",
@@ -2244,6 +2254,7 @@
             "/kisskiss.mp3",
             "/kisskiss.aac"
          ],
+         "stream": "https://ice07.fluidstream.net/KissKiss.mp3",
          "source": "https://kisskiss.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori.",
@@ -2427,6 +2438,7 @@
          "match": [
             "unitedradio.it/subasio."
          ],
+         "stream": "https://icy.unitedradio.it/Subasio.aac",
          "source": "https://www.radiosubasio.it/palinsesto/",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con le foto: i programmi hanno il nome dei conduttori. Di notte solo musica (Radio Subasio).",
@@ -2580,6 +2592,7 @@
          "match": [
             "stream.rds.radio/audio/rds.stream"
          ],
+         "stream": "https://stream.rds.radio/audio/rds.stream_aac/playlist.m3u8",
          "source": "https://www.rds.it/palinsesto",
          "updated": "2026-12",
          "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori abituali: RDS cambia spesso le coppie da un giorno all'altro, quindi a volte il conduttore vero è un altro. Il programma ha il nome dei conduttori, come sul sito.",
@@ -2704,6 +2717,7 @@
          "match": [
             "msvdn.net/radiom2o/radiom2o/"
          ],
+         "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8",
          "source": "https://www.m2o.it/palinsesto/",
          "updated": "2026-12",
          "note": "Solo le frequenze FM: il palinsesto del sito non si legge in modo affidabile giorno per giorno (m2o manda già titoli e programma dal suo servizio).",
@@ -2732,6 +2746,7 @@
             "icestreaming.rai.it/1.mp3",
             "cont=162834"
          ],
+         "stream": "https://icestreaming.rai.it/1.mp3",
          "source": "https://www.raiplaysound.it/",
          "updated": "2026-12",
          "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
@@ -2755,6 +2770,7 @@
             "icestreaming.rai.it/2.mp3",
             "cont=162063"
          ],
+         "stream": "https://icestreaming.rai.it/2.mp3",
          "source": "https://www.raiplaysound.it/",
          "updated": "2026-12",
          "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",
@@ -2777,6 +2793,7 @@
             "icestreaming.rai.it/3.mp3",
             "cont=162841"
          ],
+         "stream": "https://icestreaming.rai.it/3.mp3",
          "source": "https://www.raiplaysound.it/",
          "updated": "2026-12",
          "note": "Solo le frequenze FM: programma in onda e \"A seguire\" arrivano dal palinsesto di RaiPlay Sound.",

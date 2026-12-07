@@ -4,6 +4,7 @@
    "match": [
       "msvdn.net/radiom2o/radiom2o/"
    ],
+   "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8",
    "source": "https://www.m2o.it/palinsesto/",
    "updated": "2026-12",
    "note": "Solo le frequenze FM: il palinsesto del sito non si legge in modo affidabile giorno per giorno (m2o manda già titoli e programma dal suo servizio).",

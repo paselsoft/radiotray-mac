@@ -4,6 +4,7 @@
    "match": [
       "stream.rds.radio/audio/rds.stream"
    ],
+   "stream": "https://stream.rds.radio/audio/rds.stream_aac/playlist.m3u8",
    "source": "https://www.rds.it/palinsesto",
    "updated": "2026-12",
    "note": "Settimana tipo dalla pagina ufficiale (dati del 6 dicembre 2026), con i conduttori abituali: RDS cambia spesso le coppie da un giorno all'altro, quindi a volte il conduttore vero è un altro. Il programma ha il nome dei conduttori, come sul sito.",

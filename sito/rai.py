@@ -26,7 +26,7 @@ def get(url):
 def image(e):
     img = (e.get("images") or {}).get("square") or e.get("image") or ""
     if img.startswith("/dl/"):
-        return "https://www.raiplaysound.it/resizegd/600x-" + img
+        return "https://www.raiplaysound.it/cropgd/600x600" + img   # JPEG: resizegd dà AVIF, che alcuni browser bloccano
     if img.startswith("/"):
         return "https://www.raiplaysound.it" + img
     return img if img.startswith("http") else None

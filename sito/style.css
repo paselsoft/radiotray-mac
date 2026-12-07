@@ -124,6 +124,29 @@ main { padding: 16px; max-width: 1400px; margin: 0 auto; }
 .result .n { font-weight: 650; }
 .result .w { font-size: 13px; color: var(--muted); }
 
+/* Ascolta e lettore */
+.listen {
+  align-self: flex-start; margin-top: 4px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 3px 12px;
+}
+.listen.on { background: var(--accent); color: var(--bg); }
+.card.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+body.with-player { padding-bottom: 76px; }
+.player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.12);
+}
+.player[hidden] { display: none; }
+.ppic { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex: none; }
+.pinfo { min-width: 0; flex: 1; }
+.pradio { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.pshow { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pshow.err { color: var(--now); font-weight: 500; }
+.pbtn { font-size: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; flex: none; }
+#pToggle { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+#pVol { width: 120px; accent-color: var(--accent); }
+@media (max-width: 640px) { #pVol { display: none; } .player { gap: 8px; } }
+
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); max-width: min(460px, calc(100vw - 32px)); }
 dialog img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; }
 dialog .close { margin-top: 10px; font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }

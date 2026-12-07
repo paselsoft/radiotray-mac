@@ -58,6 +58,15 @@
     </section>
   </main>
 
+  <div id="player" class="player" hidden role="region" aria-label="In ascolto">
+    <img id="pPic" class="ppic" alt="" referrerpolicy="no-referrer" hidden>
+    <div class="pinfo"><div id="pRadio" class="pradio"></div><div id="pShow" class="pshow"></div></div>
+    <button id="pToggle" class="pbtn" aria-label="Pausa">⏸</button>
+    <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Volume">
+    <button id="pClose" class="pbtn" aria-label="Chiudi">✕</button>
+    <audio id="audio" preload="none"></audio>
+  </div>
+
   <dialog id="details"><form method="dialog"><div id="detailsBody"></div><button class="close">Chiudi</button></form></dialog>
 
   <footer>
