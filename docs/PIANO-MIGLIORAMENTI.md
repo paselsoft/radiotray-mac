@@ -68,6 +68,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **37. Frequenze FM** a Roma e Siena (città e provincia) accanto alla stazione, per 18 radio (1.33)
 - [x] **39. Sito dei palinsesti** su GitHub Pages: in onda, palinsesto del giorno, settimana, ricerca, frequenze FM (1.34)
 - [x] **40. Ascolta dal sito**: pulsante ▶ Ascolta sulle dirette, lettore in basso, comandi sulla schermata di blocco
+- [x] **28. Trascina e ascolta**: link e file .pls/.m3u sulla finestra In riproduzione (sul Mac anche sull'icona e doppio clic sui file) (1.35)
+- [x] **32a. Riascolta l'ultima puntata**: le ultime 5 puntate dei programmi di Radio 24 accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti (1.35)
 
 ## Da fare
 
@@ -78,8 +80,4 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
-- [ ] 🚧 **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
-  sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
-- [ ] 🚧 **32. Riascolta l'ultima puntata** (podcast): accanto al programma in onda, a quelli seguiti e al palinsesto di oggi,
-  le ultime puntate dal podcast del programma (Radio 24, poi RaiPlay Sound); in un secondo passo pausa, ±30 secondi
-  e "riprendi da dove eri"
+- [ ] **32b. Riascolta, secondo passo**: pausa, ±30 secondi e "riprendi da dove eri"; puntate di RaiPlay Sound
