@@ -532,6 +532,13 @@ const TITLE_SERVICES = {
     },
   },
 };
+// le altre attraverso il ponte (cartella ponte-titoli, su Cloudflare Workers): se non risponde, niente titolo
+const BRIDGE = "https://radiotray-titoli.paselsoft.workers.dev/?radio=";
+const fromBridge = j => j && j.track && j.track.title ? cleanTrack(j.track.title, j.track.artist, j.track.cover) : null;
+for (const [name, key] of [["Radio Monte Carlo", "rmc"], ["Virgin Radio", "virgin"], ["Radio 105", "105"], ["R101", "r101"],
+                           ["Radio Italia", "radioitalia"], ["Radio Deejay", "deejay"], ["Radio Capital", "capital"], ["Radio m2o", "m2o"]])
+  TITLE_SERVICES[name] = { url: BRIDGE + key, pick: fromBridge };
+
 function startService(name, service) {
   let stopped = false, timer = null;
   const tick = async () => {
