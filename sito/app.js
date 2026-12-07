@@ -359,8 +359,12 @@ function updatePlayerInfo(status) {
 function setupPlayer() {
   const audio = document.getElementById("audio");
   const vol = document.getElementById("pVol");
+  const pct = document.getElementById("pVolPct");
   vol.value = load("volume", 80);
-  vol.addEventListener("input", () => { audio.volume = vol.value / 100; save("volume", Number(vol.value)); });
+  pct.textContent = vol.value + "%";
+  vol.addEventListener("input", () => {
+    audio.volume = vol.value / 100; pct.textContent = vol.value + "%"; save("volume", Number(vol.value));
+  });
   document.getElementById("pToggle").addEventListener("click", togglePause);
   document.getElementById("pClose").addEventListener("click", closePlayer);
   for (const ev of ["play", "pause", "playing"]) audio.addEventListener(ev, () => { updatePlayerInfo(); renderCards(); });
