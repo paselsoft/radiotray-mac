@@ -26,6 +26,7 @@
 #import "../src/RTRemote.h"
 #import "../src/RTSkin.h"
 #import "../src/RTBookmarksSync.h"
+#import "../src/RTPodcasts.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -1188,8 +1189,8 @@ int main(int argc, const char *argv[])
             CHECK([[RTPodcasts dateFromRFC822:@"Mon, 6 Jul 2026 08:00 +0200"] timeIntervalSince1970] == 1783317600);
             CHECK([RTPodcasts dateFromRFC822:@"ieri"] == nil);
             CHECK([RTPodcasts dateFromRFC822:@"Fri, 31 Feb 2026 20:45:00 GMT"] == nil);
-            CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"La zanzara", @"date": [NSDate dateWithTimeIntervalSince1970:1796385600] } timeZone:utc],
-                     @"ven 4 dic · La zanzara");
+            NSDictionary *labelled = @{ @"title": @"La zanzara", @"date": [NSDate dateWithTimeIntervalSince1970:1796385600] };
+            CHECK_EQ([RTPodcasts labelForEpisode:labelled timeZone:utc], @"ven 4 dic · La zanzara");
             CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"Senza data" } timeZone:utc], @"Senza data");
             CHECK_EQ([RTPodcasts shortDate:[NSDate dateWithTimeIntervalSince1970:1796385600] timeZone:utc], @"4 dic");
         }
