@@ -11,6 +11,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Programma in onda con la sua immagine (nil: nessun programma, oppure va in onda un brano).
 - (void)onAirProgram:(nullable NSString *)program cover:(nullable NSString *)cover;
 @optional
+/// Rai: la pagina di RaiPlay Sound del programma in onda ("/programmi/….json"), per Riascolta; nil se non si sa.
+- (void)onAirProgramPath:(nullable NSString *)path;
 /// Programma successivo (Rai) e la sua ora di inizio; nil se non si sa. Arriva prima di onAirProgram:cover:.
 - (void)onAirNextProgram:(nullable NSString *)program start:(nullable NSDate *)start;
 @end
@@ -39,7 +41,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary<NSString *, NSString *> *)songFromRTLSegment:(nullable NSData *)data;
 /// "ESTATE" → "Estate": i titoli tutti maiuscoli diventano normali; gli altri restano come sono (testabile).
 + (NSString *)sentence:(NSString *)text;
-/// {"title", "cover", "next", "nextStart"} del programma Rai in onda in quel momento (immagine quadrata di RaiPlay
+/// {"title", "cover", "next", "nextStart", "path"} del programma Rai in onda in quel momento (immagine quadrata di RaiPlay
 /// Sound; il successivo con l'inizio in secondi dal 1970, se il palinsesto del giorno lo contiene) (testabile).
 + (nullable NSDictionary<NSString *, NSString *> *)programInfoFromRaiJSON:(nullable NSData *)data atDate:(NSDate *)date;
 /// Titolo del programma Rai in onda in quel momento, dal palinsesto del giorno (testabile).

@@ -89,5 +89,30 @@ namespace RadioTray
             if (version == 0) rate /= 4;
             return (version == 3 ? 144 : 72) * kbps * 1000 / rate + padding;
         }
-    }
+    
+        private static readonly int[] Mp3Rates1 = { 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320 };
+        private static readonly int[] Mp3Rates2 = { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160 };
+
+        /// <summary>
+        /// Bitrate (kbps) del primo frame MP3 (layer III) seguito da un altro frame valido, per sapere quanti byte fanno un
+        /// secondo nelle puntate (per riprendere o saltare di 30 secondi); 0 se non si trova.
+        /// </summary>
+        public static int Mp3Bitrate(byte[] d, int length)
+        {
+            for (int i = 0; i + 4 <= length; i++)
+            {
+                if (d[i] != 0xFF || (d[i + 1] & 0xE0) != 0xE0) continue;
+                int version = (d[i + 1] >> 3) & 3, layer = (d[i + 1] >> 1) & 3, rateIdx = d[i + 2] >> 4, freqIdx = (d[i + 2] >> 2) & 3;
+                if (version == 1 || layer != 1 || rateIdx == 0 || rateIdx == 15 || freqIdx == 3) continue;
+                int kbps = version == 3 ? Mp3Rates1[rateIdx] : Mp3Rates2[rateIdx];
+                int[] freqs = version == 3 ? new[] { 44100, 48000, 32000 } : version == 2 ? new[] { 22050, 24000, 16000 } : new[] { 11025, 12000, 8000 };
+                int padding = (d[i + 2] >> 1) & 1;
+                int frame = (version == 3 ? 144 : 72) * kbps * 1000 / freqs[freqIdx] + padding;
+                if (frame < 24) continue;
+                if (i + frame + 1 < length && !(d[i + frame] == 0xFF && (d[i + frame + 1] & 0xE0) == 0xE0)) continue;
+                return kbps;
+            }
+            return 0;
+        }
+}
 }

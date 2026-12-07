@@ -23,6 +23,9 @@ namespace RadioTray
         public string StationName { get; }
         public string Bitrate { get; }
         public bool ViaProxy { get; }
+        /// <summary>Lunghezza del file intero (puntate), 0 se non si sa; RangeFrom è da dove si è cominciato davvero.</summary>
+        public long TotalLength { get; private set; }
+        public long RangeFrom { get; private set; }
         public event Action<string> TitleReceived;
         public event Action<string> CoverReceived { add { } remove { } }   // Shoutcast/Icecast non manda copertine
 
@@ -41,12 +44,12 @@ namespace RadioTray
             _parser = new IcyParser(Math.Max(0, metaint));
         }
 
-        public static async Task<StreamConnection> OpenAsync(string url, CancellationToken ct)
+        public static async Task<StreamConnection> OpenAsync(string url, CancellationToken ct, long rangeFrom = 0)
         {
             var uri = new Uri(url);
             string proxy = Net.ProxyFor(uri);
-            Log.Write($"  connessione a {url} ({(proxy != null ? "proxy " + proxy : "diretta")})");
-            var response = await Net.GetHeadersAsync(uri, true, TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
+            Log.Write($"  connessione a {url} ({(proxy != null ? "proxy " + proxy : "diretta")}){(rangeFrom > 0 ? " dal byte " + rangeFrom : "")}");
+            var response = await Net.GetHeadersAsync(uri, true, TimeSpan.FromSeconds(20), ct, rangeFrom).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             if (status >= 400)
             {
@@ -56,6 +59,14 @@ namespace RadioTray
             }
             var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
             var conn = new StreamConnection(url, response, stream, proxy != null);
+            // con il Range il server risponde 206 e "Content-Range: bytes 1000-…/5000000"; altrimenti si parte dall'inizio
+            var cr = response.Content.Headers.ContentRange;
+            if (status == 206 && cr != null)
+            {
+                conn.RangeFrom = cr.From ?? 0;
+                conn.TotalLength = cr.Length ?? 0;
+            }
+            else conn.TotalLength = response.Content.Headers.ContentLength ?? 0;
             Log.Write($"  risposta: {conn.ContentType}, icy-metaint {Net.Header(response, "icy-metaint") ?? "-"}, icy-br {conn.Bitrate ?? "-"}, icy-name {conn.StationName ?? "-"}");
             return conn;
         }

@@ -109,6 +109,7 @@ static const NSUInteger RTMaxReconnects = sizeof(RTReconnectDelays) / sizeof(RTR
 {
     [self cancelReconnect];
     self.everPlayed = NO;
+    _paused = NO;
     [self detachEngine];
     self.urls = @[];
     self.currentURL = nil;
@@ -164,6 +165,8 @@ static const NSUInteger RTMaxReconnects = sizeof(RTReconnectDelays) / sizeof(RTR
     self.engine = engine;
     engine.volume = (float)self.volume / 100.0f;
     engine.outputDeviceUID = self.outputDeviceUID;
+    if (self.finite && self.startPosition > 0 && [engine respondsToSelector:@selector(setStartAt:)]) engine.startAt = self.startPosition;
+    _paused = NO;
     [engine playURL:urlString];
 
     if (self.engine == engine) {   // il motore potrebbe aver già rinunciato (per esempio ffmpeg che non parte)
@@ -474,6 +477,42 @@ static const NSUInteger RTMaxReconnects = sizeof(RTReconnectDelays) / sizeof(RTR
 {
     if (self.avMetadataSeen || !self.engine) return;
     [self.delegate player:self didReceiveStreamTitle:title];
+}
+
+#pragma mark - Puntate
+
+- (void)setPaused:(BOOL)paused
+{
+    if (!self.finite || !self.engine || paused == _paused) return;
+    if (paused && [self.engine respondsToSelector:@selector(pause)]) {
+        self.startPosition = self.position;
+        [self.engine pause];
+        _paused = YES;
+    } else if (!paused && [self.engine respondsToSelector:@selector(resume)]) {
+        [self.engine resume];
+        _paused = NO;
+    }
+}
+
+- (void)seekBy:(NSTimeInterval)delta
+{
+    if (!self.finite || ![self.engine respondsToSelector:@selector(seekTo:)]) return;
+    NSTimeInterval d = self.duration;
+    NSTimeInterval target = MAX(0, self.position + delta);
+    if (d > 0) target = MIN(target, d - 5);
+    [self.engine seekTo:target];
+    if (_paused) self.startPosition = target;
+}
+
+- (NSTimeInterval)position
+{
+    if (self.engine && [self.engine respondsToSelector:@selector(currentTime)]) return [self.engine currentTime];
+    return self.startPosition;
+}
+
+- (NSTimeInterval)duration
+{
+    return self.engine && [self.engine respondsToSelector:@selector(duration)] ? [self.engine duration] : 0;
 }
 
 @end

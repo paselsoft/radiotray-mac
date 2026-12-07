@@ -390,6 +390,22 @@ namespace RadioTray
             _updating = false;
         }
 
+        private bool _seekMode;
+
+        /// <summary>Puntata: i pulsanti ⏮ ⏭ diventano −30 e +30 secondi.</summary>
+        public void SetSeekButtons(bool seek)
+        {
+            if (seek == _seekMode) return;
+            _seekMode = seek;
+            var glyphFont = Mdl2 ? new Font("Segoe MDL2 Assets", 12f) : new Font("Segoe UI Symbol", 12f);
+            foreach (var (b, glyph, label, tip) in new[] { (_prev, PrevGlyph, "−30", "Indietro di 30 secondi"), (_next, NextGlyph, "+30", "Avanti di 30 secondi") })
+            {
+                b.Text = seek ? label : glyph;
+                b.Font = seek ? new Font(Font.FontFamily, 9f, FontStyle.Bold) : glyphFont;
+                _tips.SetToolTip(b, seek ? tip : (b == _prev ? "Stazione precedente (Ctrl+Alt+←)" : "Stazione successiva (Ctrl+Alt+→)"));
+            }
+        }
+
         /// <summary>Pulsante 🔔 del programma in onda: null = nascosto, false = da seguire, true = seguito.</summary>
         private void ShowFollow(bool? follow)
         {

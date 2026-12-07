@@ -87,4 +87,4 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
-- [ ] **32b. Riascolta, secondo passo**: pausa, ±30 secondi e "riprendi da dove eri"; puntate di RaiPlay Sound
+- [ ] 🚧 **32b. Riascolta, secondo passo**: pausa, ±30 secondi e "riprendi da dove eri"; puntate di RaiPlay Sound

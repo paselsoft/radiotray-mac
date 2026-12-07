@@ -183,6 +183,27 @@ namespace RadioTray
             return null;
         }
 
+        /// <summary>
+        /// Il programma Rai in onda in quel momento come pagina di RaiPlay Sound ("/programmi/radio2caterpillar.json"),
+        /// dove ci sono le sue puntate; null se non si sa.
+        /// </summary>
+        public static string RaiProgramPathFromJson(string json, DateTime utcNow)
+        {
+            Dictionary<string, object> d;
+            try { d = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (d == null || !(d.TryGetValue("events", out var ev) && ev is List<object> events)) return null;
+            var now = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
+            foreach (var e in events.OfType<Dictionary<string, object>>())
+            {
+                if (!TryDate(e, "start_date", out var start) || !TryDate(e, "end_date", out var stop) || now < start || now >= stop) continue;
+                string path = e.TryGetValue("program", out var p) && p is Dictionary<string, object> program &&
+                              program.TryGetValue("path_id", out var pid) ? pid as string : null;
+                return !string.IsNullOrEmpty(path) && path.StartsWith("/programmi/", StringComparison.Ordinal) && path.EndsWith(".json", StringComparison.Ordinal) ? path : null;
+            }
+            return null;
+        }
+
         private static string EventTitle(Dictionary<string, object> e)
         {
             string title = (e.TryGetValue("title", out var t) ? t as string : null)?.Trim() ?? "";

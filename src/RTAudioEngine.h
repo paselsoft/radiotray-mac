@@ -34,6 +34,15 @@ NS_ASSUME_NONNULL_BEGIN
 /// "AVPlayer" o "ffmpeg", per il registro.
 @property (nonatomic, readonly) NSString *engineName;
 - (void)playURL:(NSString *)url;
+@optional
+/// Puntate (file): da dove cominciare (secondi), pausa vera, salti, posizione e durata.
+@property (nonatomic) NSTimeInterval startAt;
+- (void)pause;
+- (void)resume;
+- (void)seekTo:(NSTimeInterval)seconds;
+- (NSTimeInterval)currentTime;
+- (NSTimeInterval)duration;
+@required
 /// Ferma tutto e libera le risorse (per ffmpeg: termina il processo e chiude le pipe).
 - (void)stop;
 @end

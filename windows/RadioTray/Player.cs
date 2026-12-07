@@ -29,6 +29,28 @@ namespace RadioTray
         private int _volume = 80;
         private int _generation;
 
+        // puntate: da che secondo si è partiti, quanti byte fanno un secondo, lunghezza del file e l'uscita (per la posizione)
+        private double _startSeconds, _bytesPerSecond;
+        private long _totalBytes;
+        private string _bitrateUrl;
+        private volatile WaveOutEvent _output;
+        private int _outputBytesPerSecond;
+
+        /// <summary>Puntata: il punto in ascolto, in secondi dall'inizio (0 per le dirette).</summary>
+        public double Position
+        {
+            get
+            {
+                var o = _output;
+                double played = 0;
+                try { if (o != null && _outputBytesPerSecond > 0) played = o.GetPosition() / (double)_outputBytesPerSecond; } catch (Exception) { }
+                return _startSeconds + played;
+            }
+        }
+
+        /// <summary>Puntata: la durata in secondi, 0 se non si sa (dalla lunghezza del file e dal bitrate MP3).</summary>
+        public double Duration => _bytesPerSecond > 0 && _totalBytes > 0 ? _totalBytes / _bytesPerSecond : 0;
+
         public PlayerState State { get; private set; } = PlayerState.Stopped;
         public string Format { get; private set; }
 
@@ -121,10 +143,15 @@ namespace RadioTray
             });
         }
 
-        /// <summary>finite: una puntata di un podcast, che finisce (niente riconnessione quando lo stream si chiude).</summary>
-        public void Play(string url, bool direct, IEnumerable<string> mirrors, bool finite = false)
+        /// <summary>
+        /// finite: una puntata di un podcast, che finisce (niente riconnessione quando lo stream si chiude);
+        /// startSeconds: da dove cominciare (riprendi da dove eri, ±30 secondi).
+        /// </summary>
+        public void Play(string url, bool direct, IEnumerable<string> mirrors, bool finite = false, double startSeconds = 0)
         {
             Stop();
+            if (url != _bitrateUrl) { _bitrateUrl = url; _bytesPerSecond = 0; _totalBytes = 0; }
+            _startSeconds = finite ? Math.Max(0, startSeconds) : 0;
             int generation = ++_generation;
             var cts = new CancellationTokenSource();
             _session = cts;
@@ -274,6 +301,17 @@ namespace RadioTray
                 try
                 {
                     if (hls) conn = await HlsSource.OpenAsync(url, ct).ConfigureAwait(false);
+                    else if (_startSeconds > 0)
+                    {
+                        // puntata da un punto preciso: serve il bitrate, che si legge dai primi byte del file
+                        if (_bytesPerSecond <= 0) await ProbeBitrateAsync(url, ct).ConfigureAwait(false);
+                        long from = _bytesPerSecond > 0 ? (long)(_startSeconds * _bytesPerSecond) : 0;
+                        var sc = await StreamConnection.OpenAsync(url, ct, from).ConfigureAwait(false);
+                        if (sc.RangeFrom == 0) _startSeconds = 0;   // il server non sa partire da metà: dall'inizio
+                        else _startSeconds = sc.RangeFrom / _bytesPerSecond;
+                        if (sc.TotalLength > 0) _totalBytes = sc.TotalLength;
+                        conn = sc;
+                    }
                     else conn = await StreamConnection.OpenAsync(url, ct).ConfigureAwait(false);
                 }
                 catch (NetException e)
@@ -303,6 +341,15 @@ namespace RadioTray
                 {
                     outcome.Error = conn.LastError != null ? conn.LastError : "La radio non manda audio";
                     return outcome;
+                }
+                if (conn is StreamConnection whole && whole.RangeFrom == 0 && whole.TotalLength > 0)
+                {
+                    // un file (puntata): bitrate e lunghezza per la durata e per i salti
+                    int skip = Id3.LeadingTagsLength(head, head.Length);
+                    var rest = new byte[head.Length - skip];
+                    Buffer.BlockCopy(head, skip, rest, 0, rest.Length);
+                    int kbps = AudioFormat.Mp3Bitrate(rest, rest.Length);
+                    if (kbps > 0) { _bytesPerSecond = kbps * 125.0; _totalBytes = whole.TotalLength; }
                 }
                 var declared = AudioFormat.FromContentType(conn.ContentType);
                 var sniffed = AudioFormat.Sniff(head, head.Length);
@@ -416,8 +463,11 @@ namespace RadioTray
                 int device = OutputDevice;
                 if (device >= DeviceCount) device = -1;   // scollegata nel frattempo: quella predefinita
                 output = new WaveOutEvent { DesiredLatency = 300, NumberOfBuffers = 3, DeviceNumber = device };
-                output.Init(new SampleToWaveProvider16(volume));
+                var pcm16 = new SampleToWaveProvider16(volume);
+                output.Init(pcm16);
                 output.Play();
+                _outputBytesPerSecond = pcm16.WaveFormat.AverageBytesPerSecond;
+                _output = output;
                 Post(generation, () => _volumeProvider = volume);
                 outcome.Played = true;
                 SetState(generation, PlayerState.Playing);
@@ -453,6 +503,7 @@ namespace RadioTray
             }
             finally
             {
+                if (_output == output) _output = null;
                 try { output?.Stop(); } catch (Exception) { }
                 try { output?.Dispose(); } catch (Exception) { }
                 pipe?.Abort();
@@ -469,6 +520,31 @@ namespace RadioTray
                     });
                 }
             }
+        }
+
+        /// <summary>Il bitrate della puntata dai primi byte del file, prima di partire da metà.</summary>
+        private async Task ProbeBitrateAsync(string url, CancellationToken ct)
+        {
+            try
+            {
+                using (var r = await Net.GetHeadersAsync(new Uri(url), false, TimeSpan.FromSeconds(20), ct).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) return;
+                    var buf = new byte[262144];   // l'eventuale tag ID3 con la copertina, poi i primi frame
+                    int n = 0, k;
+                    using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                        while (n < buf.Length && (k = await s.ReadAsync(buf, n, buf.Length - n, ct).ConfigureAwait(false)) > 0) n += k;
+                    int skip = Id3.LeadingTagsLength(buf, n);
+                    var rest = new byte[n - skip];
+                    Buffer.BlockCopy(buf, skip, rest, 0, rest.Length);
+                    int kbps = AudioFormat.Mp3Bitrate(rest, rest.Length);
+                    if (kbps > 0) _bytesPerSecond = kbps * 125.0;
+                    if ((r.Content.Headers.ContentLength ?? 0) > 0) _totalBytes = r.Content.Headers.ContentLength.Value;
+                    Log.Write($"  puntata: {kbps} kbps, {_totalBytes} byte");
+                }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception e) { Log.Write("  bitrate della puntata non letto: " + e.Message); }
         }
 
         private static bool WaitHandle(WaitHandle handle, TimeSpan timeout, CancellationToken ct) =>

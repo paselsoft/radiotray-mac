@@ -34,6 +34,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setHidesTitleBar:(BOOL)hide;
 /// Pulsante 🔔 del programma in onda: -1 nascosto (nessun programma da seguire), 0 da seguire, 1 seguito.
 - (void)setFollowState:(NSInteger)state;
+/// Puntata: i pulsanti ◀︎ e ▶︎▶︎ diventano −30 e +30 secondi.
+- (void)setSeekMode:(BOOL)seek;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
 - (void)updateTitle:(NSString *)title artist:(nullable NSString *)artist station:(nullable NSString *)station

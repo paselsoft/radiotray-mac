@@ -258,6 +258,10 @@ static NSUInteger RTSyncsafe(const uint8_t *b) { return ((NSUInteger)b[0] << 21)
                 image = [([image hasPrefix:@"/dl/"] ? @"https://www.raiplaysound.it/resizegd/600x-" : @"https://www.raiplaysound.it") stringByAppendingString:image];
             }
             if ([image hasPrefix:@"http"]) out[@"cover"] = image;
+            // la pagina del programma su RaiPlay Sound, con le sue puntate (Riascolta)
+            NSDictionary *program = [e[@"program"] isKindOfClass:[NSDictionary class]] ? e[@"program"] : nil;
+            NSString *path = RTStr(program[@"path_id"]);
+            if ([path hasPrefix:@"/programmi/"] && [path hasSuffix:@".json"]) out[@"path"] = path;
             // il successivo: il primo che inizia dalla fine di questo in poi
             NSDate *nextStart = nil;
             NSString *next = nil;
@@ -370,6 +374,7 @@ static NSUInteger RTSyncsafe(const uint8_t *b) { return ((NSUInteger)b[0] << 21)
             if (!strongSelf || strongSelf.generation != generation || !data) return;
             if (rai) {
                 NSDictionary *program = [RTOnAir programInfoFromRaiJSON:data atDate:[NSDate date]];
+                if ([strongSelf.delegate respondsToSelector:@selector(onAirProgramPath:)]) [strongSelf.delegate onAirProgramPath:program[@"path"]];
                 if ([strongSelf.delegate respondsToSelector:@selector(onAirNextProgram:start:)]) {
                     NSDate *start = program[@"nextStart"] ? [NSDate dateWithTimeIntervalSince1970:[program[@"nextStart"] doubleValue]] : nil;
                     [strongSelf.delegate onAirNextProgram:program[@"next"] start:start];

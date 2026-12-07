@@ -508,4 +508,12 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     return [self.delegate nowPlayingDropped:[sender draggingPasteboard]];
 }
 
+- (void)setSeekMode:(BOOL)seek
+{
+    self.previousButton.title = seek ? @"−30" : @"◀︎";
+    self.nextButton.title = seek ? @"+30" : @"▶︎▶︎";
+    self.previousButton.toolTip = seek ? @"Indietro di 30 secondi" : @"Stazione precedente";
+    self.nextButton.toolTip = seek ? @"Avanti di 30 secondi" : @"Stazione successiva";
+}
+
 @end

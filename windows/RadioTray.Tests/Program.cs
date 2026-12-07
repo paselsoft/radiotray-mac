@@ -297,6 +297,57 @@ static class Program
         Check(body.Contains("radiotray-brani.json") && body.Contains("radiotray-bookmarks.json") && body.Contains("\"public\""));
     }
 
+    static void TestEpisodePlayback()
+    {
+        Eq(Podcasts.ParseDuration("01:03:41"), 3821.0);
+        Eq(Podcasts.ParseDuration("63:41"), 3821.0);
+        Eq(Podcasts.ParseDuration("3821"), 3821.0);
+        Eq(Podcasts.ParseDuration("boh"), 0.0);
+        Eq(Podcasts.Clock(3909), "1:05:09");
+        Eq(Podcasts.Clock(754), "12:34");
+        Eq(Podcasts.Clock(-3), "0:00");
+
+        string prog = "{\"title\":\"Radio2 Caterpillar\",\"block\":{\"title\":\"Puntate\",\"cards\":[" +
+            "{\"title\":\"Radio2 Caterpillar del 03/12/2026\",\"episode_title\":\"Radio2 Caterpillar del 03/12/2026\",\"create_date\":\"03-12-2026\"," +
+            "\"image\":\"/dl/img/c.jpg\",\"audio\":{\"url\":\"https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=B\",\"duration\":\"01:03:41\"}}," +
+            "{\"title\":\"Radio2 Caterpillar del 04/12/2026\",\"create_date\":\"04-12-2026\",\"audio\":{\"url\":\"https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=A\",\"poster\":\"/dl/img/p.jpg\"}}," +
+            "{\"title\":\"Senza audio\",\"create_date\":\"05-12-2026\"}]}}";
+        var eps = Podcasts.EpisodesFromRaiProgramJson(prog);
+        Eq(eps.Count, 2);
+        Eq(eps[0].Title, "Radio2 Caterpillar del 04/12/2026");
+        Eq(eps[0].Url, "https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=A");
+        Eq(eps[0].Image, "https://www.raiplaysound.it/dl/img/p.jpg");
+        Eq(eps[1].Duration, 3821.0);
+        Eq(eps[1].Image, "https://www.raiplaysound.it/dl/img/c.jpg");
+        Eq(eps[1].Date?.Day, 3);
+        Check(Podcasts.EpisodesFromRaiProgramJson("{\"title\":\"x\"}") == null);
+        Check(Podcasts.EpisodesFromRaiProgramJson("<html>") == null);
+
+        string pal = "{\"events\":[{\"title\":\"Caterpillar\",\"start_date\":\"2026-12-07T18:45:00+0000\",\"end_date\":\"2026-12-07T20:00:00+0000\"," +
+                     "\"program\":{\"path_id\":\"/programmi/radio2caterpillar.json\"}},{\"title\":\"GR\",\"start_date\":\"2026-12-07T20:00:00+0000\",\"end_date\":\"2026-12-07T20:05:00+0000\"}]}";
+        Eq(OnAir.RaiProgramPathFromJson(pal, new DateTime(2026, 12, 7, 19, 0, 0, DateTimeKind.Utc)), "/programmi/radio2caterpillar.json");
+        Check(OnAir.RaiProgramPathFromJson(pal, new DateTime(2026, 12, 7, 20, 1, 0, DateTimeKind.Utc)) == null);
+
+        var pos = EpisodePositions.Parse(null);
+        pos.Set("https://a/1.mp3", 754, 3600);
+        pos.Set("https://a/2.mp3", 10, 3600);      // troppo presto: niente
+        pos.Set("https://a/3.mp3", 3590, 3600);    // quasi finita: niente
+        Eq(pos.Get("https://a/1.mp3"), 754.0);
+        Eq(pos.Get("https://a/2.mp3"), 0.0);
+        Eq(pos.Get("https://a/3.mp3"), 0.0);
+        var again = EpisodePositions.Parse(pos.ToJson());
+        Eq(again.Get("https://a/1.mp3"), 754.0);
+        again.Set("https://a/1.mp3", 3599, 3600);
+        Eq(again.Get("https://a/1.mp3"), 0.0);
+
+        // due frame MP3 da 128 kbps a 44,1 kHz (417 byte ciascuno), dopo qualche byte di altro
+        var mp3 = new byte[1000];
+        void Frame(int at) { mp3[at] = 0xFF; mp3[at + 1] = 0xFB; mp3[at + 2] = 0x90; mp3[at + 3] = 0x00; }
+        Frame(5); Frame(5 + 417);
+        Eq(AudioFormat.Mp3Bitrate(mp3, mp3.Length), 128);
+        Eq(AudioFormat.Mp3Bitrate(new byte[100], 100), 0);
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1460,6 +1511,7 @@ static class Program
         TestPodcasts();
         TestRtlTitles();
         TestTracksSync();
+        TestEpisodePlayback();
         TestTrackInfo();
         TestIcy();
         TestStationName();

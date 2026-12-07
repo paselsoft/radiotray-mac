@@ -14,6 +14,45 @@ namespace RadioTray
         public string Url = "";
         public string Image;
         public DateTime? Date;   // UTC
+        public double Duration;  // secondi, 0 se non si sa
+    }
+
+    /// <summary>
+    /// "Riprendi da dove eri": a che punto sei arrivato in ogni puntata (indirizzo → secondi), salvato in un file.
+    /// Si tengono le ultime 200; una puntata quasi finita si dimentica.
+    /// </summary>
+    public sealed class EpisodePositions
+    {
+        private readonly List<KeyValuePair<string, double>> _list = new List<KeyValuePair<string, double>>();
+        public const int Limit = 200;
+
+        public static EpisodePositions Parse(string json)
+        {
+            var p = new EpisodePositions();
+            try
+            {
+                if (Json.Parse(json ?? "") is List<object> list)
+                    foreach (var o in list.OfType<Dictionary<string, object>>())
+                        if (o.TryGetValue("url", out var u) && u is string url && o.TryGetValue("seconds", out var s) && s is double sec && sec > 0)
+                            p._list.Add(new KeyValuePair<string, double>(url, sec));
+            }
+            catch (Json.JsonException) { }
+            return p;
+        }
+
+        public string ToJson() => Json.Write(_list.Select(kv => (object)new Dictionary<string, object> { ["url"] = kv.Key, ["seconds"] = Math.Round(kv.Value) }).ToList());
+
+        /// <summary>Da dove riprendere (0 = dall'inizio).</summary>
+        public double Get(string url) => _list.FirstOrDefault(kv => kv.Key == url).Value;
+
+        /// <summary>Ricorda il punto; prima dei 30 secondi o negli ultimi 30 (duration se si sa) la puntata si dimentica.</summary>
+        public void Set(string url, double seconds, double duration)
+        {
+            _list.RemoveAll(kv => kv.Key == url);
+            if (seconds < 30 || (duration > 0 && seconds > duration - 30)) return;
+            _list.Insert(0, new KeyValuePair<string, double>(url, seconds));
+            if (_list.Count > Limit) _list.RemoveRange(Limit, _list.Count - Limit);
+        }
     }
 
     /// <summary>
@@ -80,6 +119,9 @@ namespace RadioTray
                             string href = el.GetAttribute("href").Trim();
                             if (href.StartsWith("http", StringComparison.OrdinalIgnoreCase)) e.Image = href;
                             break;
+                        case "duration":
+                            e.Duration = ParseDuration(el.InnerText);
+                            break;
                     }
                 }
                 if (e.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) list.Add(e);
@@ -87,6 +129,58 @@ namespace RadioTray
             // di solito il feed è già dalla più recente, ma non sempre
             return list.Select((e, i) => (e, i)).OrderByDescending(x => x.e.Date ?? DateTime.MinValue).ThenBy(x => x.i)
                        .Take(max).Select(x => x.e).ToList();
+        }
+
+        /// <summary>"01:03:41", "63:41" o "3821" (secondi) → secondi; 0 se non si capisce.</summary>
+        public static double ParseDuration(string text)
+        {
+            var parts = (text ?? "").Trim().Split(':');
+            double total = 0;
+            foreach (var part in parts)
+            {
+                if (!double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) || v < 0) return 0;
+                total = total * 60 + v;
+            }
+            return parts.Length > 3 ? 0 : total;
+        }
+
+        /// <summary>
+        /// Le puntate di un programma da RaiPlay Sound ("/programmi/….json"): titolo, data, audio, foto e durata,
+        /// dalla più recente; null se non è la pagina di un programma.
+        /// </summary>
+        public static List<Episode> EpisodesFromRaiProgramJson(string json, int max = MaxEpisodes)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (root == null) return null;
+            var block = root.TryGetValue("block", out var b) ? b as Dictionary<string, object> : null;
+            if (block == null || !(block.TryGetValue("cards", out var c) && c is List<object> cards)) return null;
+            string S(Dictionary<string, object> d, string k) => d != null && d.TryGetValue(k, out var v) ? (v as string ?? "").Trim() : "";
+            var list = new List<Episode>();
+            foreach (var card in cards.OfType<Dictionary<string, object>>())
+            {
+                var audio = card.TryGetValue("audio", out var a) ? a as Dictionary<string, object> : null;
+                string url = S(audio, "url");
+                if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
+                var e = new Episode { Url = url, Title = S(card, "episode_title").Length > 0 ? S(card, "episode_title") : S(card, "title") };
+                e.Duration = ParseDuration(S(audio, "duration"));
+                if (DateTime.TryParseExact(S(card, "create_date"), "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+                    e.Date = DateTime.SpecifyKind(day.AddHours(12), DateTimeKind.Utc);   // a mezzogiorno: il giorno giusto in ogni fuso
+                string img = S(card, "image").Length > 0 ? S(card, "image") : S(audio, "poster");
+                if (img.StartsWith("/", StringComparison.Ordinal)) img = "https://www.raiplaysound.it" + img;
+                if (img.StartsWith("http", StringComparison.OrdinalIgnoreCase)) e.Image = img;
+                list.Add(e);
+            }
+            return list.Select((e, i) => (e, i)).OrderByDescending(x => x.e.Date ?? DateTime.MinValue).ThenBy(x => x.i)
+                       .Take(max).Select(x => x.e).ToList();
+        }
+
+        /// <summary>"1:05:09" o "12:34" per mostrare posizione e durata.</summary>
+        public static string Clock(double seconds)
+        {
+            long s = (long)Math.Max(0, Math.Floor(seconds));
+            return s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
         }
 
         private static readonly string[] Months = { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" };

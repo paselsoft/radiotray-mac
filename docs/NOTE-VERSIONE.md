@@ -9,6 +9,15 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.37 (Mac e Windows 0.24.0)
+- **Riascolta, pausa vera e ±30 secondi**: durante una puntata ⏯ mette in pausa (e riprende dallo stesso punto), nella
+  finestra In riproduzione ◀︎ e ▶︎▶︎ diventano −30 e +30 secondi, con il tempo trascorso e la durata; nel menu
+  "Indietro / Avanti di 30 secondi"
+- **Riprendi da dove eri**: RadioTray ricorda a che punto sei arrivato in ogni puntata; nell'elenco compare
+  "riprendi da 25:10" e la puntata riparte da lì
+- **Puntate della Rai**: ascoltando Rai Radio 1, 2 o 3, sotto il programma in onda "⟲ Riascolta le ultime puntate"
+  con le ultime 5 da RaiPlay Sound
+
 ### Novità della 1.36 (Mac e Windows 0.23.0)
 - **Titoli di RTL 102.5 e Radiofreccia**: anche se il loro stream manda solo il nome della radio, RadioTray legge brano,
   artista e copertina dallo stream ufficiale del loro lettore web (ogni 20 secondi, poche decine di KB)

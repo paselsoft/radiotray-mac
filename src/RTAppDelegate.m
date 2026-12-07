@@ -52,6 +52,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic) BOOL filled;
 @property (nonatomic, strong) NSMenuItem *loadingItem;
 @property (nonatomic, copy) void (^willOpen)(RTEpisodesMenu *menu);
+@property (nonatomic, copy, nullable) NSString *raiPath;   // programma Rai: puntate da RaiPlay Sound
 @end
 
 @implementation RTEpisodesMenu
@@ -113,6 +114,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *followItem;      // "☆ Segui questo programma"
 @property (nonatomic, strong) NSMenuItem *replayItem;      // "⟲ Riascolta le ultime puntate" del programma in onda
 @property (nonatomic, strong, nullable) RTStation *episodeStation;   // puntata in ascolto (Riascolta), non una stazione
+@property (nonatomic, copy, nullable) NSDictionary *episodeInfo;      // la puntata in ascolto (titolo, url, durata)
+@property (nonatomic, strong, nullable) NSTimer *episodeTimer;        // ogni secondo: tempo della puntata e posizione salvata
+@property (nonatomic, strong, nullable) NSDate *lastPositionSave;
+@property (nonatomic, copy, nullable) NSString *onAirProgramPath;     // Rai: pagina RaiPlay Sound del programma in onda
+@property (nonatomic, strong) NSMenuItem *seekBackItem, *seekForwardItem;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *episodesCache;   // podcast → {at, list}
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
@@ -597,6 +603,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.replayItem.indentationLevel = 1;
     self.replayItem.hidden = YES;
     self.actionItem = [self addItem:@"Accendi" action:@selector(togglePlay:) to:self.menu];
+    self.seekBackItem = [self addItem:@"⏪ Indietro di 30 secondi" action:@selector(seekBack:) to:self.menu];
+    self.seekForwardItem = [self addItem:@"⏩ Avanti di 30 secondi" action:@selector(seekForward:) to:self.menu];
+    self.seekBackItem.hidden = self.seekForwardItem.hidden = YES;
     self.volumeItem = [self buildVolumeItem];
     [self.menu addItem:self.volumeItem];
     self.qualityItem = [[NSMenuItem alloc] initWithTitle:@"" action:NULL keyEquivalent:@""];
@@ -1026,7 +1035,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
     // accendi/spegni
     NSString *label = [self currentStationLabel];
-    if (active) {
+    BOOL episode = self.episodeStation && active;
+    self.seekBackItem.hidden = self.seekForwardItem.hidden = !episode;
+    if (episode) {
+        // puntata: pausa vera e ripresa dallo stesso punto
+        self.actionItem.title = self.player.paused ? [NSString stringWithFormat:@"▶︎ Riprendi %@ da %@", label ?: @"", [RTPodcasts clock:self.player.position]]
+                                                   : [NSString stringWithFormat:@"⏸ Pausa %@ (%@)", label ?: @"", [self episodeClock]];
+        self.actionItem.enabled = YES;
+    } else if (active) {
         self.actionItem.title = label ? [NSString stringWithFormat:@"Spegni %@", label] : @"Spegni";
         self.actionItem.enabled = YES;
     } else {
@@ -1203,7 +1219,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.currentGroup = groupName;
     self.currentStation = name;
     if (!groupName) self.adhocStation = station;
-    if (station != self.episodeStation) self.episodeStation = nil;
+    if (station != self.episodeStation) { self.episodeStation = nil; self.episodeInfo = nil; self.player.startPosition = 0; }
+    self.onAirProgramPath = nil;
     self.player.finite = self.episodeStation != nil;
     [[RTScrobbler shared] stop];   // il brano della stazione di prima finisce qui
     [self.onAir stop];
@@ -1665,6 +1682,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)playerDidFinish:(RTPlayer *)player
 {
+    if (self.episodeInfo[@"url"]) [self setPosition:0 duration:0 forEpisode:self.episodeInfo[@"url"]];
+    self.player.startPosition = 0;
     [[RTNotifier shared] notifyTitle:@"Puntata finita" message:self.currentStation ?: @""];
     self.track = [RTTrackInfo infoWithTitle:nil artist:nil];
     [self refresh];
@@ -1697,6 +1716,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)togglePlay:(id)sender
 {
+    if (self.episodeStation && self.player.state != RTPlayerStateStopped) {
+        [self.player setPaused:!self.player.paused];
+        [self saveEpisodePosition:YES];
+        [self refresh];
+        return;
+    }
     if (self.player.state != RTPlayerStateStopped) {
         [self stopPlayback];
     } else {
@@ -2799,6 +2824,16 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)updateNowPlaying
 {
     if (!self.nowPlayingWindow.window.isVisible && !self.settings.nowPlayingVisible) return;
+    [self.nowPlayingWindow setSeekMode:self.episodeStation != nil];
+    if (self.episodeStation && self.episodeInfo) {
+        BOOL on = self.player.state != RTPlayerStateStopped;
+        [self.nowPlayingWindow updateTitle:self.player.paused ? [@"In pausa · " stringByAppendingString:self.episodeInfo[@"title"] ?: @""] : (self.episodeInfo[@"title"] ?: @"")
+                                    artist:self.currentStation station:[self episodeClock]
+                                   quality:nil artwork:self.stationLogo playing:on && !self.player.paused active:on
+                                  favorite:NO canFavorite:NO hasPrevious:on hasNext:on volume:self.player.volume];
+        [self.nowPlayingWindow setFollowState:-1];
+        return;
+    }
     RTPlayerState state = self.player.state;
     BOOL active = state != RTPlayerStateStopped, playing = state == RTPlayerStatePlaying;
     NSString *title, *artist = nil;
@@ -2837,8 +2872,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self.nowPlayingWindow setFollowState:showOnAir ? ([self isFollowing:self.currentShow] ? 1 : 0) : -1];
 }
 
-- (void)nowPlayingPrevious { [self previousStation:nil]; }
-- (void)nowPlayingNext { [self nextStation:nil]; }
+- (void)nowPlayingPrevious { if (self.episodeStation) [self seekBack:nil]; else [self previousStation:nil]; }
+- (void)nowPlayingNext { if (self.episodeStation) [self seekForward:nil]; else [self nextStation:nil]; }
 - (void)nowPlayingTogglePlay { [self togglePlay:nil]; }
 - (void)nowPlayingFavorite { [self addCurrentTrackToFavorites:nil]; }
 - (void)nowPlayingFollow { [self toggleFollowCurrentShow:nil]; }
@@ -3716,10 +3751,16 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 /// per ora Radio 24); nil se il programma non ha un podcast. Le puntate si scaricano quando si apre.
 - (RTEpisodesMenu *)episodesMenuForShow:(NSDictionary *)show
 {
-    if (![RTArtwork podcastNameForShow:show]) return nil;
+    return [self episodesMenuForShow:show raiPath:nil];
+}
+
+- (RTEpisodesMenu *)episodesMenuForShow:(NSDictionary *)show raiPath:(NSString *)raiPath
+{
+    if (!raiPath && ![RTArtwork podcastNameForShow:show]) return nil;
     RTEpisodesMenu *menu = [[RTEpisodesMenu alloc] initWithTitle:@"Riascolta"];
     menu.autoenablesItems = NO;
     menu.show = show;
+    menu.raiPath = raiPath;
     menu.delegate = menu;
     menu.loadingItem = [self addItem:@"Ultime puntate: caricamento…" action:NULL to:menu];
     menu.loadingItem.enabled = NO;
@@ -3732,6 +3773,25 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 {
     if (menu.filled) return;
     menu.filled = YES;
+    if (menu.raiPath) {
+        // programma Rai: le puntate dalla sua pagina di RaiPlay Sound
+        NSString *key = [@"rai|" stringByAppendingString:menu.raiPath];
+        if (!self.episodesCache) self.episodesCache = [NSMutableDictionary dictionary];
+        NSDictionary *hit = self.episodesCache[key];
+        if (hit && -[hit[@"at"] timeIntervalSinceNow] < 3 * 3600) { [self showEpisodes:hit[@"list"] problem:nil inMenu:menu]; return; }
+        __weak typeof(self) weakSelf = self;
+        NSURL *url = [NSURL URLWithString:[@"https://www.raiplaysound.it" stringByAppendingString:menu.raiPath]];
+        [[[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+            NSArray *list = [RTPodcasts episodesFromRaiProgramJSON:data max:RTMaxEpisodes];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                typeof(self) strongSelf = weakSelf;
+                if (!strongSelf) return;
+                if (list) strongSelf.episodesCache[key] = @{ @"at": [NSDate date], @"list": list };
+                [strongSelf showEpisodes:list problem:data ? @"elenco non leggibile" : @"RaiPlay Sound non risponde" inMenu:menu];
+            });
+        }] resume];
+        return;
+    }
     NSDictionary *show = menu.show;
     NSString *name = [RTArtwork podcastNameForShow:show], *publisher = show[@"publisher"] ?: @"";
     NSString *key = [NSString stringWithFormat:@"%@|%@", [RTArtwork normalized:publisher], [RTArtwork normalized:name]];
@@ -3779,14 +3839,80 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     }
     [menu removeItem:menu.loadingItem];
     for (NSDictionary *episode in list) {
-        NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:[@"⟲ " stringByAppendingString:RTTruncate([RTPodcasts labelForEpisode:episode timeZone:[NSTimeZone localTimeZone]], 70)]
-                                                    action:@selector(episodeChosen:) keyEquivalent:@""];
+        NSTimeInterval resume = [self savedPositionForEpisode:episode[@"url"]];
+        NSString *label = [@"⟲ " stringByAppendingString:RTTruncate([RTPodcasts labelForEpisode:episode timeZone:[NSTimeZone localTimeZone]], 70)];
+        if (resume > 0) label = [label stringByAppendingFormat:@"  (riprendi da %@)", [RTPodcasts clock:resume]];
+        NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:label action:@selector(episodeChosen:) keyEquivalent:@""];
         it.target = self;
         it.representedObject = @{ @"show": menu.show, @"episode": episode };
         it.toolTip = @"Ascolta questa puntata";
         [menu insertItem:it atIndex:at++];
     }
 }
+
+#pragma mark - Puntate: pausa, ±30 secondi, riprendi da dove eri
+
+static NSString *const kEpisodePositionsKey = @"episode-positions";
+
+- (NSTimeInterval)savedPositionForEpisode:(NSString *)url
+{
+    NSDictionary *d = [[NSUserDefaults standardUserDefaults] dictionaryForKey:kEpisodePositionsKey];
+    return [d[url] isKindOfClass:[NSNumber class]] ? [d[url] doubleValue] : 0;
+}
+
+/// Prima dei 30 secondi o negli ultimi 30 la puntata si dimentica; si tengono le ultime 200.
+- (void)setPosition:(NSTimeInterval)seconds duration:(NSTimeInterval)duration forEpisode:(NSString *)url
+{
+    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *d = [[ud dictionaryForKey:kEpisodePositionsKey] mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *at = [[ud dictionaryForKey:[kEpisodePositionsKey stringByAppendingString:@"-at"]] mutableCopy] ?: [NSMutableDictionary dictionary];
+    [d removeObjectForKey:url];
+    [at removeObjectForKey:url];
+    if (seconds >= 30 && !(duration > 0 && seconds > duration - 30)) {
+        d[url] = @(round(seconds));
+        at[url] = @([NSDate date].timeIntervalSince1970);
+    }
+    while (d.count > 200) {
+        NSString *oldest = [at keysSortedByValueUsingSelector:@selector(compare:)].firstObject ?: d.allKeys.firstObject;
+        [d removeObjectForKey:oldest];
+        [at removeObjectForKey:oldest];
+    }
+    [ud setObject:d forKey:kEpisodePositionsKey];
+    [ud setObject:at forKey:[kEpisodePositionsKey stringByAppendingString:@"-at"]];
+}
+
+- (void)saveEpisodePosition:(BOOL)force
+{
+    if (!self.episodeStation || !self.episodeInfo[@"url"]) return;
+    if (!force && self.lastPositionSave && -[self.lastPositionSave timeIntervalSinceNow] < 10) return;
+    self.lastPositionSave = [NSDate date];
+    NSTimeInterval duration = self.player.duration > 0 ? self.player.duration : [self.episodeInfo[@"duration"] doubleValue];
+    [self setPosition:self.player.position duration:duration forEpisode:self.episodeInfo[@"url"]];
+}
+
+/// "12:34 / 1:35:29" della puntata in ascolto.
+- (NSString *)episodeClock
+{
+    NSTimeInterval duration = self.player.duration > 0 ? self.player.duration : [self.episodeInfo[@"duration"] doubleValue];
+    NSString *pos = [RTPodcasts clock:self.player.position];
+    return duration > 0 ? [NSString stringWithFormat:@"%@ / %@", pos, [RTPodcasts clock:duration]] : pos;
+}
+
+- (void)episodeTick:(NSTimer *)timer
+{
+    if (!self.episodeStation || self.player.state == RTPlayerStateStopped) {
+        [self.episodeTimer invalidate];
+        self.episodeTimer = nil;
+        return;
+    }
+    if (!self.player.paused) [self saveEpisodePosition:NO];
+    [self updateNowPlaying];
+    self.actionItem.title = self.player.paused ? self.actionItem.title
+                          : [NSString stringWithFormat:@"⏸ Pausa %@ (%@)", [self currentStationLabel] ?: @"", [self episodeClock]];
+}
+
+- (void)seekBack:(id)sender { [self.player seekBy:-30]; [self saveEpisodePosition:YES]; [self refresh]; }
+- (void)seekForward:(id)sender { [self.player seekBy:+30]; [self saveEpisodePosition:YES]; [self refresh]; }
 
 /// Ascolta una puntata: come un indirizzo aperto con "Apri URL…", ma si ferma quando finisce.
 - (void)episodeChosen:(NSMenuItem *)sender
@@ -3798,10 +3924,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     station.name = date ? [NSString stringWithFormat:@"%@ · %@", show[@"name"], [RTPodcasts shortDate:date timeZone:[NSTimeZone localTimeZone]]]
                         : show[@"name"];
     station.url = episode[@"url"];
-    station.direct = YES;
+    station.direct = ![episode[@"url"] containsString:@"relinker"];   // le puntate Rai passano dal relinker, come le dirette
     station.notifications = NO;
     station.image = episode[@"image"] ?: show[@"cover"];
     self.episodeStation = station;
+    self.episodeInfo = episode;
+    self.player.startPosition = [self savedPositionForEpisode:episode[@"url"]];
+    [self.episodeTimer invalidate];
+    self.episodeTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(episodeTick:) userInfo:nil repeats:YES];
     self.adhocNamed = YES;
     NSLog(@"RadioTray: riascolto «%@»", episode[@"title"]);
     [self playStation:station group:nil];
@@ -3818,9 +3948,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.followItem.toolTip = followed ? nil : @"Ti avviso prima che inizi, anche quando ascolti altro";
     }
     NSDictionary *replayShow = showOnAir ? self.currentShow : nil;
-    NSDictionary *shownShow = [self.replayItem.submenu isKindOfClass:[RTEpisodesMenu class]] ? ((RTEpisodesMenu *)self.replayItem.submenu).show : nil;
-    if (!replayShow) self.replayItem.submenu = nil;
-    else if (!shownShow || ![[RTShows followKeyForShow:shownShow] isEqualToString:[RTShows followKeyForShow:replayShow]])
+    RTEpisodesMenu *shown = [self.replayItem.submenu isKindOfClass:[RTEpisodesMenu class]] ? (RTEpisodesMenu *)self.replayItem.submenu : nil;
+    BOOL playing = self.player.state == RTPlayerStatePlaying && self.track.isEmpty && !self.episodeStation;
+    NSString *raiPath = playing && !replayShow ? self.onAirProgramPath : nil;   // programma Rai in onda
+    if (raiPath) {
+        if (![shown.raiPath isEqualToString:raiPath])
+            self.replayItem.submenu = [self episodesMenuForShow:@{ @"name": self.onAirProgram ?: @"Programma Rai" } raiPath:raiPath];
+    } else if (!replayShow) self.replayItem.submenu = nil;
+    else if (!shown.show || shown.raiPath || ![[RTShows followKeyForShow:shown.show] isEqualToString:[RTShows followKeyForShow:replayShow]])
         self.replayItem.submenu = [self episodesMenuForShow:replayShow];   // nil se il programma non ha un podcast
     self.replayItem.hidden = self.replayItem.submenu == nil;
 
@@ -4390,4 +4525,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [alert runModal];
 }
 
+/// Rai: la pagina di RaiPlay Sound del programma in onda, per Riascolta (RTOnAirDelegate).
+- (void)onAirProgramPath:(NSString *)path
+{
+    if ([path isEqualToString:self.onAirProgramPath ?: @""] || (!path && !self.onAirProgramPath)) return;
+    self.onAirProgramPath = path;
+    [self refresh];
+}
 @end
+

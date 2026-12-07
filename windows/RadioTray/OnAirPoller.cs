@@ -22,6 +22,8 @@ namespace RadioTray
         public event Action<string, string> Program;
         /// <summary>Programma successivo (Rai) e la sua ora di inizio, in ora locale; null se non si sa.</summary>
         public event Action<string, DateTime> NextProgram;
+        /// <summary>Rai: la pagina di RaiPlay Sound del programma in onda ("/programmi/….json"), per Riascolta; null se non si sa.</summary>
+        public event Action<string> ProgramPath;
 
         public OnAirPoller(SynchronizationContext ui) { _ui = ui; }
 
@@ -97,8 +99,9 @@ namespace RadioTray
                             if (kind == Kind.Rai)
                             {
                                 string program = OnAir.ProgramInfoFromRaiJson(json, DateTime.UtcNow, out string pcover, out string next, out DateTime nextUtc);
+                                string path = OnAir.RaiProgramPathFromJson(json, DateTime.UtcNow);
                                 DateTime nextLocal = next == null ? default : nextUtc.ToLocalTime();
-                                string pkey = program + "\n" + pcover + "\n" + next + "\n" + nextLocal.Ticks;
+                                string pkey = program + "\n" + pcover + "\n" + next + "\n" + nextLocal.Ticks + "\n" + path;
                                 if (pkey != last && !ct.IsCancellationRequested)
                                 {
                                     last = pkey;
@@ -106,6 +109,7 @@ namespace RadioTray
                                     {
                                         if (ct.IsCancellationRequested) return;
                                         NextProgram?.Invoke(next, nextLocal);
+                                        ProgramPath?.Invoke(path);
                                         Program?.Invoke(program, pcover);
                                     }, null);
                                 }

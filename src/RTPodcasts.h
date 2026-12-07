@@ -17,6 +17,13 @@ extern const NSUInteger RTMaxEpisodes;
 + (nullable NSDate *)dateFromRFC822:(nullable NSString *)text;
 /// Voce del menu: "ven 4 dic · La zanzara del 4 dicembre 2026" (data nel fuso indicato) (testabile).
 + (NSString *)labelForEpisode:(NSDictionary *)episode timeZone:(NSTimeZone *)zone;
+/// Le puntate di un programma da RaiPlay Sound ("/programmi/….json"): come episodesFromRSS:, con "duration" (secondi);
+/// nil se non è la pagina di un programma (testabile).
++ (nullable NSArray<NSDictionary *> *)episodesFromRaiProgramJSON:(nullable NSData *)data max:(NSUInteger)max;
+/// "01:03:41", "63:41" o "3821" → secondi; 0 se non si capisce (testabile).
++ (NSTimeInterval)durationFromString:(nullable NSString *)text;
+/// "1:05:09" o "12:34" (testabile).
++ (NSString *)clock:(NSTimeInterval)seconds;
 /// "4 dic" per il nome della puntata in ascolto.
 + (NSString *)shortDate:(NSDate *)date timeZone:(NSTimeZone *)zone;
 @end

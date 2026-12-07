@@ -32,6 +32,12 @@ namespace RadioTray
         private bool _direct, _notifications = true;
         private List<string> _mirrors = new List<string>();
         private Episode _episode;   // in ascolto una puntata di un podcast (Riascolta), non una stazione
+        private double _episodeStart;   // da dove (ri)partire nella puntata, in secondi
+        private EpisodePositions _episodePositions = EpisodePositions.Parse(ReadText(EpisodePositionsPath));
+        private DateTime _lastPositionSave;
+        private string _raiProgramPath;   // pagina RaiPlay Sound del programma Rai in onda (per Riascolta)
+        private static string EpisodePositionsPath => Path.Combine(AppPaths.Folder, "posizioni-puntate.json");
+        private static string ReadText(string path) { try { return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null; } catch (Exception) { return null; } }
         private readonly Dictionary<string, (DateTime at, List<Episode> list)> _episodes = new Dictionary<string, (DateTime, List<Episode>)>();
         private bool _openedUrl;   // aperta con "Apri indirizzo…", non è nell'elenco
         private TrackInfo _track = TrackInfo.Create(null, null);
@@ -89,11 +95,16 @@ namespace RadioTray
             _player.StationNameReceived += OnStationName;
             _player.Failed += message => Notify("Errore", (_station != null ? _station + ": " : "") + message, ToolTipIcon.Warning, force: true);
             _player.Notice += message => Notify(_station ?? "RadioTray", message, ToolTipIcon.Info);
-            _player.Finished += () => Notify("Puntata finita", _station ?? "", ToolTipIcon.Info);
+            _player.Finished += () =>
+            {
+                if (_episode != null) { _episodePositions.Set(_episode.Url, 0, 0); _episodeStart = 0; SaveEpisodePosition(true); }
+                Notify("Puntata finita", _station ?? "", ToolTipIcon.Info);
+            };
             _onAir = new OnAirPoller(_ui);
             _onAir.Song += OnAirSong;
             _onAir.Program += OnAirProgram;
             _onAir.NextProgram += (next, start) => { _serviceNext = next; _serviceNextStart = start; };
+            _onAir.ProgramPath += path => _raiProgramPath = path;
             _player.CoverReceived += cover => _officialCover = cover;
 
             _menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
@@ -253,11 +264,12 @@ namespace RadioTray
             Log.Write($"Accendo «{_station}» ({_url})");
             ApplyStationVolume();
             _pausedByLock = false;
-            _player.Play(_url, _direct, _mirrors, finite: _episode != null);
+            _player.Play(_url, _direct, _mirrors, finite: _episode != null, startSeconds: _episode != null ? _episodeStart : 0);
             _serviceProgram = null;
             _serviceCover = null;
             _serviceNext = null;
-            _onAir.StartFor(_url);
+            _raiProgramPath = null;
+            if (_episode == null) _onAir.StartFor(_url); else _onAir.Stop();
             UpdateTooltip();
         }
 
@@ -273,7 +285,49 @@ namespace RadioTray
         private void TogglePlay()
         {
             if (_player.State == PlayerState.Stopped) Play();
+            else if (_episode != null) PauseEpisode();
             else Stop();
+        }
+
+        /// <summary>Puntata: pausa vera (si riparte da questo punto).</summary>
+        private void PauseEpisode()
+        {
+            if (_player.State == PlayerState.Playing) _episodeStart = _player.Position;
+            SaveEpisodePosition(true);
+            Log.Write("Puntata in pausa a " + Podcasts.Clock(_episodeStart));
+            _player.Stop();
+            UpdateTooltip();
+            UpdateNowPlaying();
+        }
+
+        /// <summary>Puntata: avanti o indietro di qualche secondo (si riparte da lì).</summary>
+        private void SeekEpisode(double delta)
+        {
+            if (_episode == null) return;
+            double now = _player.State == PlayerState.Playing ? _player.Position : _episodeStart;
+            double max = _player.Duration > 0 ? _player.Duration - 5 : double.MaxValue;
+            _episodeStart = Math.Max(0, Math.Min(max, now + delta));
+            Log.Write($"Puntata: {(delta > 0 ? "avanti" : "indietro")} di {Math.Abs(delta)} s → {Podcasts.Clock(_episodeStart)}");
+            if (_player.State != PlayerState.Stopped) Play();
+            else UpdateNowPlaying();
+        }
+
+        private void SaveEpisodePosition(bool force)
+        {
+            if (_episode == null || (!force && (DateTime.UtcNow - _lastPositionSave).TotalSeconds < 10)) return;
+            _lastPositionSave = DateTime.UtcNow;
+            double pos = _player.State == PlayerState.Playing ? _player.Position : _episodeStart;
+            _episodePositions.Set(_episode.Url, pos, _player.Duration > 0 ? _player.Duration : _episode.Duration);
+            try { Ui.WriteText(EpisodePositionsPath, _episodePositions.ToJson()); }
+            catch (Exception e) { Log.Write("Posizione della puntata non salvata: " + e.Message); }
+        }
+
+        /// <summary>"12:34 / 1:35:29" della puntata in ascolto.</summary>
+        private string EpisodeClock()
+        {
+            double pos = _player.State == PlayerState.Playing ? _player.Position : _episodeStart;
+            double dur = _player.Duration > 0 ? _player.Duration : _episode?.Duration ?? 0;
+            return Podcasts.Clock(pos) + (dur > 0 ? " / " + Podcasts.Clock(dur) : "");
         }
 
         private void Step(int delta)
@@ -493,17 +547,33 @@ namespace RadioTray
                     var replay = EpisodesMenu(show, "    ⟲ Riascolta le ultime puntate");
                     if (replay != null) _menu.Items.Add(replay);
                 }
+                else if (_raiProgramPath != null)
+                {
+                    _menu.Items.Add(RaiEpisodesMenu(_currentShow, _raiProgramPath, "    ⟲ Riascolta le ultime puntate"));
+                }
                 _menu.Items.Add(new ToolStripSeparator());
             }
 
             string name = Escape(TrackInfo.Truncate(_station ?? "", 40));
             ToolStripMenuItem toggle;
-            if (state == PlayerState.Stopped)
-                toggle = Item(_station != null ? $"Accendi «{name}»" : "Accendi", Play, _url != null);
+            if (_episode != null)
+            {
+                toggle = Item(state == PlayerState.Stopped ? $"▶ Riprendi «{name}» da {Podcasts.Clock(_episodeStart)}" : $"⏸ Pausa «{name}» ({EpisodeClock()})", TogglePlay);
+                toggle.Font = bold;
+                _menu.Items.Add(toggle);
+                _menu.Items.Add(Item("⏪ Indietro di 30 secondi", () => SeekEpisode(-30)));
+                _menu.Items.Add(Item("⏩ Avanti di 30 secondi", () => SeekEpisode(+30)));
+                _menu.Items.Add(Item("Chiudi la puntata", () => { SaveEpisodePosition(true); Stop(); _episode = null; _episodeStart = 0; UpdateTooltip(); UpdateNowPlaying(); }));
+            }
             else
-                toggle = Item($"Spegni «{name}»", Stop);
-            toggle.Font = bold;
-            _menu.Items.Add(toggle);
+            {
+                if (state == PlayerState.Stopped)
+                    toggle = Item(_station != null ? $"Accendi «{name}»" : "Accendi", Play, _url != null);
+                else
+                    toggle = Item($"Spegni «{name}»", Stop);
+                toggle.Font = bold;
+                _menu.Items.Add(toggle);
+            }
             if (state == PlayerState.Connecting)
                 _menu.Items.Add(Item("    Connessione…", null, false));
             else if (state == PlayerState.Playing && _player.Format != null)
@@ -1004,8 +1074,8 @@ namespace RadioTray
                 _skinMonth = DateTime.Now.Month;
                 _nowPlaying.Favorite += () => { if (!_track.IsEmpty) AddFavorite(_track.Title, _track.Artist, _station); UpdateNowPlaying(); };
                 _nowPlaying.Toggle += TogglePlay;
-                _nowPlaying.Previous += () => Step(-1);
-                _nowPlaying.Next += () => Step(+1);
+                _nowPlaying.Previous += () => { if (_episode != null) SeekEpisode(-30); else Step(-1); };
+                _nowPlaying.Next += () => { if (_episode != null) SeekEpisode(+30); else Step(+1); };
                 _nowPlaying.OpenSite += () => { if (_url != null && _station != null) OpenStationSite(); };
                 _nowPlaying.Follow += () => { if (_currentShow != null && !_currentShow.FromService) ToggleFollow(_currentShow); };
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
@@ -1035,6 +1105,15 @@ namespace RadioTray
         {
             if (_nowPlaying == null || _nowPlaying.IsDisposed) return;
             var state = _player.State;
+            _nowPlaying.SetSeekButtons(_episode != null);
+            if (_episode != null)
+            {
+                // puntata: titolo, programma e data, tempo; pausa vera e ±30 secondi
+                _nowPlaying.Show(state == PlayerState.Stopped ? "In pausa · " + _episode.Title : _episode.Title, _station, EpisodeClock(), _player.Format,
+                                 state == PlayerState.Connecting ? "Connessione…" : "In pausa", state == PlayerState.Playing,
+                                 state != PlayerState.Stopped, false, _player.Volume, canFavorite: false);
+                return;
+            }
             string stateText = state == PlayerState.Connecting ? "Connessione…" : state == PlayerState.Playing ? "In riproduzione" : "Spenta";
             bool favorite = !_track.IsEmpty && _favorites.Find(_track.Title, _track.Artist) != null;
             bool showOnAir = state == PlayerState.Playing && _track.IsEmpty && _currentShow != null;
@@ -1231,6 +1310,11 @@ namespace RadioTray
             }
             if (now >= _nextSync) SyncStations(false);
             if (now >= _nextSchedulesCheck) RefreshSchedules();
+            if (_episode != null && _player.State == PlayerState.Playing)
+            {
+                SaveEpisodePosition(false);
+                UpdateNowPlaying();   // il tempo della puntata
+            }
         }
 
         private void CheckAlarm(DateTime now)
@@ -1859,7 +1943,28 @@ namespace RadioTray
         {
             string name = Artwork.PodcastName(show);
             if (name == null) return null;
-            string key = Artwork.PodcastCacheKey(name, show.Publisher);
+            return EpisodesMenu(show, text, Artwork.PodcastCacheKey(name, show.Publisher), async () =>
+            {
+                string json = await ImageCache.GetString(Artwork.PodcastSearchUrl(name), CancellationToken.None);
+                string feed = json == null ? null : Podcasts.FeedUrlFromJson(json, name, show.Publisher);
+                if (feed == null) return (null, json == null ? "Apple Podcasts non risponde" : "Podcast non trovato");
+                string xml = await ImageCache.GetString(feed, CancellationToken.None);
+                var list = xml == null ? null : Podcasts.EpisodesFromRss(xml);
+                return (list, list == null ? "Elenco delle puntate non leggibile" : null);
+            });
+        }
+
+        /// <summary>Riascolta per il programma Rai in onda: le puntate dalla sua pagina di RaiPlay Sound.</summary>
+        private ToolStripMenuItem RaiEpisodesMenu(Show show, string path, string text) =>
+            EpisodesMenu(show, text, "rai|" + path, async () =>
+            {
+                string json = await ImageCache.GetString("https://www.raiplaysound.it" + path, CancellationToken.None);
+                var list = json == null ? null : Podcasts.EpisodesFromRaiProgramJson(json);
+                return (list, json == null ? "RaiPlay Sound non risponde" : list == null ? "Elenco delle puntate non leggibile" : null);
+            });
+
+        private ToolStripMenuItem EpisodesMenu(Show show, string text, string key, Func<Task<(List<Episode> list, string problem)>> load)
+        {
             var menu = new ToolStripMenuItem(text);
             var loading = Item("Ultime puntate: caricamento…", null, false);
             menu.DropDownItems.Add(loading);
@@ -1875,20 +1980,12 @@ namespace RadioTray
                 {
                     try
                     {
-                        string json = await ImageCache.GetString(Artwork.PodcastSearchUrl(name), CancellationToken.None);
-                        string feed = json == null ? null : Podcasts.FeedUrlFromJson(json, name, show.Publisher);
-                        if (feed == null) problem = json == null ? "Apple Podcasts non risponde" : "Podcast non trovato";
-                        else
-                        {
-                            string xml = await ImageCache.GetString(feed, CancellationToken.None);
-                            list = xml == null ? null : Podcasts.EpisodesFromRss(xml);
-                            if (list == null) problem = "Elenco delle puntate non leggibile";
-                            else _episodes[key] = (DateTime.UtcNow, list);
-                        }
+                        (list, problem) = await load();
+                        if (list != null) _episodes[key] = (DateTime.UtcNow, list);
                     }
                     catch (Exception ex)
                     {
-                        Log.Write($"Puntate di «{name}» non scaricate: {ex.Message}");
+                        Log.Write($"Puntate di «{show.Name}» non scaricate: {ex.Message}");
                         problem = "Puntate non scaricate";
                     }
                 }
@@ -1904,8 +2001,10 @@ namespace RadioTray
                 foreach (var ep in list)
                 {
                     var episode = ep;
-                    var it = Item("⟲ " + Escape(TrackInfo.Truncate(Podcasts.Label(episode), 70)), () => PlayEpisode(show, episode));
-                    it.ToolTipText = "Ascolta questa puntata";
+                    double resume = _episodePositions.Get(episode.Url);
+                    var it = Item("⟲ " + Escape(TrackInfo.Truncate(Podcasts.Label(episode), 70)) + (resume > 0 ? "  (riprendi da " + Podcasts.Clock(resume) + ")" : ""),
+                                  () => PlayEpisode(show, episode));
+                    it.ToolTipText = resume > 0 ? "Riprende da dove eri arrivato" : "Ascolta questa puntata";
                     menu.DropDownItems.Insert(at++, it);
                 }
             };
@@ -1918,7 +2017,8 @@ namespace RadioTray
             _group = null;
             _station = show.Name + (episode.Date != null ? " · " + episode.Date.Value.ToLocalTime().ToString("d MMM", new System.Globalization.CultureInfo("it-IT")).Replace(".", "") : "");
             _url = episode.Url;
-            _direct = true;
+            _direct = !episode.Url.Contains("relinker");   // le puntate Rai passano dal relinker, come le dirette
+            _episodeStart = _episodePositions.Get(episode.Url);
             _notifications = false;
             _mirrors = new List<string>();
             _image = episode.Image ?? show.Cover;

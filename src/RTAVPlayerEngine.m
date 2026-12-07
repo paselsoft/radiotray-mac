@@ -17,6 +17,7 @@ static void *RTPlayerTimeControlContext = &RTPlayerTimeControlContext;
 @synthesize delegate = _delegate;
 @synthesize volume = _volume;
 @synthesize outputDeviceUID = _outputDeviceUID;
+@synthesize startAt = _startAt;
 
 - (instancetype)init
 {
@@ -72,6 +73,27 @@ static void *RTPlayerTimeControlContext = &RTPlayerTimeControlContext;
     [self.player replaceCurrentItemWithPlayerItem:item];
     self.player.volume = self.volume;
     [self.player play];
+}
+
+- (void)pause { [self.player pause]; }
+- (void)resume { [self.player play]; }
+
+- (void)seekTo:(NSTimeInterval)seconds
+{
+    if (!self.item) return;
+    [self.player seekToTime:CMTimeMakeWithSeconds(MAX(0, seconds), 1000)];
+}
+
+- (NSTimeInterval)currentTime
+{
+    double t = CMTimeGetSeconds(self.player.currentTime);
+    return isfinite(t) ? t : 0;
+}
+
+- (NSTimeInterval)duration
+{
+    double d = self.item ? CMTimeGetSeconds(self.item.duration) : 0;
+    return isfinite(d) && d > 0 ? d : 0;
 }
 
 - (void)stop
@@ -157,6 +179,11 @@ static void *RTPlayerTimeControlContext = &RTPlayerTimeControlContext;
     }
     if (context == RTItemStatusContext) {
         if (object != self.item) return;
+        if (self.item.status == AVPlayerItemStatusReadyToPlay && self.startAt > 0) {
+            // puntata: riprende da dove eri
+            [self.player seekToTime:CMTimeMakeWithSeconds(self.startAt, 1000)];
+            self.startAt = 0;
+        }
         if (self.item.status == AVPlayerItemStatusFailed) {
             // AVPlayer non riesce ad aprire lo stream: di solito un formato che non conosce (Ogg, FLAC…)
             [self.delegate audioEngine:self didFail:self.item.error.localizedDescription ?: @"Formato dello stream non supportato"

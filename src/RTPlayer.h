@@ -39,6 +39,15 @@ typedef NS_ENUM(NSInteger, RTPlayerState) {
 @property (nonatomic) BOOL readsTitles;
 /// Una puntata di un podcast, che finisce: quando lo stream si chiude il lettore si ferma invece di ricollegarsi.
 @property (nonatomic) BOOL finite;
+/// Puntata: da dove cominciare (secondi), da impostare prima di playStreams:.
+@property (nonatomic) NSTimeInterval startPosition;
+/// Puntata in pausa (pausa vera: si riprende dallo stesso punto).
+@property (nonatomic, readonly) BOOL paused;
+/// Puntata: posizione e durata in secondi (0 se non si sa).
+@property (nonatomic, readonly) NSTimeInterval position;
+@property (nonatomic, readonly) NSTimeInterval duration;
+- (void)setPaused:(BOOL)paused;
+- (void)seekBy:(NSTimeInterval)delta;
 /// Uscita audio (identificativo CoreAudio); nil = quella scelta in Preferenze di Sistema.
 @property (nonatomic, copy, nullable) NSString *outputDeviceUID;
 @property (nonatomic, copy, readonly, nullable) NSString *currentURL;

@@ -1235,6 +1235,26 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTPodcasts labelForEpisode:labelled timeZone:utc], @"ven 4 dic · La zanzara");
             CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"Senza data" } timeZone:utc], @"Senza data");
             CHECK_EQ([RTPodcasts shortDate:[NSDate dateWithTimeIntervalSince1970:1796385600] timeZone:utc], @"4 dic");
+            // 1.37.0: puntate Rai, durata, tempo
+            CHECK([RTPodcasts durationFromString:@"01:03:41"] == 3821);
+            CHECK([RTPodcasts durationFromString:@"63:41"] == 3821);
+            CHECK([RTPodcasts durationFromString:@"boh"] == 0);
+            CHECK_EQ([RTPodcasts clock:3909], @"1:05:09");
+            CHECK_EQ([RTPodcasts clock:754], @"12:34");
+            NSArray *rai = [RTPodcasts episodesFromRaiProgramJSON:D(@"{\"block\":{\"cards\":["
+                "{\"title\":\"Caterpillar del 03/12/2026\",\"create_date\":\"03-12-2026\",\"image\":\"/dl/img/c.jpg\","
+                "\"audio\":{\"url\":\"https://mediapolisvod.rai.it/relinker/relinkerServlet.htm?cont=B\",\"duration\":\"01:03:41\"}},"
+                "{\"episode_title\":\"Caterpillar del 04/12/2026\",\"create_date\":\"04-12-2026\",\"audio\":{\"url\":\"https://mediapolisvod.rai.it/r?cont=A\",\"poster\":\"/dl/img/p.jpg\"}},"
+                "{\"title\":\"Senza audio\"}]}}") max:RTMaxEpisodes];
+            CHECK(rai.count == 2);
+            CHECK_EQ(rai[0][@"title"], @"Caterpillar del 04/12/2026");
+            CHECK_EQ(rai[0][@"image"], @"https://www.raiplaysound.it/dl/img/p.jpg");
+            CHECK([rai[1][@"duration"] doubleValue] == 3821);
+            CHECK([RTPodcasts episodesFromRaiProgramJSON:D(@"{\"title\":\"x\"}") max:5] == nil);
+            NSDictionary *raiNow = [RTOnAir programInfoFromRaiJSON:D(@"{\"events\":[{\"title\":\"Caterpillar\",\"start_date\":\"2026-12-07T18:45:00+0000\","
+                "\"end_date\":\"2026-12-07T20:00:00+0000\",\"program\":{\"path_id\":\"/programmi/radio2caterpillar.json\"}}]}")
+                                                             atDate:[NSDate dateWithTimeIntervalSince1970:1796670000]];
+            CHECK_EQ(raiNow[@"path"], @"/programmi/radio2caterpillar.json");
         }
         // 1.35.0: trascina e ascolta
         {

@@ -307,6 +307,18 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.24.0: riascolta con pausa, ±30 secondi e posizione; puntate Rai
+- Windows: il lettore delle dirette non sa saltare nel file, quindi pausa e ±30 secondi ripartono dal punto giusto con
+  una richiesta HTTP `Range: bytes=N-` (anche attraverso il proxy): N = secondi × bitrate MP3 (`AudioFormat.Mp3Bitrate`
+  dal primo frame dopo il tag ID3; se manca, una lettura dei primi 256 KB). `Player.Position` (punto di partenza +
+  `WaveOutEvent.GetPosition`), `Player.Duration` (lunghezza da `Content-Range`/`Content-Length` ÷ byte al secondo).
+  Se il server non accetta il Range si riparte dall'inizio. `EpisodePositions` (posizioni-puntate.json, ultime 200;
+  si dimenticano prima dei 30 s e negli ultimi 30). ⏮ ⏭ della finestra diventano −30/+30.
+- Mac: `RTAVPlayerEngine` pausa/ripresa/seek nativi di AVPlayer, `startAt` applicato quando l'elemento è pronto;
+  `RTPlayer.paused/seekBy:/position/duration`; posizioni nelle preferenze ("episode-positions").
+- Rai: `OnAir.RaiProgramPathFromJson` (palinsesto del giorno → `program.path_id`), `Podcasts.EpisodesFromRaiProgramJson`
+  (`block.cards[].audio.url` del relinker, `duration`, `create_date`); le puntate Rai passano dal risolutore come le dirette.
+
 ### 0.23.0: titoli di RTL e Radiofreccia, brani preferiti condivisi con il sito
 - `OnAir.RtlHlsUrl` (Shoutcast "rtl-1025"/"radiofreccia" anche con "_48.aac", o msvdn S97044836/S3160845) → playlist
   HLS del lettore ufficiale; `OnAirPoller` ogni 20 s legge l'ultimo segmento (primi 32 KB) e `OnAir.SongFromRtlSegment`

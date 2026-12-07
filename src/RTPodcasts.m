@@ -52,6 +52,9 @@ static NSString *RTOneLine(NSString *s)
                 NSString *type = [el attributeForName:@"type"].stringValue.lowercaseString ?: @"";
                 NSString *url = [[el attributeForName:@"url"].stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
                 if (url.length && (!type.length || [type hasPrefix:@"audio/"])) e[@"url"] = url;
+            } else if ([local isEqualToString:@"duration"]) {
+                NSTimeInterval d = [self durationFromString:el.stringValue];
+                if (d > 0) e[@"duration"] = @(d);
             } else if ([local isEqualToString:@"image"]) {
                 NSString *href = [[el attributeForName:@"href"].stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
                 if ([href.lowercaseString hasPrefix:@"http"]) e[@"image"] = href;
@@ -63,6 +66,64 @@ static NSString *RTOneLine(NSString *s)
     NSArray *sorted = [list sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
         NSDate *da = a[@"date"] ?: [NSDate distantPast], *db = b[@"date"] ?: [NSDate distantPast];
         return [db compare:da];
+    }];
+    return sorted.count > max ? [sorted subarrayWithRange:NSMakeRange(0, max)] : sorted;
+}
+
++ (NSTimeInterval)durationFromString:(NSString *)text
+{
+    NSArray *parts = [[text ?: @"" stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] componentsSeparatedByString:@":"];
+    if (parts.count > 3) return 0;
+    double total = 0;
+    for (NSString *p in parts) {
+        NSScanner *sc = [NSScanner scannerWithString:p];
+        double v = 0;
+        if (![sc scanDouble:&v] || !sc.isAtEnd || v < 0) return 0;
+        total = total * 60 + v;
+    }
+    return total;
+}
+
++ (NSString *)clock:(NSTimeInterval)seconds
+{
+    long s = (long)MAX(0, floor(seconds));
+    return s >= 3600 ? [NSString stringWithFormat:@"%ld:%02ld:%02ld", s / 3600, s / 60 % 60, s % 60]
+                     : [NSString stringWithFormat:@"%ld:%02ld", s / 60, s % 60];
+}
+
++ (NSArray<NSDictionary *> *)episodesFromRaiProgramJSON:(NSData *)data max:(NSUInteger)max
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    NSDictionary *block = [root isKindOfClass:[NSDictionary class]] && [root[@"block"] isKindOfClass:[NSDictionary class]] ? root[@"block"] : nil;
+    NSArray *cards = [block[@"cards"] isKindOfClass:[NSArray class]] ? block[@"cards"] : nil;
+    if (!cards) return nil;
+    NSString *(^str)(id, NSString *) = ^NSString *(id d, NSString *k) {
+        id v = [d isKindOfClass:[NSDictionary class]] ? d[k] : nil;
+        return [v isKindOfClass:[NSString class]] ? [v stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] : @"";
+    };
+    NSDateFormatter *f = [NSDateFormatter new];
+    f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    f.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    f.dateFormat = @"dd-MM-yyyy";
+    NSMutableArray *list = [NSMutableArray array];
+    for (id card in cards) {
+        id audio = [card isKindOfClass:[NSDictionary class]] ? card[@"audio"] : nil;
+        NSString *url = str(audio, @"url");
+        if (![url.lowercaseString hasPrefix:@"http"]) continue;
+        NSMutableDictionary *e = [NSMutableDictionary dictionary];
+        e[@"url"] = url;
+        e[@"title"] = str(card, @"episode_title").length ? str(card, @"episode_title") : str(card, @"title");
+        NSTimeInterval d = [self durationFromString:str(audio, @"duration")];
+        if (d > 0) e[@"duration"] = @(d);
+        NSDate *day = [f dateFromString:str(card, @"create_date")];
+        if (day) e[@"date"] = [day dateByAddingTimeInterval:12 * 3600];   // a mezzogiorno: il giorno giusto in ogni fuso
+        NSString *img = str(card, @"image").length ? str(card, @"image") : str(audio, @"poster");
+        if ([img hasPrefix:@"/"]) img = [@"https://www.raiplaysound.it" stringByAppendingString:img];
+        if ([img.lowercaseString hasPrefix:@"http"]) e[@"image"] = img;
+        [list addObject:e];
+    }
+    NSArray *sorted = [list sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [(b[@"date"] ?: [NSDate distantPast]) compare:(a[@"date"] ?: [NSDate distantPast])];
     }];
     return sorted.count > max ? [sorted subarrayWithRange:NSMakeRange(0, max)] : sorted;
 }

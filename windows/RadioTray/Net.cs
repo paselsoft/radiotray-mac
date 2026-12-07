@@ -64,10 +64,11 @@ namespace RadioTray
         /// <summary>
         /// GET fino alle intestazioni (il corpo si legge dopo). Gli errori di rete diventano NetException con un messaggio chiaro.
         /// </summary>
-        public static async Task<HttpResponseMessage> GetHeadersAsync(Uri uri, bool icyMetadata, TimeSpan timeout, CancellationToken ct)
+        public static async Task<HttpResponseMessage> GetHeadersAsync(Uri uri, bool icyMetadata, TimeSpan timeout, CancellationToken ct, long rangeFrom = 0)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.TryAddWithoutValidation("Accept", "*/*");
+            if (rangeFrom > 0) request.Headers.TryAddWithoutValidation("Range", "bytes=" + rangeFrom + "-");   // puntate: da un punto del file
             if (icyMetadata) request.Headers.TryAddWithoutValidation("Icy-MetaData", "1");
             using (var timer = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
