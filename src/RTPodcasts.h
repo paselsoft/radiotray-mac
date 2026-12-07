@@ -1,0 +1,24 @@
+// Riascolta l'ultima puntata: il podcast del programma si trova nel catalogo di Apple Podcasts (lo stesso nome e lo
+// stesso editore usati per la copertina), le puntate nel suo feed RSS. Come windows/RadioTray.Core/Podcasts.cs.
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// Quante puntate si mostrano nel menu.
+extern const NSUInteger RTMaxEpisodes;
+
+@interface RTPodcasts : NSObject
+/// Il feed RSS del podcast con lo stesso nome e lo stesso editore, oppure nil (testabile).
++ (nullable NSString *)feedURLFromJSON:(nullable NSData *)data name:(NSString *)name publisher:(NSString *)publisher;
+/// Le ultime puntate (dalla più recente), solo quelle con un file audio: [{"title", "url", "image"?, "date"?: NSDate}];
+/// nil se non è un feed RSS (testabile).
++ (nullable NSArray<NSDictionary *> *)episodesFromRSS:(nullable NSData *)data max:(NSUInteger)max;
+/// Data RFC 822 dei feed ("Fri, 04 Dec 2026 20:45:00 GMT", "+0100"…); nil se non si capisce (testabile).
++ (nullable NSDate *)dateFromRFC822:(nullable NSString *)text;
+/// Voce del menu: "ven 4 dic · La zanzara del 4 dicembre 2026" (data nel fuso indicato) (testabile).
++ (NSString *)labelForEpisode:(NSDictionary *)episode timeZone:(NSTimeZone *)zone;
+/// "4 dic" per il nome della puntata in ascolto.
++ (NSString *)shortDate:(NSDate *)date timeZone:(NSTimeZone *)zone;
+@end
+
+NS_ASSUME_NONNULL_END

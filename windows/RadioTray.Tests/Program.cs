@@ -175,6 +175,51 @@ static class Program
         Check(!PlaylistParser.IsPlaylistFileName("c.mp3"));
     }
 
+    const string SampleFeed = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" version=\"2.0\"><channel>" +
+        "<title><![CDATA[La Zanzara]]></title><itunes:image href=\"https://x/podcast.jpg\"/>" +
+        "<item><title><![CDATA[La Zanzara del 3 dicembre 2026]]></title><itunes:title>Altro</itunes:title>" +
+        "<pubDate>Thu, 03 Dec 2026 20:45:00 GMT</pubDate><itunes:image href=\"https://x/3.jpg\"/>" +
+        "<enclosure length=\"1000\" type=\"audio/mpeg\" url=\"https://p/261203-lazanzara.mp3?a=1&amp;b=2\"/></item>" +
+        "<item><title>La zanzara\n  del 4 dicembre 2026</title><pubDate>Fri, 4 Dec 2026 21:45:00 +0100</pubDate>" +
+        "<enclosure type=\"audio/mpeg\" url=\"https://p/261204-lazanzara.mp3\"/></item>" +
+        "<item><title>Senza audio</title><pubDate>Sat, 05 Dec 2026 10:00:00 GMT</pubDate></item>" +
+        "<item><title>Video</title><pubDate>Sat, 05 Dec 2026 10:00:00 GMT</pubDate><enclosure type=\"video/mp4\" url=\"https://p/v.mp4\"/></item>" +
+        "<item><title>Vecchia</title><pubDate>Mon, 30 Nov 2026 20:45:00 GMT</pubDate><enclosure url=\"https://p/old.mp3\"/></item>" +
+        "</channel></rss>";
+
+    static void TestPodcasts()
+    {
+        string json = "{\"results\":[{\"collectionName\":\"La Zanzara 1966\",\"artistName\":\"Altri\",\"feedUrl\":\"https://a/1.xml\"}," +
+                      "{\"collectionName\":\"La zanzara\",\"artistName\":\"Radio 24\",\"feedUrl\":\"https://backr24.ilsole24ore.com/podcast/lazanzara.xml\"}]}";
+        Eq(Podcasts.FeedUrlFromJson(json, "La Zanzara", "Radio 24"), "https://backr24.ilsole24ore.com/podcast/lazanzara.xml");
+        Check(Podcasts.FeedUrlFromJson(json, "La Zanzara", "Radio 105") == null);
+        Check(Podcasts.FeedUrlFromJson("{\"results\":[{\"collectionName\":\"X\",\"artistName\":\"Radio 24\"}]}", "X", "Radio 24") == null);
+        Check(Podcasts.FeedUrlFromJson("<html>", "X", "Radio 24") == null);
+
+        var list = Podcasts.EpisodesFromRss(SampleFeed);
+        Eq(list.Count, 3);
+        Eq(list[0].Title, "La zanzara del 4 dicembre 2026");
+        Eq(list[0].Url, "https://p/261204-lazanzara.mp3");
+        Eq(list[0].Date, new DateTime(2026, 12, 4, 20, 45, 0, DateTimeKind.Utc));
+        Check(list[0].Image == null);
+        Eq(list[1].Title, "La Zanzara del 3 dicembre 2026");
+        Eq(list[1].Url, "https://p/261203-lazanzara.mp3?a=1&b=2");
+        Eq(list[1].Image, "https://x/3.jpg");
+        Eq(list[2].Url, "https://p/old.mp3");
+        Eq(Podcasts.EpisodesFromRss(SampleFeed, 1).Count, 1);
+        Check(Podcasts.EpisodesFromRss("<html><body>no</body></html>") == null);
+        Check(Podcasts.EpisodesFromRss("non è xml") == null);
+        Eq(Podcasts.EpisodesFromRss("<rss><channel></channel></rss>").Count, 0);
+
+        Eq(Podcasts.ParseDate("Fri, 04 Dec 2026 20:45:00 GMT"), new DateTime(2026, 12, 4, 20, 45, 0, DateTimeKind.Utc));
+        Eq(Podcasts.ParseDate("Mon, 6 Jul 2026 08:00 +0200"), new DateTime(2026, 7, 6, 6, 0, 0, DateTimeKind.Utc));
+        Check(Podcasts.ParseDate("ieri") == null);
+        Check(Podcasts.ParseDate("Fri, 31 Feb 2026 20:45:00 GMT") == null);
+        string label = Podcasts.Label(new Episode { Title = "La zanzara", Date = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc) });
+        Eq(label, "ven 4 dic · La zanzara");
+        Eq(Podcasts.Label(new Episode { Title = "Senza data" }), "Senza data");
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1335,6 +1380,7 @@ static class Program
         TestM3U();
         TestASXAndXSPF();
         TestDroppedPlaylists();
+        TestPodcasts();
         TestTrackInfo();
         TestIcy();
         TestStationName();

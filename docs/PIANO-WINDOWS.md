@@ -307,6 +307,19 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### 0.22.0: trascina e ascolta, riascolta l'ultima puntata
+- `PlaylistParser.StationsFromPlaylistData` (come la versione Mac: titoli, server di riserva, nome dal file),
+  `LinkFromText`, `IsPlaylistFileName`; `NowPlayingWindow.Dropped` (AllowDrop su tutti i controlli: file, testo,
+  UniformResourceLocatorW) → `TrayApp.PlayDropped` → `PlayUrl` (stazione fuori elenco, "Aggiungi … alle stazioni").
+  Mac: `registerForDraggedTypes` sulla finestra e sulla finestra del pulsante nella barra dei menu (i messaggi del
+  trascinamento arrivano al delegato), `CFBundleDocumentTypes` (pls, m3u, xspf, asx, rango Alternate) e
+  `application:openFiles:` (anche prima della fine dell'avvio).
+- `Podcasts.FeedUrlFromJson` (lo stesso podcast della copertina: nome ed editore su Apple Podcasts, campo `feedUrl`),
+  `EpisodesFromRss` (enclosure audio, pubDate RFC 822, itunes:image; dalla più recente), `Label`. Sottomenu
+  "Riascolta" (programma in onda, Palinsesto di oggi con Segui in cima, Programmi seguiti con Non seguire più):
+  le puntate si scaricano quando si apre, cache di 3 ore. `Player.Play(…, finite: true)`: alla fine dello stream si
+  ferma (evento `Finished`) invece di ricollegarsi; sul Mac `RTPlayer.finite` e `playerDidFinish:`.
+
 ### Sito: ascolta la diretta (senza nuova versione dell'app)
 - Campo `stream` (https) nei file dei palinsesti; nel sito pulsante ▶ Ascolta e lettore in basso (`<audio>`; HLS con il
   lettore del browser e, se non va, con hls.js 1.5.17 da jsDelivr), Media Session per la schermata di blocco. Foto Rai

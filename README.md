@@ -60,6 +60,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.32.0 | palinsesti di Radiofreccia, Deejay, Capital, Kiss Kiss, Subasio e RDS (13 radio), Windows 0.19.0 | fatta (provata sul PC d'ufficio) |
 | 1.33.0 | frequenze FM a Roma e Siena accanto alla stazione, Windows 0.20.0 | fatta (provata sul PC d'ufficio) |
 | 1.34.0 | sito dei palinsesti (GitHub Pages) e voce nel menu, Windows 0.21.0 | fatta (provata sul PC d'ufficio) |
+| 1.35.0 | trascina e ascolta (link e file .pls/.m3u), riascolta le ultime puntate dei programmi di Radio 24, Windows 0.22.0 | in preparazione |
 
 ## Scaricare
 

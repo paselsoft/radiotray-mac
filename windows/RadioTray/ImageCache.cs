@@ -49,7 +49,7 @@ namespace RadioTray
             catch (Exception e) { Log.Write("Immagine non salvata in cache: " + e.Message); }
         }
 
-        private static async Task<string> GetString(string url, CancellationToken ct)
+        internal static async Task<string> GetString(string url, CancellationToken ct)
         {
             using (var r = await Net.GetHeadersAsync(new Uri(url), false, TimeSpan.FromSeconds(10), ct).ConfigureAwait(false))
                 return r.IsSuccessStatusCode ? await r.Content.ReadAsStringAsync().ConfigureAwait(false) : null;

@@ -26,6 +26,9 @@ typedef NS_ENUM(NSInteger, RTPlayerState) {
 - (void)player:(RTPlayer *)player willReconnect:(NSUInteger)attempt error:(NSString *)error;
 /// Chiamato quando nessun URL funziona: il lettore è già fermo.
 - (void)player:(RTPlayer *)player didFailWithError:(NSString *)error;
+@optional
+/// Una puntata (finite) è arrivata alla fine: il lettore è già fermo.
+- (void)playerDidFinish:(RTPlayer *)player;
 @end
 
 @interface RTPlayer : NSObject
@@ -34,6 +37,8 @@ typedef NS_ENUM(NSInteger, RTPlayerState) {
 @property (nonatomic) NSInteger volume;   // 0–100
 /// NO: non si apre la seconda connessione che legge i titoli (stazioni con titoli ignorati).
 @property (nonatomic) BOOL readsTitles;
+/// Una puntata di un podcast, che finisce: quando lo stream si chiude il lettore si ferma invece di ricollegarsi.
+@property (nonatomic) BOOL finite;
 /// Uscita audio (identificativo CoreAudio); nil = quella scelta in Preferenze di Sistema.
 @property (nonatomic, copy, nullable) NSString *outputDeviceUID;
 @property (nonatomic, copy, readonly, nullable) NSString *currentURL;

@@ -9,6 +9,14 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.35 (Mac e Windows 0.22.0)
+- **Trascina e ascolta**: trascina un link a una radio, o un file .pls / .m3u, sulla finestra In riproduzione e parte
+  subito; poi dal menu "Aggiungi … alle stazioni". Sul Mac anche trascinandolo sull'icona nella barra dei menu, o con
+  doppio clic sul file (RadioTray compare in "Apri con")
+- **Riascolta l'ultima puntata**: per i programmi di Radio 24 (che li pubblica come podcast), accanto al programma in
+  onda, nel Palinsesto di oggi e nei Programmi seguiti compaiono le ultime 5 puntate; un clic e la puntata parte, e
+  si ferma quando finisce
+
 ### Novità della 1.34 (Mac e Windows 0.21.0)
 - **Sito dei palinsesti**: https://paselsoft.github.io/radiotray-mac/ mostra cosa va in onda adesso su tutte le radio
   (programma, conduttori, foto, quanto manca, "A seguire"), il palinsesto del giorno come una guida TV, la settimana di

@@ -1151,6 +1151,48 @@ int main(int argc, const char *argv[])
             CHECK([problem containsString:@"HLS"]);
             CHECK([RTPlaylistParser stationsFromPlaylistData:D(@"[playlist]\nNumberOfEntries=0\n") fileName:@"x.pls" problem:&problem] == nil);
         }
+        // 1.35.0: riascolta l'ultima puntata
+        {
+            NSData *json = D(@"{\"results\":[{\"collectionName\":\"La Zanzara 1966\",\"artistName\":\"Altri\",\"feedUrl\":\"https://a/1.xml\"},"
+                              "{\"collectionName\":\"La zanzara\",\"artistName\":\"Radio 24\",\"feedUrl\":\"https://backr24.ilsole24ore.com/podcast/lazanzara.xml\"}]}");
+            CHECK_EQ([RTPodcasts feedURLFromJSON:json name:@"La Zanzara" publisher:@"Radio 24"], @"https://backr24.ilsole24ore.com/podcast/lazanzara.xml");
+            CHECK([RTPodcasts feedURLFromJSON:json name:@"La Zanzara" publisher:@"Radio 105"] == nil);
+            CHECK([RTPodcasts feedURLFromJSON:D(@"<html>") name:@"X" publisher:@"Radio 24"] == nil);
+            NSString *feed = @"<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" version=\"2.0\"><channel>"
+                "<title><![CDATA[La Zanzara]]></title><itunes:image href=\"https://x/podcast.jpg\"/>"
+                "<item><title><![CDATA[La Zanzara del 3 dicembre 2026]]></title><itunes:title>Altro</itunes:title>"
+                "<pubDate>Thu, 03 Dec 2026 20:45:00 GMT</pubDate><itunes:image href=\"https://x/3.jpg\"/>"
+                "<enclosure length=\"1000\" type=\"audio/mpeg\" url=\"https://p/261203-lazanzara.mp3?a=1&amp;b=2\"/></item>"
+                "<item><title>La zanzara\n  del 4 dicembre 2026</title><pubDate>Fri, 4 Dec 2026 21:45:00 +0100</pubDate>"
+                "<enclosure type=\"audio/mpeg\" url=\"https://p/261204-lazanzara.mp3\"/></item>"
+                "<item><title>Senza audio</title><pubDate>Sat, 05 Dec 2026 10:00:00 GMT</pubDate></item>"
+                "<item><title>Video</title><pubDate>Sat, 05 Dec 2026 10:00:00 GMT</pubDate><enclosure type=\"video/mp4\" url=\"https://p/v.mp4\"/></item>"
+                "<item><title>Vecchia</title><pubDate>Mon, 30 Nov 2026 20:45:00 GMT</pubDate><enclosure url=\"https://p/old.mp3\"/></item>"
+                "</channel></rss>";
+            NSArray *eps = [RTPodcasts episodesFromRSS:D(feed) max:RTMaxEpisodes];
+            CHECK(eps.count == 3);
+            CHECK_EQ(eps[0][@"title"], @"La zanzara del 4 dicembre 2026");
+            CHECK_EQ(eps[0][@"url"], @"https://p/261204-lazanzara.mp3");
+            CHECK(eps[0][@"image"] == nil);
+            CHECK_EQ(eps[1][@"title"], @"La Zanzara del 3 dicembre 2026");
+            CHECK_EQ(eps[1][@"url"], @"https://p/261203-lazanzara.mp3?a=1&b=2");
+            CHECK_EQ(eps[1][@"image"], @"https://x/3.jpg");
+            CHECK_EQ(eps[2][@"url"], @"https://p/old.mp3");
+            CHECK([RTPodcasts episodesFromRSS:D(feed) max:1].count == 1);
+            CHECK([RTPodcasts episodesFromRSS:D(@"<html><body>no</body></html>") max:5] == nil);
+            CHECK([RTPodcasts episodesFromRSS:D(@"non è xml") max:5] == nil);
+            CHECK([RTPodcasts episodesFromRSS:D(@"<rss><channel></channel></rss>") max:5].count == 0);
+            NSTimeZone *utc = [NSTimeZone timeZoneForSecondsFromGMT:0];
+            CHECK([[RTPodcasts dateFromRFC822:@"Fri, 04 Dec 2026 20:45:00 GMT"] timeIntervalSince1970] == 1796417100);
+            CHECK([eps[0][@"date"] timeIntervalSince1970] == 1796417100);
+            CHECK([[RTPodcasts dateFromRFC822:@"Mon, 6 Jul 2026 08:00 +0200"] timeIntervalSince1970] == 1783317600);
+            CHECK([RTPodcasts dateFromRFC822:@"ieri"] == nil);
+            CHECK([RTPodcasts dateFromRFC822:@"Fri, 31 Feb 2026 20:45:00 GMT"] == nil);
+            CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"La zanzara", @"date": [NSDate dateWithTimeIntervalSince1970:1796385600] } timeZone:utc],
+                     @"ven 4 dic · La zanzara");
+            CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"Senza data" } timeZone:utc], @"Senza data");
+            CHECK_EQ([RTPodcasts shortDate:[NSDate dateWithTimeIntervalSince1970:1796385600] timeZone:utc], @"4 dic");
+        }
         // 1.35.0: trascina e ascolta
         {
             CHECK_EQ([RTPlaylistParser linkFromText:@"https://icecast.unitedradio.it/r101"], @"https://icecast.unitedradio.it/r101");

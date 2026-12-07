@@ -197,6 +197,12 @@ static const NSUInteger RTMaxReconnects = sizeof(RTReconnectDelays) / sizeof(RTR
 - (void)tryNextWithError:(NSString *)error
 {
     NSLog(@"RadioTray: %@ (%@)", error, self.currentURL ?: @"?");
+    if (self.everPlayed && self.finite) {
+        NSLog(@"RadioTray: puntata finita");
+        [self stop];
+        if ([self.delegate respondsToSelector:@selector(playerDidFinish:)]) [self.delegate playerDidFinish:self];
+        return;
+    }
     if (self.everPlayed) {
         // la stazione funzionava ed è caduta: prima si provano subito gli altri server della stessa radio,
         // poi si riprova a intervalli crescenti invece di arrendersi

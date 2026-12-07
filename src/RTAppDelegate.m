@@ -41,9 +41,25 @@
 #import "RTRemoteController.h"
 #import "RTSkin.h"
 #import "RTBookmarksSync.h"
+#import "RTPodcasts.h"
 
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
+
+/// Sottomenu "Riascolta" di un programma: le puntate si scaricano quando si apre.
+@interface RTEpisodesMenu : NSMenu <NSMenuDelegate>
+@property (nonatomic, copy) NSDictionary *show;
+@property (nonatomic) BOOL filled;
+@property (nonatomic, strong) NSMenuItem *loadingItem;
+@property (nonatomic, copy) void (^willOpen)(RTEpisodesMenu *menu);
+@end
+
+@implementation RTEpisodesMenu
+- (void)menuWillOpen:(NSMenu *)menu
+{
+    if (self.willOpen) self.willOpen(self);
+}
+@end
 
 @interface RTAppDelegate () <NSMenuDelegate, RTPlayerDelegate, RTMediaKeysDelegate, RTSearchWindowDelegate, RTStationEditorDelegate, RTStationCheckDelegate, RTFavoritesWindowDelegate, RTNowPlayingDelegate, RTAudioWatcherDelegate, RTNetworkWatcherDelegate, RTOnAirDelegate, RTProgramsDelegate, RTArtistWatcherDelegate, RTShowsDelegate, RTRemoteDataSource, NSWindowDelegate>
 @property (nonatomic, strong) NSStatusItem *statusItem;
@@ -95,6 +111,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong) NSMenuItem *outputItem;
 @property (nonatomic, strong) NSMenuItem *scheduleItem;
 @property (nonatomic, strong) NSMenuItem *followItem;      // "☆ Segui questo programma"
+@property (nonatomic, strong) NSMenuItem *replayItem;      // "⟲ Riascolta le ultime puntate" del programma in onda
+@property (nonatomic, strong, nullable) RTStation *episodeStation;   // puntata in ascolto (Riascolta), non una stazione
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *episodesCache;   // podcast → {at, list}
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
 @property (nonatomic, strong) NSMenu *alertMenu;           // Preferenze ▸ Avviso dei programmi seguiti
@@ -574,6 +593,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.followItem = [self addItem:@"☆ Segui questo programma" action:@selector(toggleFollowCurrentShow:) to:self.menu];
     self.followItem.indentationLevel = 1;
     self.followItem.hidden = YES;
+    self.replayItem = [self addItem:@"⟲ Riascolta le ultime puntate" action:NULL to:self.menu];
+    self.replayItem.indentationLevel = 1;
+    self.replayItem.hidden = YES;
     self.actionItem = [self addItem:@"Accendi" action:@selector(togglePlay:) to:self.menu];
     self.volumeItem = [self buildVolumeItem];
     [self.menu addItem:self.volumeItem];
@@ -1036,7 +1058,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         ? [NSString stringWithFormat:@"Stazione successiva: %@", RTTruncate(stations[index + 1].name, 32)] : @"Stazione successiva";
 
     // stazione aperta con "Apri URL…": si può aggiungere ai preferiti
-    BOOL adhoc = !self.currentGroup && self.adhocStation && self.currentStation;
+    BOOL adhoc = !self.currentGroup && self.adhocStation && self.currentStation && !self.episodeStation;
     self.addStationItem.hidden = !adhoc;
     if (adhoc) {
         self.addStationItem.title = [NSString stringWithFormat:@"Aggiungi %@ alle stazioni…", [self currentStationLabel]];
@@ -1181,6 +1203,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.currentGroup = groupName;
     self.currentStation = name;
     if (!groupName) self.adhocStation = station;
+    if (station != self.episodeStation) self.episodeStation = nil;
+    self.player.finite = self.episodeStation != nil;
     [[RTScrobbler shared] stop];   // il brano della stazione di prima finisce qui
     [self.onAir stop];
     [self setProgram:nil cover:nil];
@@ -1198,7 +1222,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.player.outputDeviceUID = [self availableOutputUID];   // la cassa scelta potrebbe essere stata scollegata
 
     [self.player markConnecting];
-    self.player.readsTitles = ![self currentStationIgnoresTitles];   // niente seconda connessione se i titoli sono ignorati
+    self.player.readsTitles = !self.episodeStation && ![self currentStationIgnoresTitles];   // niente seconda connessione se i titoli sono ignorati
     [self notifyVerbose:@"Connessione in corso…" message:name];
     [self refresh];
 
@@ -1639,6 +1663,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self refresh];
 }
 
+- (void)playerDidFinish:(RTPlayer *)player
+{
+    [[RTNotifier shared] notifyTitle:@"Puntata finita" message:self.currentStation ?: @""];
+    self.track = [RTTrackInfo infoWithTitle:nil artist:nil];
+    [self refresh];
+}
+
 - (void)player:(RTPlayer *)player didFailWithError:(NSString *)error
 {
     // gli errori si mostrano sempre, anche con le notifiche spente (come Radiotray-NG)
@@ -2069,7 +2100,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)addCurrentStation:(id)sender
 {
     RTStation *station = self.adhocStation;
-    if (self.currentGroup || !station) return;
+    if (self.currentGroup || !station || self.episodeStation) return;
     [self askToAddStationNamed:station.name url:station.url];
 }
 
@@ -3658,6 +3689,103 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self refresh];
 }
 
+#pragma mark - Riascolta l'ultima puntata
+
+/// Sottomenu con le ultime puntate del podcast del programma (palinsesto già pronto con l'editore su Apple Podcasts,
+/// per ora Radio 24); nil se il programma non ha un podcast. Le puntate si scaricano quando si apre.
+- (RTEpisodesMenu *)episodesMenuForShow:(NSDictionary *)show
+{
+    if (![RTArtwork podcastNameForShow:show]) return nil;
+    RTEpisodesMenu *menu = [[RTEpisodesMenu alloc] initWithTitle:@"Riascolta"];
+    menu.autoenablesItems = NO;
+    menu.show = show;
+    menu.delegate = menu;
+    menu.loadingItem = [self addItem:@"Ultime puntate: caricamento…" action:NULL to:menu];
+    menu.loadingItem.enabled = NO;
+    __weak typeof(self) weakSelf = self;
+    menu.willOpen = ^(RTEpisodesMenu *m) { [weakSelf fillEpisodesMenu:m]; };
+    return menu;
+}
+
+- (void)fillEpisodesMenu:(RTEpisodesMenu *)menu
+{
+    if (menu.filled) return;
+    menu.filled = YES;
+    NSDictionary *show = menu.show;
+    NSString *name = [RTArtwork podcastNameForShow:show], *publisher = show[@"publisher"] ?: @"";
+    NSString *key = [NSString stringWithFormat:@"%@|%@", [RTArtwork normalized:publisher], [RTArtwork normalized:name]];
+    if (!self.episodesCache) self.episodesCache = [NSMutableDictionary dictionary];
+    NSDictionary *hit = self.episodesCache[key];
+    if (hit && -[hit[@"at"] timeIntervalSinceNow] < 3 * 3600) {
+        [self showEpisodes:hit[@"list"] problem:nil inMenu:menu];
+        return;
+    }
+    NSURLComponents *search = [NSURLComponents componentsWithString:@"https://itunes.apple.com/search"];
+    search.queryItems = @[[NSURLQueryItem queryItemWithName:@"term" value:name],
+                          [NSURLQueryItem queryItemWithName:@"media" value:@"podcast"],
+                          [NSURLQueryItem queryItemWithName:@"entity" value:@"podcast"],
+                          [NSURLQueryItem queryItemWithName:@"country" value:@"it"],
+                          [NSURLQueryItem queryItemWithName:@"limit" value:@"15"]];
+    __weak typeof(self) weakSelf = self;
+    void (^done)(NSArray *, NSString *) = ^(NSArray *list, NSString *problem) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            if (list) strongSelf.episodesCache[key] = @{ @"at": [NSDate date], @"list": list };
+            [strongSelf showEpisodes:list problem:problem inMenu:menu];
+        });
+    };
+    NSURLSession *session = [NSURLSession sharedSession];
+    [[session dataTaskWithURL:search.URL completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *feed = [RTPodcasts feedURLFromJSON:data name:name publisher:publisher];
+        if (!feed) { done(nil, data ? @"podcast non trovato" : @"Apple Podcasts non risponde"); return; }
+        [[session dataTaskWithURL:[NSURL URLWithString:feed] completionHandler:^(NSData *xml, NSURLResponse *r, NSError *e) {
+            NSArray *list = [RTPodcasts episodesFromRSS:xml max:RTMaxEpisodes];
+            if (!list) NSLog(@"RadioTray: puntate di «%@» non lette (%@)", name, e.localizedDescription ?: feed);
+            done(list, list ? nil : @"elenco non leggibile");
+        }] resume];
+    }] resume];
+}
+
+- (void)showEpisodes:(NSArray<NSDictionary *> *)list problem:(NSString *)problem inMenu:(RTEpisodesMenu *)menu
+{
+    NSInteger at = [menu indexOfItem:menu.loadingItem];
+    if (at < 0) return;
+    if (!list.count) {
+        menu.filled = list != nil;   // dopo un errore si riprova alla prossima apertura
+        menu.loadingItem.title = [@"Ultime puntate: " stringByAppendingString:problem ?: @"nessuna"];
+        return;
+    }
+    [menu removeItem:menu.loadingItem];
+    for (NSDictionary *episode in list) {
+        NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:[@"⟲ " stringByAppendingString:RTTruncate([RTPodcasts labelForEpisode:episode timeZone:[NSTimeZone localTimeZone]], 70)]
+                                                    action:@selector(episodeChosen:) keyEquivalent:@""];
+        it.target = self;
+        it.representedObject = @{ @"show": menu.show, @"episode": episode };
+        it.toolTip = @"Ascolta questa puntata";
+        [menu insertItem:it atIndex:at++];
+    }
+}
+
+/// Ascolta una puntata: come un indirizzo aperto con "Apri URL…", ma si ferma quando finisce.
+- (void)episodeChosen:(NSMenuItem *)sender
+{
+    NSDictionary *show = sender.representedObject[@"show"], *episode = sender.representedObject[@"episode"];
+    if (!episode) return;
+    RTStation *station = [RTStation new];
+    NSDate *date = episode[@"date"];
+    station.name = date ? [NSString stringWithFormat:@"%@ · %@", show[@"name"], [RTPodcasts shortDate:date timeZone:[NSTimeZone localTimeZone]]]
+                        : show[@"name"];
+    station.url = episode[@"url"];
+    station.direct = YES;
+    station.notifications = NO;
+    station.image = episode[@"image"] ?: show[@"cover"];
+    self.episodeStation = station;
+    self.adhocNamed = YES;
+    NSLog(@"RadioTray: riascolto «%@»", episode[@"title"]);
+    [self playStation:station group:nil];
+}
+
 /// Voce "Segui questo programma", "Palinsesto di oggi" e "Programmi seguiti".
 - (void)refreshFollowItems
 {
@@ -3668,6 +3796,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.followItem.title = followed ? @"★ Programma seguito (clic: non seguire più)" : @"☆ Segui questo programma";
         self.followItem.toolTip = followed ? nil : @"Ti avviso prima che inizi, anche quando ascolti altro";
     }
+    NSDictionary *replayShow = showOnAir ? self.currentShow : nil;
+    NSDictionary *shownShow = [self.replayItem.submenu isKindOfClass:[RTEpisodesMenu class]] ? ((RTEpisodesMenu *)self.replayItem.submenu).show : nil;
+    if (!replayShow) self.replayItem.submenu = nil;
+    else if (!shownShow || ![[RTShows followKeyForShow:shownShow] isEqualToString:[RTShows followKeyForShow:replayShow]])
+        self.replayItem.submenu = [self episodesMenuForShow:replayShow];   // nil se il programma non ha un podcast
+    self.replayItem.hidden = self.replayItem.submenu == nil;
 
     NSMenu *today = self.todayItem.submenu;
     [today removeAllItems];
@@ -3676,9 +3810,22 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         NSInteger minute = [entry[@"minute"] integerValue];
         NSDictionary *show = entry[@"show"];
         BOOL followed = [self isFollowing:show];
-        NSMenuItem *it = [self addItem:[NSString stringWithFormat:@"%ld:%02ld   %@%@", (long)(minute / 60), (long)(minute % 60),
-                                        followed ? @"★ " : @"", RTTruncate(show[@"name"] ?: @"", 50)]
-                                action:@selector(todayShowChosen:) to:today];
+        NSString *title = [NSString stringWithFormat:@"%ld:%02ld   %@%@", (long)(minute / 60), (long)(minute % 60),
+                           followed ? @"★ " : @"", RTTruncate(show[@"name"] ?: @"", 50)];
+        RTEpisodesMenu *episodes = [self episodesMenuForShow:show];
+        if (episodes) {
+            // con il podcast: un sottomenu con Segui e le ultime puntate
+            NSMenuItem *it = [self addItem:title action:NULL to:today];
+            NSMenuItem *follow = [[NSMenuItem alloc] initWithTitle:followed ? @"★ Programma seguito (clic: non seguire più)" : @"☆ Segui questo programma"
+                                                            action:@selector(todayShowChosen:) keyEquivalent:@""];
+            follow.target = self;
+            follow.representedObject = show;
+            [episodes insertItem:follow atIndex:0];
+            [episodes insertItem:[NSMenuItem separatorItem] atIndex:1];
+            it.submenu = episodes;
+            continue;
+        }
+        NSMenuItem *it = [self addItem:title action:@selector(todayShowChosen:) to:today];
         it.representedObject = show;
         it.toolTip = followed ? @"Clic: non seguire più" : @"Clic: segui (avviso prima che inizi)";
     }
@@ -3689,7 +3836,21 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSArray *keys = [self.settings.followedShows sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
         return [[RTShows followLabelForKey:a] localizedCaseInsensitiveCompare:[RTShows followLabelForKey:b]];
     }];
+    NSArray *allShows = keys.count ? [RTShows allBuiltInShows:[self builtInSchedules]] : @[];
     for (NSString *key in keys) {
+        NSDictionary *show = nil;
+        for (NSDictionary *s in allShows) if ([[RTShows followKeyForShow:s] isEqualToString:key]) { show = s; break; }
+        RTEpisodesMenu *episodes = show ? [self episodesMenuForShow:show] : nil;
+        if (episodes) {
+            NSMenuItem *it = [self addItem:[@"★ " stringByAppendingString:[RTShows followLabelForKey:key]] action:NULL to:followedMenu];
+            NSMenuItem *unfollow = [[NSMenuItem alloc] initWithTitle:@"Non seguire più" action:@selector(unfollowChosen:) keyEquivalent:@""];
+            unfollow.target = self;
+            unfollow.representedObject = key;
+            [episodes insertItem:unfollow atIndex:0];
+            [episodes insertItem:[NSMenuItem separatorItem] atIndex:1];
+            it.submenu = episodes;
+            continue;
+        }
         NSMenuItem *it = [self addItem:[@"★ " stringByAppendingString:[RTShows followLabelForKey:key]] action:@selector(unfollowChosen:) to:followedMenu];
         it.representedObject = key;
         it.toolTip = @"Clic: non seguire più";

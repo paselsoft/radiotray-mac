@@ -31,6 +31,8 @@ namespace RadioTray
         private string _group, _station, _url;
         private bool _direct, _notifications = true;
         private List<string> _mirrors = new List<string>();
+        private Episode _episode;   // in ascolto una puntata di un podcast (Riascolta), non una stazione
+        private readonly Dictionary<string, (DateTime at, List<Episode> list)> _episodes = new Dictionary<string, (DateTime, List<Episode>)>();
         private bool _openedUrl;   // aperta con "Apri indirizzo…", non è nell'elenco
         private TrackInfo _track = TrackInfo.Create(null, null);
         private readonly OnAirPoller _onAir;
@@ -87,6 +89,7 @@ namespace RadioTray
             _player.StationNameReceived += OnStationName;
             _player.Failed += message => Notify("Errore", (_station != null ? _station + ": " : "") + message, ToolTipIcon.Warning, force: true);
             _player.Notice += message => Notify(_station ?? "RadioTray", message, ToolTipIcon.Info);
+            _player.Finished += () => Notify("Puntata finita", _station ?? "", ToolTipIcon.Info);
             _onAir = new OnAirPoller(_ui);
             _onAir.Song += OnAirSong;
             _onAir.Program += OnAirProgram;
@@ -224,6 +227,7 @@ namespace RadioTray
             _mirrors = st.Mirrors.ToList();
             _image = st.Image;
             _openedUrl = false;
+            _episode = null;
         }
 
         private IEnumerable<(Group group, Station station)> AllStations() =>
@@ -249,7 +253,7 @@ namespace RadioTray
             Log.Write($"Accendo «{_station}» ({_url})");
             ApplyStationVolume();
             _pausedByLock = false;
-            _player.Play(_url, _direct, _mirrors);
+            _player.Play(_url, _direct, _mirrors, finite: _episode != null);
             _serviceProgram = null;
             _serviceCover = null;
             _serviceNext = null;
@@ -486,6 +490,8 @@ namespace RadioTray
                     var show = _currentShow;
                     bool followed = _settings.FollowedShows.Contains(Shows.FollowKey(show));
                     _menu.Items.Add(Item(followed ? "    ★ Programma seguito (clic: non seguire più)" : "    ☆ Segui questo programma", () => ToggleFollow(show)));
+                    var replay = EpisodesMenu(show, "    ⟲ Riascolta le ultime puntate");
+                    if (replay != null) _menu.Items.Add(replay);
                 }
                 _menu.Items.Add(new ToolStripSeparator());
             }
@@ -570,7 +576,7 @@ namespace RadioTray
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(Item("Cerca stazioni…", ShowSearch));
             _menu.Items.Add(Item("Apri indirizzo…", OpenUrl));
-            if (_openedUrl && _url != null)
+            if (_openedUrl && _episode == null && _url != null)
                 _menu.Items.Add(Item($"Aggiungi «{Escape(TrackInfo.Truncate(_station, 30))}» alle stazioni…", () => AddToStations(_station, _url)));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(PreferencesMenu());
@@ -799,6 +805,7 @@ namespace RadioTray
             _mirrors = mirrors ?? new List<string>();
             _image = null;
             _openedUrl = true;
+            _episode = null;
             Play();
         }
 
@@ -1814,11 +1821,97 @@ namespace RadioTray
                 var s = show;
                 bool followed = _settings.FollowedShows.Contains(Shows.FollowKey(s));
                 string text = $"{minute / 60}:{minute % 60:00}   {(followed ? "★ " : "")}{Escape(TrackInfo.Truncate(s.Name, 50))}";
+                var replay = EpisodesMenu(s, text);
+                if (replay != null)
+                {
+                    // con il podcast: un sottomenu con Segui e le ultime puntate
+                    replay.DropDownItems.Insert(0, Item(followed ? "★ Programma seguito (clic: non seguire più)" : "☆ Segui questo programma", () => ToggleFollow(s)));
+                    replay.DropDownItems.Insert(1, new ToolStripSeparator());
+                    menu.DropDownItems.Add(replay);
+                    continue;
+                }
                 var it = Item(text, () => ToggleFollow(s));
                 it.ToolTipText = followed ? "Clic: non seguire più" : "Clic: segui (avviso prima che inizi)";
                 menu.DropDownItems.Add(it);
             }
             return menu;
+        }
+
+        /// <summary>
+        /// Riascolta: sottomenu con le ultime puntate del podcast del programma (palinsesto già pronto con l'editore su
+        /// Apple Podcasts, per ora Radio 24); null se il programma non ha un podcast. Le puntate si scaricano quando si apre.
+        /// </summary>
+        private ToolStripMenuItem EpisodesMenu(Show show, string text)
+        {
+            string name = Artwork.PodcastName(show);
+            if (name == null) return null;
+            string key = Artwork.PodcastCacheKey(name, show.Publisher);
+            var menu = new ToolStripMenuItem(text);
+            var loading = Item("Ultime puntate: caricamento…", null, false);
+            menu.DropDownItems.Add(loading);
+            bool filled = false;
+            menu.DropDownOpening += async (sender, e) =>
+            {
+                if (filled) return;
+                filled = true;
+                List<Episode> list = null;
+                string problem = null;
+                if (_episodes.TryGetValue(key, out var hit) && DateTime.UtcNow - hit.at < TimeSpan.FromHours(3)) list = hit.list;
+                else
+                {
+                    try
+                    {
+                        string json = await ImageCache.GetString(Artwork.PodcastSearchUrl(name), CancellationToken.None);
+                        string feed = json == null ? null : Podcasts.FeedUrlFromJson(json, name, show.Publisher);
+                        if (feed == null) problem = json == null ? "Apple Podcasts non risponde" : "Podcast non trovato";
+                        else
+                        {
+                            string xml = await ImageCache.GetString(feed, CancellationToken.None);
+                            list = xml == null ? null : Podcasts.EpisodesFromRss(xml);
+                            if (list == null) problem = "Elenco delle puntate non leggibile";
+                            else _episodes[key] = (DateTime.UtcNow, list);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Write($"Puntate di «{name}» non scaricate: {ex.Message}");
+                        problem = "Puntate non scaricate";
+                    }
+                }
+                int at = menu.DropDownItems.IndexOf(loading);
+                menu.DropDownItems.Remove(loading);
+                if (list == null || list.Count == 0)
+                {
+                    filled = list != null;   // dopo un errore si riprova alla prossima apertura
+                    menu.DropDownItems.Insert(at, loading);
+                    loading.Text = "Ultime puntate: " + (problem ?? "nessuna");
+                    return;
+                }
+                foreach (var ep in list)
+                {
+                    var episode = ep;
+                    var it = Item("⟲ " + Escape(TrackInfo.Truncate(Podcasts.Label(episode), 70)), () => PlayEpisode(show, episode));
+                    it.ToolTipText = "Ascolta questa puntata";
+                    menu.DropDownItems.Insert(at++, it);
+                }
+            };
+            return menu;
+        }
+
+        /// <summary>Ascolta una puntata: come una stazione fuori elenco, ma si ferma quando finisce.</summary>
+        private void PlayEpisode(Show show, Episode episode)
+        {
+            _group = null;
+            _station = show.Name + (episode.Date != null ? " · " + episode.Date.Value.ToLocalTime().ToString("d MMM", new System.Globalization.CultureInfo("it-IT")).Replace(".", "") : "");
+            _url = episode.Url;
+            _direct = true;
+            _notifications = false;
+            _mirrors = new List<string>();
+            _image = episode.Image ?? show.Cover;
+            _openedUrl = true;
+            _episode = episode;
+            Log.Write($"Riascolto «{episode.Title}»");
+            Play();
         }
 
         /// <summary>"Programmi seguiti": un clic smette di seguire.</summary>
@@ -1833,6 +1926,15 @@ namespace RadioTray
             foreach (var key in _settings.FollowedShows.OrderBy(Shows.FollowLabel, StringComparer.CurrentCultureIgnoreCase))
             {
                 string k = key;
+                var show = BuiltInSchedules.SelectMany(r => r.Shows).FirstOrDefault(x => Shows.FollowKey(x) == k);
+                var replay = show != null ? EpisodesMenu(show, "★ " + Escape(Shows.FollowLabel(k))) : null;
+                if (replay != null)
+                {
+                    replay.DropDownItems.Insert(0, Item("Non seguire più", () => { _settings.FollowedShows.Remove(k); _settings.Save(); }));
+                    replay.DropDownItems.Insert(1, new ToolStripSeparator());
+                    menu.DropDownItems.Add(replay);
+                    continue;
+                }
                 var it = Item("★ " + Escape(Shows.FollowLabel(k)), () => { _settings.FollowedShows.Remove(k); _settings.Save(); });
                 it.ToolTipText = "Clic: non seguire più";
                 menu.DropDownItems.Add(it);

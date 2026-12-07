@@ -41,6 +41,8 @@ namespace RadioTray
         public event Action<string> Failed;
         /// <summary>Messaggio informativo (per esempio "Connessione persa, riprovo…").</summary>
         public event Action<string> Notice;
+        /// <summary>Una puntata (Play con finite) è arrivata alla fine: il lettore è già fermo.</summary>
+        public event Action Finished;
 
         public Player(SynchronizationContext ui) { _ui = ui; }
 
@@ -119,7 +121,8 @@ namespace RadioTray
             });
         }
 
-        public void Play(string url, bool direct, IEnumerable<string> mirrors)
+        /// <summary>finite: una puntata di un podcast, che finisce (niente riconnessione quando lo stream si chiude).</summary>
+        public void Play(string url, bool direct, IEnumerable<string> mirrors, bool finite = false)
         {
             Stop();
             int generation = ++_generation;
@@ -129,7 +132,7 @@ namespace RadioTray
             StateChanged?.Invoke(State);
             var sources = new List<string> { url };
             sources.AddRange((mirrors ?? Enumerable.Empty<string>()).Where(m => m != url));
-            Task.Run(() => RunAsync(generation, sources, direct, cts.Token));
+            Task.Run(() => RunAsync(generation, sources, direct, finite, cts.Token));
         }
 
         public void Stop()
@@ -152,7 +155,7 @@ namespace RadioTray
             public string Error;
         }
 
-        private async Task RunAsync(int generation, List<string> sources, bool direct, CancellationToken ct)
+        private async Task RunAsync(int generation, List<string> sources, bool direct, bool finite, CancellationToken ct)
         {
             // gli stream di ogni sorgente, risolti la prima volta che servono
             var resolved = new Dictionary<string, List<string>>();
@@ -201,6 +204,12 @@ namespace RadioTray
                     if (!everPlayed)
                     {
                         Fail(generation, lastError ?? "Impossibile riprodurre la stazione");
+                        return;
+                    }
+                    if (played && finite)
+                    {
+                        Log.Write("Puntata finita");
+                        Post(generation, () => { Stop(); Finished?.Invoke(); });
                         return;
                     }
                     if (played) attempt = 0;   // ha suonato e poi è caduta: si ricomincia a contare

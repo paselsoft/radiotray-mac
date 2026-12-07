@@ -34,6 +34,10 @@ Uso
 - Palinsesti di tutte le radio (menu): apre il sito https://paselsoft.github.io/radiotray-mac/ con cosa va
   in onda adesso, il palinsesto del giorno e la ricerca.
 - Frequenze FM (Preferenze): accanto alla stazione la frequenza FM a Roma o a Siena (città o provincia).
+- Trascina e ascolta: trascina un link a una radio, o un file .pls / .m3u, sulla finestra In riproduzione o
+  sull'icona nella barra dei menu (oppure doppio clic sul file): parte subito, poi menu > Aggiungi alle stazioni…
+- Riascolta (programmi di Radio 24): accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti
+  le ultime 5 puntate del podcast; un clic e parte, si ferma alla fine della puntata.
 - Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).
 - La finestra In riproduzione si ridimensiona trascinando i bordi (tasto destro > Dimensione predefinita).
 - Cerca stazioni: menu Fonte per cercare anche fra i canali di SomaFM e nell'elenco Icecast di Xiph (molte radio

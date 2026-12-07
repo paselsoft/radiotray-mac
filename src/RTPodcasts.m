@@ -1,0 +1,132 @@
+#import "RTPodcasts.h"
+#import "RTArtwork.h"
+
+const NSUInteger RTMaxEpisodes = 5;
+
+@implementation RTPodcasts
+
++ (NSString *)feedURLFromJSON:(NSData *)data name:(NSString *)name publisher:(NSString *)publisher
+{
+    if (!data) return nil;
+    id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    NSArray *results = [root isKindOfClass:[NSDictionary class]] ? root[@"results"] : nil;
+    if (![results isKindOfClass:[NSArray class]]) return nil;
+    NSString *n = [RTArtwork normalized:name ?: @""], *p = [RTArtwork normalized:publisher ?: @""];
+    if (!n.length || !p.length) return nil;
+    for (NSDictionary *item in results) {
+        if (![item isKindOfClass:[NSDictionary class]]) continue;
+        NSString *collection = [item[@"collectionName"] isKindOfClass:[NSString class]] ? item[@"collectionName"] : @"";
+        NSString *artist = [item[@"artistName"] isKindOfClass:[NSString class]] ? item[@"artistName"] : @"";
+        if (![[RTArtwork normalized:collection] isEqualToString:n] || ![[RTArtwork normalized:artist] isEqualToString:p]) continue;
+        NSString *feed = [item[@"feedUrl"] isKindOfClass:[NSString class]] ? item[@"feedUrl"] : nil;
+        if ([feed.lowercaseString hasPrefix:@"http"]) return feed;
+    }
+    return nil;
+}
+
+static NSString *RTOneLine(NSString *s)
+{
+    NSArray *parts = [s componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return [[parts filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]] componentsJoinedByString:@" "];
+}
+
++ (NSArray<NSDictionary *> *)episodesFromRSS:(NSData *)data max:(NSUInteger)max
+{
+    if (!data.length) return nil;
+    NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data options:NSXMLNodeLoadExternalEntitiesNever error:NULL];
+    if (!doc || ![doc.rootElement.localName isEqualToString:@"rss"]) return nil;
+    NSMutableArray<NSDictionary *> *list = [NSMutableArray array];
+    for (NSXMLElement *item in [doc nodesForXPath:@"//*[local-name()='item']" error:NULL]) {
+        if (![item isKindOfClass:[NSXMLElement class]]) continue;
+        NSMutableDictionary *e = [NSMutableDictionary dictionaryWithDictionary:@{ @"title": @"", @"url": @"" }];
+        for (NSXMLNode *node in item.children) {
+            if (![node isKindOfClass:[NSXMLElement class]]) continue;
+            NSXMLElement *el = (NSXMLElement *)node;
+            NSString *local = el.localName;
+            if ([local isEqualToString:@"title"] && !el.URI.length) {
+                e[@"title"] = RTOneLine(el.stringValue ?: @"");
+            } else if ([local isEqualToString:@"pubDate"]) {
+                NSDate *d = [self dateFromRFC822:el.stringValue];
+                if (d) e[@"date"] = d;
+            } else if ([local isEqualToString:@"enclosure"]) {
+                NSString *type = [el attributeForName:@"type"].stringValue.lowercaseString ?: @"";
+                NSString *url = [[el attributeForName:@"url"].stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                if (url.length && (!type.length || [type hasPrefix:@"audio/"])) e[@"url"] = url;
+            } else if ([local isEqualToString:@"image"]) {
+                NSString *href = [[el attributeForName:@"href"].stringValue stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                if ([href.lowercaseString hasPrefix:@"http"]) e[@"image"] = href;
+            }
+        }
+        if ([[e[@"url"] lowercaseString] hasPrefix:@"http"]) [list addObject:e];
+    }
+    // di solito il feed è già dalla più recente, ma non sempre (a parità di data resta l'ordine del feed)
+    NSArray *sorted = [list sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        NSDate *da = a[@"date"] ?: [NSDate distantPast], *db = b[@"date"] ?: [NSDate distantPast];
+        return [db compare:da];
+    }];
+    return sorted.count > max ? [sorted subarrayWithRange:NSMakeRange(0, max)] : sorted;
+}
+
++ (NSDate *)dateFromRFC822:(NSString *)text
+{
+    if (!text.length) return nil;
+    NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:
+        @"(\\d{1,2})\\s+([A-Za-z]{3})[a-z]*\\s+(\\d{4})\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(GMT|UTC?|Z|[+-]\\d{4}|[A-Z]{3})?" options:0 error:NULL];
+    NSTextCheckingResult *m = [re firstMatchInString:text options:0 range:NSMakeRange(0, text.length)];
+    if (!m) return nil;
+    NSString *(^group)(NSUInteger) = ^NSString *(NSUInteger i) {
+        NSRange r = [m rangeAtIndex:i];
+        return r.location == NSNotFound ? nil : [text substringWithRange:r];
+    };
+    NSArray *months = @[@"jan", @"feb", @"mar", @"apr", @"may", @"jun", @"jul", @"aug", @"sep", @"oct", @"nov", @"dec"];
+    NSUInteger month = [months indexOfObject:group(2).lowercaseString];
+    if (month == NSNotFound) return nil;
+    NSDateComponents *c = [NSDateComponents new];
+    c.year = group(3).integerValue;
+    c.month = (NSInteger)month + 1;
+    c.day = group(1).integerValue;
+    c.hour = group(4).integerValue;
+    c.minute = group(5).integerValue;
+    c.second = group(6).integerValue;
+    NSCalendar *cal = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    if (c.hour > 23 || c.minute > 59 || c.second > 59) return nil;
+    NSDate *date = [cal dateFromComponents:c];
+    // 31 febbraio e simili: il calendario li sposta al mese dopo
+    NSDateComponents *back = [cal components:NSCalendarUnitDay | NSCalendarUnitMonth fromDate:date];
+    if (!date || back.day != c.day || back.month != c.month) return nil;
+    NSString *zone = group(7) ?: @"";
+    NSInteger shift = 0;   // secondi da aggiungere per avere l'ora UTC
+    if (zone.length == 5 && ([zone hasPrefix:@"+"] || [zone hasPrefix:@"-"])) {
+        NSInteger minutes = [zone substringWithRange:NSMakeRange(1, 2)].integerValue * 60 + [zone substringWithRange:NSMakeRange(3, 2)].integerValue;
+        shift = ([zone hasPrefix:@"+"] ? -minutes : minutes) * 60;
+    } else if ([zone isEqualToString:@"EST"]) shift = 5 * 3600;
+    else if ([zone isEqualToString:@"EDT"]) shift = 4 * 3600;
+    else if ([zone isEqualToString:@"PST"]) shift = 8 * 3600;
+    else if ([zone isEqualToString:@"PDT"]) shift = 7 * 3600;
+    return [date dateByAddingTimeInterval:shift];
+}
+
+static NSString *RTFormatDate(NSDate *date, NSString *format, NSTimeZone *zone)
+{
+    NSDateFormatter *f = [NSDateFormatter new];
+    f.locale = [NSLocale localeWithLocaleIdentifier:@"it_IT"];
+    f.timeZone = zone;
+    f.dateFormat = format;
+    return [[f stringFromDate:date] stringByReplacingOccurrencesOfString:@"." withString:@""];
+}
+
++ (NSString *)labelForEpisode:(NSDictionary *)episode timeZone:(NSTimeZone *)zone
+{
+    NSString *title = [episode[@"title"] length] ? episode[@"title"] : @"Puntata";
+    NSDate *date = episode[@"date"];
+    if (!date) return title;
+    return [NSString stringWithFormat:@"%@ · %@", RTFormatDate(date, @"EEE d MMM", zone), title];
+}
+
++ (NSString *)shortDate:(NSDate *)date timeZone:(NSTimeZone *)zone
+{
+    return RTFormatDate(date, @"d MMM", zone);
+}
+
+@end

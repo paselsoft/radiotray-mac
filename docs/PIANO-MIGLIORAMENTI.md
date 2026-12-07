@@ -78,8 +78,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
-- [ ] **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
+- [ ] 🚧 **28. Trascina e ascolta**: un link o una playlist (.pls, .m3u) trascinati sulla finestra In riproduzione (sul Mac anche
   sull'icona nella barra dei menu e doppio clic sui file .pls/.m3u): parte subito, poi "Aggiungi alle stazioni"
-- [ ] **32. Riascolta l'ultima puntata** (podcast): accanto al programma in onda, a quelli seguiti e al palinsesto di oggi,
+- [ ] 🚧 **32. Riascolta l'ultima puntata** (podcast): accanto al programma in onda, a quelli seguiti e al palinsesto di oggi,
   le ultime puntate dal podcast del programma (Radio 24, poi RaiPlay Sound); in un secondo passo pausa, ±30 secondi
   e "riprendi da dove eri"
