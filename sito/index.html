@@ -24,6 +24,14 @@
       <button role="tab" data-view="cerca">Cerca</button>
       <button role="tab" data-view="brani">Brani ★</button>
     </nav>
+    <label class="fm" title="Una notifica prima che inizi un programma segnato con ★ (con il sito aperto)">Avvisi ★
+      <select id="alerts">
+        <option value="">spenti</option>
+        <option value="0">quando inizia</option>
+        <option value="5">5 minuti prima</option>
+        <option value="15">15 minuti prima</option>
+      </select>
+    </label>
     <label class="fm">Frequenze FM
       <select id="fm">
         <option value="">non mostrarle</option>
@@ -82,6 +90,7 @@
   <footer>
     <p>Dati dei palinsesti già pronti di <a href="https://github.com/paselsoft/radiotray-mac/tree/main/palinsesti">RadioTray</a>
       (dai siti ufficiali delle radio; Rai da RaiPlay Sound). Orari italiani. ★ = programmi segnati in questo browser.
+      Tastiera: spazio pausa, ↑ ↓ volume, ← → radio precedente e successiva.
       <span id="generated"></span></p>
   </footer>
   <script src="app.js"></script>

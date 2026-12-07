@@ -738,6 +738,78 @@ function renderTracks() {
   }).join("");
 }
 
+// --- 4. tastiera: spazio pausa, ↑ ↓ volume, ← → radio precedente / successiva ---
+function setupKeys() {
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest("input, select, textarea, button, [contenteditable]") && !(e.target.id === "pVol" && e.key === " ")) return;
+    const audio = document.getElementById("audio");
+    if (e.key === " ") {
+      if (!player.radio) return;
+      e.preventDefault(); togglePause();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      if (!player.radio) return;
+      e.preventDefault();
+      const v = Math.max(0, Math.min(100, Math.round(audio.volume * 100) + (e.key === "ArrowUp" ? 5 : -5)));
+      const vol = document.getElementById("pVol");
+      vol.value = v; vol.dispatchEvent(new Event("input"));
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const list = radios.filter(r => r.stream);
+      if (!list.length) return;
+      e.preventDefault();
+      const i = list.findIndex(r => r.name === player.radio);
+      const k = i < 0 ? (e.key === "ArrowRight" ? 0 : list.length - 1) : (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+      listenTo(list[k].name);
+    }
+  });
+}
+
+// --- 5. avvisi dei programmi segnati con ★ (notifiche del browser, con il sito aperto) ---
+const alerted = new Set();
+function setupAlerts() {
+  const sel = document.getElementById("alerts");
+  const canNotify = "Notification" in window;
+  sel.value = canNotify && Notification.permission === "granted" ? load("avvisi", "") : "";
+  sel.addEventListener("change", async () => {
+    if (sel.value === "") { save("avvisi", ""); return; }
+    if (!canNotify) {
+      sel.value = "";
+      alert("Questo browser non manda notifiche. Sull'iPhone funzionano solo con il sito aggiunto alla schermata Home (Condividi ▸ Aggiungi alla schermata Home).");
+      return;
+    }
+    let p = Notification.permission;
+    if (p === "default") p = await Notification.requestPermission();
+    if (p !== "granted") {
+      sel.value = "";
+      alert("Le notifiche sono bloccate per questo sito: si sbloccano dalle impostazioni del browser (icona a sinistra dell'indirizzo).");
+      return;
+    }
+    save("avvisi", sel.value);
+    checkAlerts();
+  });
+  setInterval(checkAlerts, 30000);
+}
+function checkAlerts() {
+  const lead = load("avvisi", "");
+  if (lead === "" || !("Notification" in window) || Notification.permission !== "granted" || !favorites.size) return;
+  const now = rome(), ahead = Number(lead);
+  for (const r of radios) {
+    for (const it of dayItems(r, now.day)) {
+      if (!favorites.has(favKey(r.name, it.show.name))) continue;
+      const before = it.s - now.min;
+      if (before < 0 || before > ahead || (it.s === 0 && now.min > 0)) continue;
+      const key = now.day + "|" + r.name + "|" + it.show.name + "|" + it.s;
+      if (alerted.has(key)) continue;
+      alerted.add(key);
+      const text = before === 0 ? `Inizia adesso su ${r.name}` : `Tra ${before} minut${before === 1 ? "o" : "i"} su ${r.name} (alle ${hhmm(it.s)})`;
+      try {
+        const n = new Notification("🎙 " + it.show.name, { body: text + (r.stream ? " · clic per ascoltare" : ""), icon: it.show.cover || "icona.png", tag: key });
+        n.onclick = () => { window.focus(); if (r.stream && player.radio !== r.name) listenTo(r.name); n.close(); };
+      } catch (e) { /* alcuni browser vogliono il service worker: niente avviso */ }
+    }
+  }
+}
+
 // --- avvio ---
 function select(view) {
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === view));
@@ -788,6 +860,8 @@ async function start() {
     if (blk) showDetails(blk.dataset.radio, blk.dataset.day, Number(blk.dataset.s));
   });
   setupPlayer();
+  setupKeys();
+  setupAlerts();
   select(load("vista", "ora"));
   setInterval(renderAll, 30000);
 }
