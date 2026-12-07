@@ -220,6 +220,50 @@ static class Program
         Eq(Podcasts.Label(new Episode { Title = "Senza data" }), "Senza data");
     }
 
+    // tag ID3v2.4 con un frame di testo (codifica UTF-8)
+    static byte[] Id3Text(string id, string text)
+    {
+        var body = new List<byte> { 3 };
+        body.AddRange(Encoding.UTF8.GetBytes(text));
+        byte[] Syncsafe(int n) => new[] { (byte)((n >> 21) & 0x7F), (byte)((n >> 14) & 0x7F), (byte)((n >> 7) & 0x7F), (byte)(n & 0x7F) };
+        var frame = new List<byte>(Encoding.ASCII.GetBytes(id));
+        frame.AddRange(Syncsafe(body.Count)); frame.Add(0); frame.Add(0); frame.AddRange(body);
+        var tag = new List<byte>(Encoding.ASCII.GetBytes("ID3")) { 4, 0, 0 };
+        tag.AddRange(Syncsafe(frame.Count)); tag.AddRange(frame);
+        return tag.ToArray();
+    }
+
+    static void TestRtlTitles()
+    {
+        Eq(OnAir.RtlHlsUrl("https://streamingv2.shoutcast.com/rtl-1025"), "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/WjpMtPyNjHwj/playlist_audio.m3u8");
+        Eq(OnAir.RtlHlsUrl("http://streamingv2.shoutcast.com/RadioFreccia/"), "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S3160845/D6MENOraq6Qy/playlist_audio.m3u8");
+        Check(OnAir.RtlHlsUrl("https://streamingv2.shoutcast.com/rtl-1025-bestof") == null);
+        Check(OnAir.RtlHlsUrl("https://streamingv2.shoutcast.com/rtl-1025_48.aac") != null);
+        Check(OnAir.RtlHlsUrl("https://streamingv2.shoutcast.com/radiofreccia.aac")?.Contains("S3160845") == true);
+        Check(OnAir.RtlHlsUrl("https://icy.unitedradio.it/RMC.aac") == null);
+        Check(OnAir.RtlHlsUrl(null) == null);
+
+        string music = "{\"songInfo\":{\"show\":{\"prg_title\":\"Miseria e nobiltà\"},\"present\":{\"class\":\"Music\",\"mus_art_name\":\"Avicii\"," +
+                       "\"mus_sng_title\":\"Hey Brother\",\"mus_sng_itunescoverbig\":\"https://cloud.rtl.it/a.jpg\"},\"future\":null}}";
+        var seg = Id3Text("PRIV", "com.apple.streaming.transportStreamTimestamp").Concat(Id3Text("TEXT", music)).Concat(new byte[] { 0xFF, 0xF1, 0x4C }).ToArray();
+        var song = OnAir.SongFromRtlSegment(seg, seg.Length, out string cover);
+        Eq(song?.title, "Hey Brother");
+        Eq(song?.artist, "Avicii");
+        Eq(cover, "https://cloud.rtl.it/a.jpg");
+        string talk = "{\"songInfo\":{\"show\":{\"prg_title\":\"Miseria e nobiltà\"},\"present\":{\"class\":\"Commercial\",\"mus_sng_title\":\"Spot\"}}}";
+        var t = Id3Text("TEXT", talk);
+        song = OnAir.SongFromRtlSegment(t, t.Length, out cover);
+        Eq(song?.title, "Miseria e nobiltà");
+        Eq(song?.artist, "");
+        Check(cover == null);
+        var none = Id3Text("TIT2", "qualcosa");
+        Check(OnAir.SongFromRtlSegment(none, none.Length, out _) == null);
+        Check(OnAir.SongFromRtlSegment(new byte[] { 0xFF, 0xF1 }, 2, out _) == null);
+        // lo stesso JSON dentro l'HLS suonato dal lettore (Id3.StreamTitle)
+        var only = Id3Text("TEXT", music);
+        Eq(Id3.StreamTitle(only, 0, only.Length), "Avicii - Hey Brother");
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1381,6 +1425,7 @@ static class Program
         TestASXAndXSPF();
         TestDroppedPlaylists();
         TestPodcasts();
+        TestRtlTitles();
         TestTrackInfo();
         TestIcy();
         TestStationName();

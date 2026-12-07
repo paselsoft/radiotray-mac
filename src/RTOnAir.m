@@ -1,4 +1,5 @@
 #import "RTOnAir.h"
+#import "RTTrackInfo.h"
 
 static NSString *RTStr(id v) { return [v isKindOfClass:[NSString class]] ? v : @""; }
 
@@ -32,6 +33,8 @@ static NSString *RTStr(id v) { return [v isKindOfClass:[NSString class]] ? v : @
     NSDictionary *raiIce = @{ @"/1.mp3": @"rai-radio-1", @"/2.mp3": @"rai-radio-2", @"/3.mp3": @"rai-radio-3", @"/6.mp3": @"rai-isoradio" };
     for (NSString *raw in urls) {
         NSString *u = raw.lowercaseString;
+        NSString *rtl = [self rtlPlaylistForURL:raw];
+        if (rtl) return [@"rtl:" stringByAppendingString:rtl];
         // Radio Paradise: canale dal nome dello stream (…/mellow-flac, …/rock-128, …/aac-320 = Main Mix)
         if ([u containsString:@"radioparadise.com"]) {
             NSString *last = [NSURL URLWithString:u].path.lastPathComponent ?: @"";
@@ -154,6 +157,57 @@ static BOOL RTIsUpperWord(NSString *w)
     return out;
 }
 
++ (NSString *)rtlPlaylistForURL:(NSString *)url
+{
+    NSString *u = [[url.lowercaseString componentsSeparatedByString:@"?"].firstObject stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"/"]];
+    // anche le versioni a bitrate diversi: "rtl-1025_48.aac", "radiofreccia.aac"…
+    BOOL (^is)(NSString *) = ^BOOL(NSString *name) {
+        NSString *pattern = [NSString stringWithFormat:@"shoutcast\\.com/%@([_.][^/]*)?$", name];
+        return [u rangeOfString:pattern options:NSRegularExpressionSearch].location != NSNotFound;
+    };
+    if (is(@"rtl-1025") || [u containsString:@"msvdn.net/live/s97044836/"])
+        return @"https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/WjpMtPyNjHwj/playlist_audio.m3u8";
+    if (is(@"radiofreccia") || [u containsString:@"msvdn.net/live/s3160845/"])
+        return @"https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S3160845/D6MENOraq6Qy/playlist_audio.m3u8";
+    return nil;
+}
+
+static NSUInteger RTSyncsafe(const uint8_t *b) { return ((NSUInteger)b[0] << 21) | ((NSUInteger)b[1] << 14) | ((NSUInteger)b[2] << 7) | b[3]; }
+
++ (NSDictionary<NSString *, NSString *> *)songFromRTLSegment:(NSData *)data
+{
+    const uint8_t *b = data.bytes;
+    NSUInteger n = data.length, pos = 0;
+    // tag ID3v2.3/2.4 di fila all'inizio del segmento
+    while (pos + 10 <= n && b[pos] == 'I' && b[pos + 1] == 'D' && b[pos + 2] == '3') {
+        NSUInteger version = b[pos + 3];
+        NSUInteger end = MIN(n, pos + 10 + RTSyncsafe(b + pos + 6));
+        NSUInteger p = pos + 10;
+        while (version >= 3 && p + 10 <= end && b[p] != 0) {
+            NSUInteger size = version == 4 ? RTSyncsafe(b + p + 4)
+                                           : ((NSUInteger)b[p + 4] << 24) | ((NSUInteger)b[p + 5] << 16) | ((NSUInteger)b[p + 6] << 8) | b[p + 7];
+            if (p + 10 + size > end) break;
+            NSData *frame = [data subdataWithRange:NSMakeRange(p + 10, size)];
+            NSDictionary *song = [RTTrackInfo stationSongFromData:frame];
+            if (song) return song;
+            // niente brano: il programma in onda, dallo stesso JSON
+            const char *fb = frame.bytes;
+            NSInteger first = -1, last = -1;
+            for (NSUInteger i = 0; i < frame.length; i++) { if (fb[i] == '{' && first < 0) first = (NSInteger)i; if (fb[i] == '}') last = (NSInteger)i; }
+            if (first >= 0 && last > first) {
+                id json = [NSJSONSerialization JSONObjectWithData:[frame subdataWithRange:NSMakeRange((NSUInteger)first, (NSUInteger)(last - first + 1))] options:0 error:NULL];
+                NSDictionary *si = [json isKindOfClass:[NSDictionary class]] && [json[@"songInfo"] isKindOfClass:[NSDictionary class]] ? json[@"songInfo"] : nil;
+                NSDictionary *show = [si[@"show"] isKindOfClass:[NSDictionary class]] ? si[@"show"] : nil;
+                NSString *program = RTStr(show[@"prg_title"]);
+                if (program.length) return @{ @"title": program, @"artist": @"" };
+            }
+            p += 10 + size;
+        }
+        pos = end;
+    }
+    return nil;
+}
+
 + (NSString *)sentence:(NSString *)text
 {
     NSString *t = [text ?: @"" stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -226,6 +280,45 @@ static BOOL RTIsUpperWord(NSString *w)
     return nil;
 }
 
+- (void)pollRTL:(NSString *)playlist generation:(NSUInteger)generation depth:(NSUInteger)depth
+{
+    __weak typeof(self) weakSelf = self;
+    NSURL *url = [NSURL URLWithString:playlist];
+    [[self.session dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *text = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+        NSURL *base = response.URL ?: url;
+        NSString *lastURI = nil;
+        BOOL master = [text containsString:@"#EXT-X-STREAM-INF"];
+        for (NSString *line in [text componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+            NSString *l = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+            if (!l.length || [l hasPrefix:@"#"]) continue;
+            lastURI = l;
+            if (master) break;   // la prima variante
+        }
+        NSString *next = lastURI ? [NSURL URLWithString:lastURI relativeToURL:base].absoluteString : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf || strongSelf.generation != generation || !next) return;
+            if (master) {
+                if (depth < 2) [strongSelf pollRTL:next generation:generation depth:depth + 1];
+                return;
+            }
+            // dell'ultimo segmento bastano i primi 32 KB, dove sono i tag
+            NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:next]];
+            [req setValue:@"bytes=0-32767" forHTTPHeaderField:@"Range"];
+            [[strongSelf.session dataTaskWithRequest:req completionHandler:^(NSData *seg, NSURLResponse *r2, NSError *e2) {
+                NSDictionary *song = [RTOnAir songFromRTLSegment:seg];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    typeof(self) s = weakSelf;
+                    if (!s || s.generation != generation || !song) return;
+                    if ([song[@"artist"] length]) [s.delegate onAirSong:song[@"title"] artist:song[@"artist"] cover:song[@"cover"]];
+                    else [s.delegate onAirProgram:song[@"title"] cover:nil];   // parlato o pubblicità: torna il programma
+                });
+            }] resume];
+        });
+    }] resume];
+}
+
 - (void)startWithSource:(NSString *)source
 {
     [self stop];
@@ -249,6 +342,10 @@ static BOOL RTIsUpperWord(NSString *w)
     NSString *source = self.source;
     if (!source) return;
     NSUInteger generation = self.generation;
+    if ([source hasPrefix:@"rtl:"]) {
+        [self pollRTL:[source substringFromIndex:4] generation:generation depth:0];
+        return;
+    }
     NSURL *url;
     BOOL rai = [source hasPrefix:@"rai:"];
     BOOL paradise = [source hasPrefix:@"rp:"];

@@ -37,6 +37,16 @@ namespace RadioTray
             }
             catch (Json.JsonException) { return null; }
             if (json == null) return null;
+            // RTL 102.5 e Radiofreccia: {"songInfo": {"present": {"class": "Music", "mus_sng_title", "mus_art_name"…}}}
+            if (json.TryGetValue("songInfo", out var si))
+            {
+                var present = (si as System.Collections.Generic.Dictionary<string, object>)?.TryGetValue("present", out var p) == true
+                              ? p as System.Collections.Generic.Dictionary<string, object> : null;
+                string P(string key) => present != null && present.TryGetValue(key, out var v) && v is string s ? s.Trim() : "";
+                if (P("class") != "Music" || P("mus_sng_title").Length == 0) return null;
+                string big = P("mus_sng_itunescoverbig");
+                return (P("mus_sng_title"), P("mus_art_name"), big.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? big : null);
+            }
             string Str(string key) => json.TryGetValue(key, out var v) && v is string s ? s.Trim() : "";
             string type = Str("type").ToLowerInvariant();
             if (type.Length > 0 && type != "song") return null;

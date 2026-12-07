@@ -33,6 +33,16 @@ NSString *RTTruncate(NSString *text, NSUInteger max)
     id json = [NSJSONSerialization JSONObjectWithData:[data subdataWithRange:NSMakeRange((NSUInteger)first, (NSUInteger)(last - first + 1))]
                                               options:0 error:NULL];
     if (![json isKindOfClass:[NSDictionary class]]) return nil;
+    // RTL 102.5 e Radiofreccia: {"songInfo": {"present": {"class": "Music", "mus_sng_title", "mus_art_name"…}}}
+    if (json[@"songInfo"]) {
+        NSDictionary *si = [json[@"songInfo"] isKindOfClass:[NSDictionary class]] ? json[@"songInfo"] : nil;
+        NSDictionary *p = [si[@"present"] isKindOfClass:[NSDictionary class]] ? si[@"present"] : nil;
+        NSString *(^pstr)(NSString *) = ^NSString *(NSString *key) { id v = p[key]; return [v isKindOfClass:[NSString class]] ? RTTrim(v) : @""; };
+        if (![pstr(@"class") isEqualToString:@"Music"] || pstr(@"mus_sng_title").length == 0) return nil;
+        NSMutableDictionary *out = [@{ @"title": pstr(@"mus_sng_title"), @"artist": pstr(@"mus_art_name") } mutableCopy];
+        if ([pstr(@"mus_sng_itunescoverbig").lowercaseString hasPrefix:@"http"]) out[@"cover"] = pstr(@"mus_sng_itunescoverbig");
+        return out;
+    }
     NSString *(^str)(NSString *) = ^NSString *(NSString *key) {
         id v = json[key];
         return [v isKindOfClass:[NSString class]] ? RTTrim(v) : @"";

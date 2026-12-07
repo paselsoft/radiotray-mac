@@ -11,7 +11,7 @@ namespace RadioTray
     /// </summary>
     internal sealed class OnAirPoller : IDisposable
     {
-        private enum Kind { Gedi, RadioItalia, Rai }
+        private enum Kind { Gedi, RadioItalia, Rai, RtlHls }
 
         private readonly SynchronizationContext _ui;
         private CancellationTokenSource _cts;
@@ -34,6 +34,7 @@ namespace RadioTray
             if ((arg = OnAir.ServiceUrl(streamUrl)) != null) kind = Kind.Gedi;
             else if (OnAir.IsRadioItalia(streamUrl)) { kind = Kind.RadioItalia; arg = OnAir.RadioItaliaUrl; }
             else if ((arg = OnAir.RaiChannel(streamUrl)) != null) kind = Kind.Rai;
+            else if ((arg = OnAir.RtlHlsUrl(streamUrl)) != null) kind = Kind.RtlHls;
             else return false;
             var cts = new CancellationTokenSource();
             _cts = cts;
@@ -55,6 +56,35 @@ namespace RadioTray
             int errors = 0;
             while (!ct.IsCancellationRequested)
             {
+                if (kind == Kind.RtlHls)
+                {
+                    try
+                    {
+                        var found = await RtlSongAsync(arg, ct).ConfigureAwait(false);
+                        errors = 0;
+                        if (found != null)
+                        {
+                            var (song, cover) = found.Value;
+                            string key = song.title + "\n" + song.artist + "\n" + cover;
+                            if (key != last && !ct.IsCancellationRequested)
+                            {
+                                last = key;
+                                if (song.artist.Length == 0)   // parlato o pubblicità: torna il programma del palinsesto
+                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Program?.Invoke(song.title, null); }, null);
+                                else
+                                    _ui.Post(_ => { if (!ct.IsCancellationRequested) Song?.Invoke(song.title, song.artist, cover); }, null);
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) { return; }
+                    catch (Exception e)
+                    {
+                        if (++errors == 3) Log.Write("Titoli di RTL non raggiungibili: " + e.Message);
+                    }
+                    try { await Task.Delay(interval, ct).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { return; }
+                    continue;
+                }
                 try
                 {
                     string url = kind == Kind.Rai ? OnAir.RaiScheduleUrl(arg, DateTime.UtcNow) : arg;
@@ -107,6 +137,39 @@ namespace RadioTray
                 try { await Task.Delay(interval, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
             }
+        }
+
+        /// <summary>Il brano dall'ultimo segmento dello stream HLS ufficiale: si leggono solo i primi 32 KB.</summary>
+        private static async Task<((string title, string artist) song, string cover)?> RtlSongAsync(string url, CancellationToken ct)
+        {
+            var uri = new Uri(url);
+            for (int depth = 0; depth < 3; depth++)
+            {
+                HlsPlaylist list;
+                using (var r = await Net.GetHeadersAsync(uri, false, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) return null;
+                    var baseUri = r.RequestMessage?.RequestUri ?? uri;
+                    list = HlsPlaylist.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false), baseUri);
+                }
+                if (list.IsMaster) { uri = new Uri(list.Variants[0].Url); continue; }
+                if (list.Segments.Count == 0) return null;
+                using (var r = await Net.GetHeadersAsync(new Uri(list.Segments[list.Segments.Count - 1].Url), false, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) return null;
+                    var buf = new byte[32768];
+                    int n = 0;
+                    using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    {
+                        int k;
+                        while (n < buf.Length && (k = await s.ReadAsync(buf, n, buf.Length - n, ct).ConfigureAwait(false)) > 0) n += k;
+                    }
+                    var song = OnAir.SongFromRtlSegment(buf, n, out string cover);
+                    if (song == null) return null;
+                    return (song.Value, cover);
+                }
+            }
+            return null;
         }
 
         public void Dispose() => Stop();

@@ -23,6 +23,61 @@ namespace RadioTray
             return null;
         }
 
+        /// <summary>
+        /// RTL 102.5 e Radiofreccia: lo stream Shoutcast manda solo il nome, ma lo stream HLS del loro lettore ufficiale
+        /// porta in ogni segmento il brano (ID3 con JSON "songInfo"). Per questi indirizzi: la playlist da leggere, o null.
+        /// </summary>
+        public static string RtlHlsUrl(string streamUrl)
+        {
+            string u = (streamUrl ?? "").ToLowerInvariant().Split('?')[0].TrimEnd('/');
+            // anche le versioni a bitrate diversi: "rtl-1025_48.aac", "radiofreccia.aac"…
+            bool Is(string name) => System.Text.RegularExpressions.Regex.IsMatch(u, @"shoutcast\.com/" + name + @"([_.][^/]*)?$");
+            if (Is("rtl-1025") || u.Contains("msvdn.net/live/s97044836/"))
+                return "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/WjpMtPyNjHwj/playlist_audio.m3u8";
+            if (Is("radiofreccia") || u.Contains("msvdn.net/live/s3160845/"))
+                return "https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S3160845/D6MENOraq6Qy/playlist_audio.m3u8";
+            return null;
+        }
+
+        /// <summary>
+        /// Dai primi byte di un segmento HLS di RTL / Radiofreccia: (titolo, artista) del brano; durante il parlato e la
+        /// pubblicità il programma (artista vuoto); null se i tag non dicono niente.
+        /// </summary>
+        public static (string title, string artist)? SongFromRtlSegment(byte[] d, int count, out string cover)
+        {
+            cover = null;
+            int pos = 0;
+            while (pos < count)
+            {
+                int len = Id3.TagLength(d, pos, count - pos);
+                if (len == 0) break;
+                foreach (var f in Id3.Frames(d, pos, count - pos))
+                {
+                    var song = TrackInfo.StationSongFromData(f.Data);
+                    if (song != null) { cover = song.Value.cover; return (song.Value.title, song.Value.artist); }
+                    string program = RtlProgram(f.Data);
+                    if (program != null) return (program, "");
+                }
+                pos += len;
+            }
+            return null;
+        }
+
+        private static string RtlProgram(byte[] data)
+        {
+            int first = Array.IndexOf(data, (byte)'{'), last = Array.LastIndexOf(data, (byte)'}');
+            if (first < 0 || last <= first) return null;
+            try
+            {
+                var json = Json.Parse(System.Text.Encoding.UTF8.GetString(data, first, last - first + 1)) as Dictionary<string, object>;
+                var si = json != null && json.TryGetValue("songInfo", out var s) ? s as Dictionary<string, object> : null;
+                var show = si != null && si.TryGetValue("show", out var sh) ? sh as Dictionary<string, object> : null;
+                string name = show != null && show.TryGetValue("prg_title", out var t) ? (t as string)?.Trim() : null;
+                return string.IsNullOrEmpty(name) ? null : name;
+            }
+            catch (Json.JsonException) { return null; }
+        }
+
         /// <summary>Servizio "in onda" di Radio Italia: brano, artista e programma.</summary>
         public const string RadioItaliaUrl = "https://www.radioitalia.it/onAir";
 

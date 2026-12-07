@@ -37,6 +37,25 @@ static int checks = 0;
 
 static NSData *D(NSString *s) { return [s dataUsingEncoding:NSUTF8StringEncoding]; }
 
+// tag ID3v2.4 con un frame di testo (codifica UTF-8)
+static NSData *Id3Text(NSString *frameId, NSString *text)
+{
+    NSMutableData *body = [NSMutableData dataWithBytes:"\x03" length:1];
+    [body appendData:D(text)];
+    void (^syncsafe)(NSMutableData *, NSUInteger) = ^(NSMutableData *m, NSUInteger n) {
+        uint8_t b[4] = { (uint8_t)((n >> 21) & 0x7F), (uint8_t)((n >> 14) & 0x7F), (uint8_t)((n >> 7) & 0x7F), (uint8_t)(n & 0x7F) };
+        [m appendBytes:b length:4];
+    };
+    NSMutableData *frame = [NSMutableData dataWithData:D(frameId)];
+    syncsafe(frame, body.length);
+    [frame appendBytes:"\0\0" length:2];
+    [frame appendData:body];
+    NSMutableData *tag = [NSMutableData dataWithBytes:"ID3\x04\0\0" length:6];
+    syncsafe(tag, frame.length);
+    [tag appendData:frame];
+    return tag;
+}
+
 static NSArray *Parse(NSString *text, NSString *ct, NSString **format)
 {
     return [RTPlaylistParser urlsFromData:D(text) contentType:ct
@@ -1295,6 +1314,31 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTOnAir sentence:@"'O SOLE MIO"], @"'O sole mio");
             CHECK_EQ([RTOnAir sentence:@"Sere nere"], @"Sere nere");
             CHECK_EQ([RTOnAir sourceForURLs:@[@"https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=162841"]], @"rai:rai-radio-3");
+            // 1.36.0: RTL 102.5 e Radiofreccia dallo stream HLS del lettore ufficiale
+            CHECK_EQ([RTOnAir rtlPlaylistForURL:@"https://streamingv2.shoutcast.com/rtl-1025"],
+                     @"https://dd782ed59e2a4e86aabf6fc508674b59.msvdn.net/live/S97044836/WjpMtPyNjHwj/playlist_audio.m3u8");
+            CHECK([[RTOnAir rtlPlaylistForURL:@"http://streamingv2.shoutcast.com/RadioFreccia/"] containsString:@"S3160845"]);
+            CHECK([RTOnAir rtlPlaylistForURL:@"https://streamingv2.shoutcast.com/rtl-1025_48.aac"] != nil);
+            CHECK([RTOnAir rtlPlaylistForURL:@"https://streamingv2.shoutcast.com/rtl-1025-bestof"] == nil);
+            CHECK([RTOnAir rtlPlaylistForURL:@"https://icy.unitedradio.it/RMC.aac"] == nil);
+            CHECK([[RTOnAir sourceForURLs:@[@"https://streamingv2.shoutcast.com/rtl-1025"]] hasPrefix:@"rtl:https://"]);
+            {
+                NSString *music = @"{\"songInfo\":{\"show\":{\"prg_title\":\"Miseria e nobiltà\"},\"present\":{\"class\":\"Music\",\"mus_art_name\":\"Avicii\","
+                                   "\"mus_sng_title\":\"Hey Brother\",\"mus_sng_itunescoverbig\":\"https://cloud.rtl.it/a.jpg\"},\"future\":null}}";
+                NSMutableData *seg = [NSMutableData dataWithData:Id3Text(@"PRIV", @"com.apple.streaming.transportStreamTimestamp")];
+                [seg appendData:Id3Text(@"TEXT", music)];
+                [seg appendBytes:"\xFF\xF1\x4C" length:3];
+                NSDictionary *rtl = [RTOnAir songFromRTLSegment:seg];
+                CHECK_EQ(rtl[@"title"], @"Hey Brother");
+                CHECK_EQ(rtl[@"artist"], @"Avicii");
+                CHECK_EQ(rtl[@"cover"], @"https://cloud.rtl.it/a.jpg");
+                NSDictionary *talk = [RTOnAir songFromRTLSegment:Id3Text(@"TEXT", @"{\"songInfo\":{\"show\":{\"prg_title\":\"Miseria e nobiltà\"},\"present\":{\"class\":\"Commercial\"}}}")];
+                CHECK_EQ(talk[@"title"], @"Miseria e nobiltà");
+                CHECK_EQ(talk[@"artist"], @"");
+                CHECK([RTOnAir songFromRTLSegment:Id3Text(@"TIT2", @"qualcosa")] == nil);
+                CHECK([RTOnAir songFromRTLSegment:nil] == nil);
+                CHECK_EQ([RTTrackInfo stationSongFromData:D(music)][@"artist"], @"Avicii");
+            }
             CHECK([RTOnAir sourceForURLs:@[@"http://icecast.unitedradio.it/Virgin.mp3"]] == nil);
             NSDictionary *song = [RTOnAir songFromGediJSON:D(@"{\"title\":\"Affinché nessuno ci cancelli SARAH TOSCANO\",\"author\":\"Say Waaad?\","
                                                             "\"image\":\"https://www.deejay.it/api/pub/covers_sorted/x.jpg\"}")];

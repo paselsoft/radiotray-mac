@@ -31,6 +31,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary<NSString *, NSString *> *)songFromRadioParadiseJSON:(nullable NSData *)data;
 /// {"title", "artist"} dal servizio "onAir" di Radio Italia; senza "artist" (il programma, con "cover") se non c'è un brano (testabile).
 + (nullable NSDictionary<NSString *, NSString *> *)songFromRadioItaliaJSON:(nullable NSData *)data;
+/// RTL 102.5 e Radiofreccia: la playlist HLS del lettore ufficiale (con il brano nei tag ID3) per l'indirizzo della
+/// stazione (anche lo stream Shoutcast, che manda solo il nome); nil per le altre (testabile).
++ (nullable NSString *)rtlPlaylistForURL:(NSString *)url;
+/// Dai primi byte di un segmento di RTL / Radiofreccia: {"title", "artist", "cover"} del brano; durante il parlato e la
+/// pubblicità {"title": programma, "artist": ""}; nil se i tag non dicono niente (testabile).
++ (nullable NSDictionary<NSString *, NSString *> *)songFromRTLSegment:(nullable NSData *)data;
 /// "ESTATE" → "Estate": i titoli tutti maiuscoli diventano normali; gli altri restano come sono (testabile).
 + (NSString *)sentence:(NSString *)text;
 /// {"title", "cover", "next", "nextStart"} del programma Rai in onda in quel momento (immagine quadrata di RaiPlay
