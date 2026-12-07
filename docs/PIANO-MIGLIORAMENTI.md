@@ -73,6 +73,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **41. Sito: brano in onda, brani preferiti, volume per radio**: titolo e cantante dove il browser li riceve (RDS e altre con i titoli nello stream), ☆ nel lettore e scheda "Brani ★", volume ricordato per ogni radio
 - [x] **42. Ponte dei titoli** su Cloudflare Workers (`ponte-titoli/`): brano in onda nel sito anche per RMC, Virgin, R101, 105, Radio Italia, Deejay, Capital e m2o; Radio Subasio dal servizio xdevel
 - [x] **43. Sito: ultimi brani, brano sulle schede, timer**: 🕘 ultimi 10 brani di ogni radio con ☆, "♪ brano" sulle schede In onda (aggiornato ogni minuto), ⏾ timer di spegnimento 15/30/60/90 minuti
+- [x] **44. Sito: tastiera e avvisi**: spazio pausa, ↑ ↓ volume, ← → radio; "Avvisi ★" con una notifica del browser prima dei programmi segnati (quando inizia, 5 o 15 minuti prima)
 
 ## Da fare
 
@@ -80,7 +81,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **44. Sito: tastiera e avvisi**: spazio pausa, ↑ ↓ volume, ← → radio; "Avvisi ★" con una notifica del browser prima dei programmi segnati (quando inizia, 5 o 15 minuti prima)
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
