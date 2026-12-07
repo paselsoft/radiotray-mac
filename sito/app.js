@@ -106,6 +106,12 @@ function songLine(r) {
   return t ? `<div class="song" title="${esc(t.title + (t.artist ? " — " + t.artist : ""))}">♪ ${esc(t.title)}${t.artist ? " — " + esc(t.artist) : ""}</div>` : "";
 }
 
+function songCover(r) {
+  const t = player.radio === r.name ? player.track : cardTracks.get(r.name);
+  return t && t.cover ? t.cover : null;
+}
+const emptyPic = r => songCover(r) ? `<img class="pic" src="${esc(songCover(r))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="pic empty">📻</div>`;
+
 function renderCards() {
   const now = rome();
   const html = radios.map(r => {
@@ -114,18 +120,20 @@ function renderCards() {
     const listen = listenButton(r) + songLine(r);
     const playing = player.radio === r.name ? " playing" : "";
     if (!hasData(r)) {
-      return `<article class="card off${playing}"><div class="pic empty">📻</div><div class="body">${radioLine}
+      return `<article class="card off${playing}">${emptyPic(r)}<div class="body">${radioLine}
         <div class="host">${r.rai ? "Palinsesto di RaiPlay Sound non disponibile" : "Nessun palinsesto"}</div>${listen}</div></article>`;
     }
     const { cur, next, nextDay } = onAir(r, now);
     const nextText = next ? `A seguire${nextDay !== now.day ? " (" + dayLabel(nextDay, now.day).toLowerCase() + ")" : ""} alle ${hhmm(next.s)}: ${esc(next.show.name)}` : "";
     if (!cur) {
-      return `<article class="card off${playing}"><div class="pic empty">📻</div><div class="body">${radioLine}
+      return `<article class="card off${playing}">${emptyPic(r)}<div class="body">${radioLine}
         <div class="host">Solo musica</div>${listen}<div class="next">${nextText}</div></div></article>`;
     }
     const s = cur.show, fav = favorites.has(favKey(r.name, s.name));
     const pct = Math.max(0, Math.min(100, (now.min - cur.s) / (cur.e - cur.s) * 100));
-    const pic = s.cover ? `<img class="pic" src="${esc(s.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="pic empty">🎙️</div>`;
+    // la foto del programma; se il palinsesto non l'ha (RDS), la copertina del brano in onda
+    const picUrl = s.cover || songCover(r);
+    const pic = picUrl ? `<img class="pic" src="${esc(picUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="pic empty">🎙️</div>`;
     return `<article class="card${fav ? " fav" : ""}${playing}">${pic}<div class="body">${radioLine}
       <div class="show"><span>${esc(s.name)}</span><button class="star${fav ? " on" : ""}" data-radio="${esc(r.name)}" data-name="${esc(s.name)}" title="Segna il programma" aria-label="Segna ${esc(s.name)}">${fav ? "★" : "☆"}</button></div>
       ${s.host ? `<div class="host">con ${esc(s.host)}</div>` : ""}
@@ -663,6 +671,7 @@ async function pollCards() {
       else if (HLS_ID3.includes(r.name) && r.stream) t = await trackFromHls(r.stream);
       else return;
       if (t === undefined) return;
+      if (t && !t.cover && t.artist) t.cover = await findCover(t);
       if (t) cardTracks.set(r.name, t); else cardTracks.delete(r.name);
     } catch (e) { /* fonte non raggiungibile: niente brano sulla scheda */ }
   });
