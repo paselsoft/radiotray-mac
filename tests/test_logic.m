@@ -1243,6 +1243,21 @@ int main(int argc, const char *argv[])
             CHECK_EQ([RTPodcasts labelForEpisode:labelled timeZone:utc], @"ven 4 dic · La zanzara");
             CHECK_EQ([RTPodcasts labelForEpisode:@{ @"title": @"Senza data" } timeZone:utc], @"Senza data");
             CHECK_EQ([RTPodcasts shortDate:[NSDate dateWithTimeIntervalSince1970:1796385600] timeZone:utc], @"4 dic");
+            // 1.37.0: orario del programma in onda, puntate dal sito
+            {
+                NSCalendar *cal = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+                cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+                NSDate *at2105 = [NSDate dateWithTimeIntervalSince1970:1796677500];   // lunedì 7/12/2026 21:05 UTC
+                CHECK_EQ([RTShows describeTimesForShow:@{ @"name": @"Effetto notte", @"days": @31, @"slots": @"21:00-22:00" } date:at2105 calendar:cal],
+                         @"21:00–22:00 · mancano 55 min");
+                CHECK([RTShows describeTimesForShow:@{ @"name": @"X", @"days": @31, @"slots": @"06:00-07:00" } date:at2105 calendar:cal] == nil);
+                NSArray *site = [RTPodcasts episodesFromSiteJSON:D(@"{\"radios\":{\"Radio 24\":{\"Smart Car\":[{\"title\":\"Automotive\","
+                    "\"date\":\"2026-12-03T09:00:00+00:00\",\"url\":\"https://podcast-radio24.ilsole24ore.com/a.mp3\",\"image\":null}]}}}") radio:@"Radio 24" show:@"Smart Car"];
+                CHECK(site.count == 1);
+                CHECK_EQ(site[0][@"title"], @"Automotive");
+                CHECK([site[0][@"date"] timeIntervalSince1970] == 1796288400);
+                CHECK([RTPodcasts episodesFromSiteJSON:D(@"<html>") radio:@"Radio 24" show:@"Smart Car"] == nil);
+            }
             // 1.37.0: puntate Rai, durata, tempo
             CHECK([RTPodcasts durationFromString:@"01:03:41"] == 3821);
             CHECK([RTPodcasts durationFromString:@"63:41"] == 3821);

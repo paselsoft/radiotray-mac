@@ -538,6 +538,8 @@ namespace RadioTray
             {
                 _menu.Items.Add(Item("🎙 " + Escape(Truncate(_currentShow.Name)), ShowShows));
                 _menu.Items.Add(Item("    " + Escape(Truncate(_currentShow.Subtitle)), ShowShows));
+                string times = Shows.DescribeTimes(_currentShow, DateTime.Now);
+                if (times != null) _menu.Items.Add(Item("    " + times, ShowShows));
                 if (_nextText != null) _menu.Items.Add(Item("    " + Escape(TrackInfo.Truncate(_nextText, 60)), ShowShows));
                 if (!_currentShow.FromService)
                 {
@@ -1119,7 +1121,8 @@ namespace RadioTray
             bool showOnAir = state == PlayerState.Playing && _track.IsEmpty && _currentShow != null;
             if (showOnAir)
             {
-                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle, _nextText != null ? StationWithFm() + " · " + _nextText : StationWithFm(),
+                string times = Shows.DescribeTimes(_currentShow, DateTime.Now);
+                _nowPlaying.Show(_currentShow.Name, _currentShow.Subtitle + (times != null ? " · " + times : ""), _nextText != null ? StationWithFm() + " · " + _nextText : StationWithFm(),
                                  _player.Format, stateText, true, true, false, _player.Volume,
                                  _currentShow.FromService ? (bool?)null : _settings.FollowedShows.Contains(Shows.FollowKey(_currentShow)),
                                  canFavorite: false);
@@ -1310,6 +1313,7 @@ namespace RadioTray
             }
             if (now >= _nextSync) SyncStations(false);
             if (now >= _nextSchedulesCheck) RefreshSchedules();
+            if (now.Second == 0 && _episode == null && _currentShow != null) UpdateNowPlaying();   // "mancano N min"
             if (_episode != null && _player.State == PlayerState.Playing)
             {
                 SaveEpisodePosition(false);
@@ -1947,10 +1951,19 @@ namespace RadioTray
             {
                 string json = await ImageCache.GetString(Artwork.PodcastSearchUrl(name), CancellationToken.None);
                 string feed = json == null ? null : Podcasts.FeedUrlFromJson(json, name, show.Publisher);
-                if (feed == null) return (null, json == null ? "Apple Podcasts non risponde" : "Podcast non trovato");
-                string xml = await ImageCache.GetString(feed, CancellationToken.None);
-                var list = xml == null ? null : Podcasts.EpisodesFromRss(xml);
-                return (list, list == null ? "Elenco delle puntate non leggibile" : null);
+                List<Episode> list = null;
+                if (feed != null)
+                {
+                    try { string xml = await ImageCache.GetString(feed, CancellationToken.None); list = xml == null ? null : Podcasts.EpisodesFromRss(xml); }
+                    catch (Exception e) { Log.Write($"Feed di «{name}» non letto: {e.Message}"); }
+                }
+                if (list == null)
+                {
+                    // il feed non si legge (rete, certificato…): l'elenco preparato dal sito dei palinsesti
+                    string site = await ImageCache.GetString(Podcasts.SiteEpisodesUrl, CancellationToken.None);
+                    list = site == null ? null : Podcasts.EpisodesFromSiteJson(site, show.Station, show.Name);
+                }
+                return (list, list == null ? (feed == null ? (json == null ? "Apple Podcasts non risponde" : "Podcast non trovato") : "Elenco delle puntate non leggibile") : null);
             });
         }
 

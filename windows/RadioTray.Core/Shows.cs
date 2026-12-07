@@ -83,6 +83,35 @@ namespace RadioTray
             return null;
         }
 
+        /// <summary>La fascia in onda adesso (minuti di inizio e di fine), oppure null.</summary>
+        public static (int start, int end)? SlotOnAir(Show show, DateTime now)
+        {
+            var slots = SlotsFromString(show?.Slots ?? "");
+            if (slots == null) return null;
+            int minute = now.Hour * 60 + now.Minute;
+            int today = Alarm.DayBit(now), yesterday = Alarm.DayBit(now.AddDays(-1));
+            foreach (var (a, b) in slots)
+            {
+                if (a < b ? (show.Days & today) != 0 && minute >= a && minute < b
+                          : ((show.Days & today) != 0 && minute >= a) || ((show.Days & yesterday) != 0 && minute < b))
+                    return (a, b);
+            }
+            return null;
+        }
+
+        /// <summary>"21:00–22:00 · mancano 55 min" del programma in onda; null se non è in onda.</summary>
+        public static string DescribeTimes(Show show, DateTime now)
+        {
+            var slot = SlotOnAir(show, now);
+            if (slot == null) return null;
+            var (a, b) = slot.Value;
+            int minute = now.Hour * 60 + now.Minute;
+            int left = ((b % 1440) - minute + 1440) % 1440;
+            if (left == 0) left = 1440;
+            string Hm(int m) => $"{m / 60 % 24:00}:{m % 60:00}";
+            return $"{Hm(a)}–{Hm(b)} · mancano {left} min";
+        }
+
         /// <summary>
         /// Il primo programma che inizia dopo <paramref name="now"/>, nelle prossime 24 ore (con l'ora di inizio),
         /// oppure null.

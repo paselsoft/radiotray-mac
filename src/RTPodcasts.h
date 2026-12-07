@@ -24,6 +24,10 @@ extern const NSUInteger RTMaxEpisodes;
 + (nullable NSArray<NSDictionary *> *)episodesFromRaiProgramJSON:(nullable NSData *)data max:(NSUInteger)max;
 /// "01:03:41", "63:41" o "3821" → secondi; 0 se non si capisce (testabile).
 + (NSTimeInterval)durationFromString:(nullable NSString *)text;
+/// Le puntate preparate dal sito dei palinsesti (puntate.json, ogni 3 ore), quando il feed non si legge.
+extern NSString *const RTSiteEpisodesURL;
+/// Da puntate.json del sito: le puntate del programma di quella radio; nil se non ci sono (testabile).
++ (nullable NSArray<NSDictionary *> *)episodesFromSiteJSON:(nullable NSData *)data radio:(NSString *)radio show:(NSString *)show;
 /// "1:05:09" o "12:34" (testabile).
 + (NSString *)clock:(NSTimeInterval)seconds;
 /// "4 dic" per il nome della puntata in ascolto.

@@ -965,7 +965,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             if (self.track.isEmpty && self.currentShow) {
                 line1 = self.currentShow[@"name"];
                 line2 = [self.currentShow[@"host"] length] ? [@"con " stringByAppendingString:self.currentShow[@"host"]] : @"in onda adesso";
-                line3 = self.nextShowText;
+                NSString *times = [RTShows describeTimesForShow:self.currentShow date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+                line3 = times && self.nextShowText ? [NSString stringWithFormat:@"%@\n%@", times, self.nextShowText] : (times ?: self.nextShowText);
             } else if (self.track.isEmpty) {
                 line1 = self.onAirProgram ?: @"In riproduzione";
                 if (self.onAirProgram) {
@@ -990,10 +991,12 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
                 attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:0] }]];
     }
     if (line2 && line3) {
-        [status appendAttributedString:[[NSAttributedString alloc]
-            initWithString:[@"\n" stringByAppendingString:RTTruncate(line3, RTMenuLineLength + 8)]
-                attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:[NSFont smallSystemFontSize]],
-                              NSForegroundColorAttributeName: [NSColor secondaryLabelColor] }]];
+        for (NSString *part in [line3 componentsSeparatedByString:@"\n"]) {   // orario e "A seguire" su due righe
+            [status appendAttributedString:[[NSAttributedString alloc]
+                initWithString:[@"\n" stringByAppendingString:RTTruncate(part, RTMenuLineLength + 8)]
+                    attributes:@{ NSFontAttributeName: [NSFont menuFontOfSize:[NSFont smallSystemFontSize]],
+                                  NSForegroundColorAttributeName: [NSColor secondaryLabelColor] }]];
+        }
     }
     self.trackItem.attributedTitle = status;
     self.trackItem.image = state == RTPlayerStatePlaying
@@ -2283,6 +2286,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)tick:(NSTimer *)timer
 {
+    [self updateNowPlaying];   // "mancano N min" del programma in onda
     NSDate *now = [NSDate date];
     NSTimeInterval elapsed = self.lastTick ? [now timeIntervalSinceDate:self.lastTick] : 0;
     self.lastTick = now;
@@ -2843,6 +2847,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     } else if (playing && self.currentShow) {
         title = self.currentShow[@"name"];
         artist = [self.currentShow[@"host"] length] ? [@"con " stringByAppendingString:self.currentShow[@"host"]] : @"in onda adesso";
+        NSString *times = [RTShows describeTimesForShow:self.currentShow date:[NSDate date] calendar:[NSCalendar currentCalendar]];
+        if (times) artist = [NSString stringWithFormat:@"%@ · %@", artist, times];
     } else if (playing) {
         title = self.onAirProgram ?: @"In riproduzione";
         if (self.onAirProgram) artist = @"in onda adesso";
@@ -3824,13 +3830,18 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [[session dataTaskWithRequest:req completionHandler:^(NSData *xml, NSURLResponse *r, NSError *e) {
             NSInteger code = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).statusCode : 0;
             NSArray *list = code < 400 ? [RTPodcasts episodesFromRSS:xml max:RTMaxEpisodes] : nil;
-            if (!list) NSLog(@"RadioTray: puntate di «%@» non lette da %@: HTTP %ld, %lu byte, %@", name, feed, (long)code,
-                             (unsigned long)xml.length, e.localizedDescription ?: @"-");
+            if (list) { done(list, nil); return; }
+            NSLog(@"RadioTray: puntate di «%@» non lette da %@: HTTP %ld, %lu byte, %@", name, feed, (long)code,
+                  (unsigned long)xml.length, e.localizedDescription ?: @"-");
             // il motivo nel menu, per capire se è lo scaricamento o la lettura
-            NSString *why = list ? nil : e ? [@"feed non scaricato: " stringByAppendingString:e.localizedDescription]
+            NSString *why = e ? [@"feed non scaricato: " stringByAppendingString:e.localizedDescription]
                           : code >= 400 ? [NSString stringWithFormat:@"feed non scaricato (HTTP %ld)", (long)code]
                           : [NSString stringWithFormat:@"elenco non leggibile (%lu byte)", (unsigned long)xml.length];
-            done(list, why);
+            // ripiego: l'elenco preparato dal sito dei palinsesti (GitHub, certificato riconosciuto anche da macOS 10.13)
+            [[session dataTaskWithURL:[NSURL URLWithString:RTSiteEpisodesURL] completionHandler:^(NSData *site, NSURLResponse *r2, NSError *e2) {
+                NSArray *fromSite = [RTPodcasts episodesFromSiteJSON:site radio:show[@"station"] ?: @"" show:show[@"name"] ?: @""];
+                done(fromSite, fromSite ? nil : why);
+            }] resume];
         }] resume];
     }] resume];
 }

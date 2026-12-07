@@ -2,6 +2,7 @@
 #import "RTArtwork.h"
 
 const NSUInteger RTMaxEpisodes = 5;
+NSString *const RTSiteEpisodesURL = @"https://paselsoft.github.io/radiotray-mac/puntate.json";
 
 @implementation RTPodcasts
 
@@ -117,6 +118,26 @@ static NSString *RTXMLText(NSString *s)
         return [db compare:da];
     }];
     return sorted.count > max ? [sorted subarrayWithRange:NSMakeRange(0, max)] : sorted;
+}
+
++ (NSArray<NSDictionary *> *)episodesFromSiteJSON:(NSData *)data radio:(NSString *)radio show:(NSString *)show
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    id radios = [root isKindOfClass:[NSDictionary class]] ? root[@"radios"] : nil;
+    id shows = [radios isKindOfClass:[NSDictionary class]] ? radios[radio ?: @""] : nil;
+    id list = [shows isKindOfClass:[NSDictionary class]] ? shows[show ?: @""] : nil;
+    if (![list isKindOfClass:[NSArray class]]) return nil;
+    NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+    NSMutableArray *out = [NSMutableArray array];
+    for (id o in list) {
+        if (![o isKindOfClass:[NSDictionary class]] || ![o[@"url"] isKindOfClass:[NSString class]] || ![[o[@"url"] lowercaseString] hasPrefix:@"http"]) continue;
+        NSMutableDictionary *e = [NSMutableDictionary dictionaryWithDictionary:@{ @"url": o[@"url"], @"title": [o[@"title"] isKindOfClass:[NSString class]] ? o[@"title"] : @"" }];
+        if ([o[@"image"] isKindOfClass:[NSString class]] && [o[@"image"] hasPrefix:@"http"]) e[@"image"] = o[@"image"];
+        NSDate *d = [o[@"date"] isKindOfClass:[NSString class]] ? [iso dateFromString:o[@"date"]] : nil;
+        if (d) e[@"date"] = d;
+        [out addObject:e];
+    }
+    return out.count ? out : nil;
 }
 
 + (NSTimeInterval)durationFromString:(NSString *)text

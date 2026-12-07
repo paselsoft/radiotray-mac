@@ -176,6 +176,31 @@ namespace RadioTray
                        .Take(max).Select(x => x.e).ToList();
         }
 
+        /// <summary>Le puntate preparate dal sito dei palinsesti (puntate.json, ogni 3 ore), quando il feed non si legge.</summary>
+        public const string SiteEpisodesUrl = "https://paselsoft.github.io/radiotray-mac/puntate.json";
+
+        /// <summary>Da puntate.json del sito: le puntate del programma di quella radio; null se non ci sono.</summary>
+        public static List<Episode> EpisodesFromSiteJson(string json, string radio, string show)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            var radios = root != null && root.TryGetValue("radios", out var r) ? r as Dictionary<string, object> : null;
+            var shows = radios != null && radios.TryGetValue(radio ?? "", out var s) ? s as Dictionary<string, object> : null;
+            if (shows == null || !(shows.TryGetValue(show ?? "", out var l) && l is List<object> list)) return null;
+            var output = new List<Episode>();
+            foreach (var o in list.OfType<Dictionary<string, object>>())
+            {
+                string Str(string k) => o.TryGetValue(k, out var v) ? (v as string ?? "").Trim() : "";
+                if (!Str("url").StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
+                var e = new Episode { Title = Str("title"), Url = Str("url"), Image = Str("image").StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Str("image") : null };
+                if (DateTime.TryParse(Str("date"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d))
+                    e.Date = DateTime.SpecifyKind(d, DateTimeKind.Utc);
+                output.Add(e);
+            }
+            return output.Count > 0 ? output : null;
+        }
+
         /// <summary>"1:05:09" o "12:34" per mostrare posizione e durata.</summary>
         public static string Clock(double seconds)
         {

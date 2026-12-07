@@ -199,6 +199,25 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return nil;
 }
 
++ (NSString *)describeTimesForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar
+{
+    if (![show isKindOfClass:[NSDictionary class]] || ![show[@"slots"] isKindOfClass:[NSString class]]) return nil;
+    NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:date];
+    NSInteger now = c.hour * 60 + c.minute;
+    NSUInteger today = RTDayBit(date, calendar), yesterday = RTDayBit([date dateByAddingTimeInterval:-24 * 3600], calendar);
+    NSUInteger days = [show[@"days"] unsignedIntegerValue];
+    for (NSArray<NSNumber *> *slot in [self slotsFromString:show[@"slots"]] ?: @[]) {
+        NSInteger a = slot[0].integerValue, b = slot[1].integerValue;
+        BOOL on = a < b ? ((days & today) && now >= a && now < b) : (((days & today) && now >= a) || ((days & yesterday) && now < b));
+        if (!on) continue;
+        NSInteger left = ((b % 1440) - now + 1440) % 1440;
+        if (left == 0) left = 1440;
+        return [NSString stringWithFormat:@"%02ld:%02ld–%02ld:%02ld · mancano %ld min", (long)(a / 60 % 24), (long)(a % 60),
+                                          (long)(b / 60 % 24), (long)(b % 60), (long)left];
+    }
+    return nil;
+}
+
 + (NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar
 {
     NSDictionary *best = nil;

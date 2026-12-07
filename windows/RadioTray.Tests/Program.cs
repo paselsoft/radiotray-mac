@@ -348,6 +348,25 @@ static class Program
         Eq(AudioFormat.Mp3Bitrate(new byte[100], 100), 0);
     }
 
+    static void TestShowTimes()
+    {
+        var show = new Show { Name = "Effetto notte", Days = 31, Slots = "21:00-22:00", BuiltIn = true, Station = "Radio 24" };
+        Eq(Shows.DescribeTimes(show, new DateTime(2026, 12, 7, 21, 5, 0)), "21:00–22:00 · mancano 55 min");
+        Check(Shows.DescribeTimes(show, new DateTime(2026, 12, 7, 22, 0, 0)) == null);
+        var night = new Show { Name = "Notte", Days = 1, Slots = "23:00-02:00" };
+        Eq(Shows.DescribeTimes(night, new DateTime(2026, 12, 8, 1, 30, 0)), "23:00–02:00 · mancano 30 min");   // martedì notte, iniziato lunedì
+        var midnight = new Show { Name = "Fino a mezzanotte", Days = 127, Slots = "21:00-24:00" };
+        Eq(Shows.DescribeTimes(midnight, new DateTime(2026, 12, 7, 23, 59, 0)), "21:00–00:00 · mancano 1 min");
+        string site = "{\"generated\":\"x\",\"radios\":{\"Radio 24\":{\"Smart Car\":[{\"title\":\"Automotive\",\"date\":\"2026-12-03T09:00:00+00:00\"," +
+                      "\"url\":\"https://podcast-radio24.ilsole24ore.com/a.mp3\",\"image\":null}]}}}";
+        var eps = Podcasts.EpisodesFromSiteJson(site, "Radio 24", "Smart Car");
+        Eq(eps.Count, 1);
+        Eq(eps[0].Title, "Automotive");
+        Eq(eps[0].Date, new DateTime(2026, 12, 3, 9, 0, 0, DateTimeKind.Utc));
+        Check(Podcasts.EpisodesFromSiteJson(site, "Radio 24", "Altro") == null);
+        Check(Podcasts.EpisodesFromSiteJson("<html>", "Radio 24", "Smart Car") == null);
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1512,6 +1531,7 @@ static class Program
         TestRtlTitles();
         TestTracksSync();
         TestEpisodePlayback();
+        TestShowTimes();
         TestTrackInfo();
         TestIcy();
         TestStationName();
