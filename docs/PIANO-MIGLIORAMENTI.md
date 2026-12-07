@@ -75,6 +75,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **43. Sito: ultimi brani, brano sulle schede, timer**: 🕘 ultimi 10 brani di ogni radio con ☆, "♪ brano" sulle schede In onda (aggiornato ogni minuto), ⏾ timer di spegnimento 15/30/60/90 minuti
 - [x] **44. Sito: tastiera e avvisi**: spazio pausa, ↑ ↓ volume, ← → radio; "Avvisi ★" con una notifica del browser prima dei programmi segnati (quando inizia, 5 o 15 minuti prima)
 - [x] **45. Sito: riascolta e copertine grandi**: ultime 5 puntate dei programmi di Radio 24 (puntate.json preparato dal workflow), lettore con −30/+30 secondi, tempo e "riprendi da dove eri"; copertine 600×600 dal catalogo di Apple per i brani che arrivano senza
+- [x] **46. Titoli di RTL 102.5 e Radiofreccia nell'app**, dallo stream HLS del loro lettore ufficiale (1.36)
+- [x] **47. Brani preferiti condivisi tra app e sito**, nello stesso Gist della sincronizzazione delle stazioni (1.36)
 
 ## Da fare
 
@@ -82,8 +84,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- [ ] 🚧 **46. Titoli di RTL 102.5 e Radiofreccia nell'app**, dallo stream HLS del loro lettore ufficiale
-- [ ] 🚧 **47. Brani preferiti condivisi tra app e sito**, nello stesso Gist della sincronizzazione delle stazioni
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
