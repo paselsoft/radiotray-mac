@@ -71,6 +71,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **28. Trascina e ascolta**: link e file .pls/.m3u sulla finestra In riproduzione (sul Mac anche sull'icona e doppio clic sui file) (1.35)
 - [x] **32a. Riascolta l'ultima puntata**: le ultime 5 puntate dei programmi di Radio 24 accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti (1.35)
 - [x] **41. Sito: brano in onda, brani preferiti, volume per radio**: titolo e cantante dove il browser li riceve (RDS e altre con i titoli nello stream), ☆ nel lettore e scheda "Brani ★", volume ricordato per ogni radio
+- [x] **42. Ponte dei titoli** su Cloudflare Workers (`ponte-titoli/`): brano in onda nel sito anche per RMC, Virgin, R101, 105, Radio Italia, Deejay, Capital e m2o; Radio Subasio dal servizio xdevel
 
 ## Da fare
 
