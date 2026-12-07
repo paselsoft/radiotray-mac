@@ -326,6 +326,11 @@ qualità, stazione, artista e, se stretta, la copertina.
   ("link" = pubblicità). ICY: ogni 20 s una connessione breve con `Icy-MetaData: 1` che legge solo StreamTitle; i server
   che non lo permettono al browser (unitedradio, shoutcast, Rai) si saltano. Le pagine "in onda" di Deejay, Capital,
   m2o e Radio Italia non hanno CORS: dal sito non si leggono.
+- Verifica di tutte le radio (7 dicembre): titoli leggibili dal browser solo per RDS (ID3 nell'HLS) e Radio Subasio
+  (`meta1.xdevel.com/song/group/radiosubasio`, con CORS). RMC, Virgin e Subasio hanno i titoli nell'ICY ma i server
+  unitedradio non accettano `Icy-MetaData` dal browser; 105, R101, RTL, Radiofreccia e Kiss Kiss nell'ICY mandano solo
+  il nome o lo slogan; i servizi dei siti (Mediaset `getStreamInfo`, Radio Italia `onAir`, GEDI `onair`) sono senza CORS;
+  Radio 24, Deejay, Capital, m2o e Radio Italia non hanno titoli nell'HLS; Rai niente titoli.
 - localStorage: `volumi` (radio → 0–100), `brani` (☆ nel lettore, scheda "Brani ★" con link a YouTube Music e Spotify).
 
 ### Sito: ascolta la diretta (senza nuova versione dell'app)

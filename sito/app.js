@@ -298,7 +298,8 @@ async function listenTo(name) {
   } catch (e) {
     if (player.radio === name) showError(e.name === "NotAllowedError" ? "premi ▶ per ascoltare" : (e.message || "diretta non disponibile"));
   }
-  if (player.radio === name && !isHls) startIcy(name, r.stream);
+  if (player.radio === name && TITLE_SERVICES[name]) startService(name, TITLE_SERVICES[name]);
+  else if (player.radio === name && !isHls) startIcy(name, r.stream);
   renderAll();
 }
 
@@ -517,6 +518,31 @@ function fromStreamTitle(text) {
 function cleanTrack(title, artist, cover) {
   title = String(title || "").trim(); artist = String(artist || "").trim();
   return title ? { title, artist, cover } : null;
+}
+
+// servizi "in onda" che il browser può leggere (gli altri siti non lo permettono): ogni 20 secondi
+const TITLE_SERVICES = {
+  "Radio Subasio": {
+    url: "https://meta1.xdevel.com/song/group/radiosubasio",
+    pick: j => {
+      const s = j && j.result && j.result["radio-subasio"];
+      if (!s || !s.title || !s.artist || /subasio/i.test(s.artist)) return null;
+      const cover = /^https:/.test(s.artworkLarge || "") && !/\/radio-subasio\.jpg$/.test(s.artworkLarge) ? s.artworkLarge : null;
+      return cleanTrack(s.title, s.artist, cover);
+    },
+  },
+};
+function startService(name, service) {
+  let stopped = false, timer = null;
+  const tick = async () => {
+    try {
+      const j = await (await fetch(service.url, { cache: "no-store" })).json();
+      if (!stopped && player.radio === name) setTrack(service.pick(j));
+    } catch (e) { /* riprova al prossimo giro */ }
+    if (!stopped) timer = setTimeout(tick, 20000);
+  };
+  player.icy = { stop() { stopped = true; clearTimeout(timer); } };
+  tick();
 }
 
 // titoli ICY delle web radio classiche: una connessione breve ogni 20 secondi che legge solo il titolo.
