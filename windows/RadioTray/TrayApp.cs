@@ -787,17 +787,57 @@ namespace RadioTray
         #region Ricerca ed editor delle stazioni
 
         /// <summary>Ascolta un indirizzo che non è nell'elenco (ricerca, prova dall'editor).</summary>
-        private void PlayUrl(string name, string url)
+        private void PlayUrl(string name, string url) => PlayUrl(name, url, null);
+
+        private void PlayUrl(string name, string url, List<string> mirrors)
         {
             _group = null;
             _station = string.IsNullOrEmpty(name) ? new Uri(url).Host : name;
             _url = url;
             _direct = false;
             _notifications = true;
-            _mirrors = new List<string>();
+            _mirrors = mirrors ?? new List<string>();
             _image = null;
             _openedUrl = true;
             Play();
+        }
+
+        /// <summary>
+        /// Trascina e ascolta: un file .pls / .m3u o un link lasciato sulla finestra In riproduzione parte subito;
+        /// dal menu poi "Aggiungi … alle stazioni".
+        /// </summary>
+        private void PlayDropped(string[] files, string text)
+        {
+            string file = files?.FirstOrDefault();
+            if (file != null)
+            {
+                if (!PlaylistParser.IsPlaylistFileName(file))
+                {
+                    Notify("Trascina e ascolta", "Si possono trascinare un link a una radio o un file .pls / .m3u", ToolTipIcon.Warning, force: true);
+                    return;
+                }
+                List<PlaylistStation> stations;
+                string problem;
+                try { stations = PlaylistParser.StationsFromPlaylistData(File.ReadAllBytes(file), file, out problem); }
+                catch (Exception e) { stations = null; problem = e.Message; }
+                if (stations == null)
+                {
+                    Notify("Trascina e ascolta", problem, ToolTipIcon.Warning, force: true);
+                    return;
+                }
+                Log.Write($"Trascinato {Path.GetFileName(file)}: {stations.Count} stazioni, ascolto «{stations[0].Name}»");
+                PlayUrl(stations[0].Name, stations[0].Url, stations[0].Mirrors);
+                return;
+            }
+            string link = PlaylistParser.LinkFromText(text);
+            if (link == null)
+            {
+                Notify("Trascina e ascolta", "Nel testo trascinato non c'è un indirizzo web", ToolTipIcon.Warning, force: true);
+                return;
+            }
+            Log.Write("Trascinato il link " + link);
+            _settings.LastOpenedUrl = link;
+            PlayUrl(null, link);
         }
 
         private void ShowSearch()
@@ -960,6 +1000,7 @@ namespace RadioTray
                 _nowPlaying.OpenSite += () => { if (_url != null && _station != null) OpenStationSite(); };
                 _nowPlaying.Follow += () => { if (_currentShow != null && !_currentShow.FromService) ToggleFollow(_currentShow); };
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
+                _nowPlaying.Dropped += PlayDropped;
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
                 _nowPlaying.FormClosing += (s, e) =>
                 {

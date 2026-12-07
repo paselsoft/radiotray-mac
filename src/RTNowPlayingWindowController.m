@@ -44,6 +44,7 @@ static NSColor *RTColor(NSString *hex);
     panel.contentMinSize = NSMakeSize(300, 112);   // la più piccola: titolo, comandi e volume
     if ((self = [super initWithWindow:panel])) {
         panel.delegate = self;
+        [panel registerForDraggedTypes:@[NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString]];
         [self buildContent];
         [self setFloating:floating];
         [self placeWindow];
@@ -493,6 +494,18 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 - (void)windowWillClose:(NSNotification *)notification
 {
     [self.delegate nowPlayingClosed];
+}
+
+#pragma mark - Trascina e ascolta (la finestra passa al suo delegato i messaggi del trascinamento)
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender
+{
+    return NSDragOperationCopy;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
+{
+    return [self.delegate nowPlayingDropped:[sender draggingPasteboard]];
 }
 
 @end

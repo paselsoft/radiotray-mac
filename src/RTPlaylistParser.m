@@ -314,4 +314,25 @@ static NSString *RTOneLine(NSString *s)
     return out;
 }
 
++ (NSString *)linkFromText:(NSString *)text
+{
+    NSCharacterSet *trim = [NSCharacterSet characterSetWithCharactersInString:@"<>\"' \t"];
+    for (NSString *raw in RTLines(text ?: @"")) {
+        NSString *line = [raw stringByTrimmingCharactersInSet:trim];
+        NSString *lower = line.lowercaseString;
+        if (!([lower hasPrefix:@"http://"] || [lower hasPrefix:@"https://"])) continue;
+        NSRange space = [line rangeOfCharacterFromSet:[NSCharacterSet whitespaceCharacterSet]];
+        if (space.location != NSNotFound) line = [line substringToIndex:space.location];
+        NSURL *url = [NSURL URLWithString:line];
+        if (url.host.length) return line;
+    }
+    return nil;
+}
+
++ (BOOL)isPlaylistFileName:(NSString *)fileName
+{
+    NSString *ext = fileName.pathExtension.lowercaseString;
+    return [@[@"pls", @"m3u", @"m3u8", @"xspf", @"asx"] containsObject:ext];
+}
+
 @end

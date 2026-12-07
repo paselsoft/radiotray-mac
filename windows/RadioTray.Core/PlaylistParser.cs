@@ -197,6 +197,131 @@ namespace RadioTray
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Stazioni di un file .pls / .m3u (aperto o trascinato), come stationsFromPlaylistData: della versione Mac.
+        /// Le voci con lo stesso titolo (o senza titolo) sono server di riserva della stessa radio: una stazione sola.
+        /// fileName: nome del file, usato come nome quando la playlist non ne ha. null se non è una playlist;
+        /// problem spiega il motivo in italiano.
+        /// </summary>
+        public static List<PlaylistStation> StationsFromPlaylistData(byte[] data, string fileName, out string problem)
+        {
+            problem = null;
+            string text = TextFromData(data);
+            if (text == null) { problem = "Il file non è una playlist (sembra audio o un file binario)."; return null; }
+            string lower = text.ToLowerInvariant();
+            if (lower.Contains("#ext-x-"))
+            {
+                problem = "È una playlist HLS (.m3u8): va aperta con il suo indirizzo web, non come file.";
+                return null;
+            }
+            var entries = new List<KeyValuePair<string, string>>();   // titolo, indirizzo nell'ordine del file
+            if (lower.Contains("[playlist]"))
+            {
+                var files = new Dictionary<string, string>();
+                var titles = new Dictionary<string, string>();
+                var order = new List<string>();
+                foreach (var line in Lines(text))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq < 0) continue;
+                    string key = line.Substring(0, eq).ToLowerInvariant();
+                    string value = line.Substring(eq + 1).Trim();
+                    if (key.StartsWith("file", StringComparison.Ordinal))
+                    {
+                        string u = Resolve(value, null);
+                        if (u != null) { files[key.Substring(4)] = u; order.Add(key.Substring(4)); }
+                    }
+                    else if (key.StartsWith("title", StringComparison.Ordinal)) titles[key.Substring(5)] = value;
+                }
+                foreach (var n in order) entries.Add(new KeyValuePair<string, string>(titles.TryGetValue(n, out var t) ? t : "", files[n]));
+            }
+            else
+            {
+                string pending = "";
+                foreach (var line in Lines(text))
+                {
+                    if (line.ToLowerInvariant().StartsWith("#extinf", StringComparison.Ordinal))
+                    {
+                        int comma = line.IndexOf(',');
+                        pending = comma < 0 ? "" : line.Substring(comma + 1);
+                        continue;
+                    }
+                    if (line.StartsWith("#", StringComparison.Ordinal)) continue;
+                    string u = Resolve(line, null);
+                    if (u == null) continue;
+                    entries.Add(new KeyValuePair<string, string>(pending, u));
+                    pending = "";
+                }
+                if (entries.Count == 0)
+                {
+                    // forse ASX o XSPF: gli indirizzi senza titoli
+                    foreach (var u in UrlsFromData(data, null, null, out _) ?? new List<string>()) entries.Add(new KeyValuePair<string, string>("", u));
+                }
+            }
+            if (entries.Count == 0) { problem = "Nel file non c'è nessun indirizzo web di una radio."; return null; }
+
+            var result = new List<PlaylistStation>();
+            string fallback = NameFromFileName(fileName);
+            foreach (var e in entries)
+            {
+                string title = Regex.Replace(e.Key.Trim(), "^\\(#\\d+[^)]*\\)\\s*", "").Trim();
+                string tl = title.ToLowerInvariant();
+                if (tl.StartsWith("http://", StringComparison.Ordinal) || tl.StartsWith("https://", StringComparison.Ordinal)) title = "";
+                string name = title.Length > 0 ? title : (result.Count > 0 ? result[0].Name : fallback);
+                var same = result.FirstOrDefault(r => r.Name == name);
+                if (same != null)
+                {
+                    if (same.Url != e.Value && !same.Mirrors.Contains(e.Value)) same.Mirrors.Add(e.Value);
+                    continue;
+                }
+                result.Add(new PlaylistStation { Name = name, Url = e.Value });
+            }
+            return result;
+        }
+
+        private static string NameFromFileName(string fileName)
+        {
+            string n = fileName ?? "";
+            n = n.Substring(n.LastIndexOfAny(new[] { '/', '\\' }) + 1);   // anche C:\… quando i test girano su Linux
+            if (n.LastIndexOf('.') > 0) n = n.Substring(0, n.LastIndexOf('.'));
+            n = n.Replace('_', ' ').Replace('-', ' ');
+            n = Regex.Replace(n, " {2,}", " ").Trim();
+            return n.Length > 0 ? n : "Stazione importata";
+        }
+
+        /// <summary>
+        /// L'indirizzo web in un testo trascinato o incollato (un link dal browser, anche "<https://…>" o con altre righe):
+        /// il primo http/https; null se non c'è.
+        /// </summary>
+        public static string LinkFromText(string text)
+        {
+            foreach (var raw in Lines(text ?? ""))
+            {
+                string line = raw.Trim().Trim('<', '>', '"', '\'').Trim();
+                string lower = line.ToLowerInvariant();
+                if (!(lower.StartsWith("http://", StringComparison.Ordinal) || lower.StartsWith("https://", StringComparison.Ordinal))) continue;
+                int space = line.IndexOfAny(new[] { ' ', '\t' });
+                if (space > 0) line = line.Substring(0, space);
+                if (Uri.TryCreate(line, UriKind.Absolute, out var uri) && uri.Host.Length > 0) return line;
+            }
+            return null;
+        }
+
+        /// <summary>I file che si possono trascinare o aprire come playlist.</summary>
+        public static bool IsPlaylistFileName(string fileName)
+        {
+            string ext = System.IO.Path.GetExtension(fileName ?? "").ToLowerInvariant();
+            return ext == ".pls" || ext == ".m3u" || ext == ".m3u8" || ext == ".xspf" || ext == ".asx";
+        }
+
         private static string OneLine(string s) => (s ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+    }
+
+    /// <summary>Una stazione letta da un file .pls / .m3u.</summary>
+    public sealed class PlaylistStation
+    {
+        public string Name;
+        public string Url;
+        public List<string> Mirrors = new List<string>();
     }
 }

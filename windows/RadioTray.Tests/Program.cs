@@ -143,6 +143,38 @@ static class Program
         Check(u != null && u.Count == 0);
     }
 
+    static void TestDroppedPlaylists()
+    {
+        var st = PlaylistParser.StationsFromPlaylistData(D("[playlist]\nNumberOfEntries=3\n" +
+            "File1=http://a.example/stream\nTitle1=(#1 - 12/500) Radio Paradise\n" +
+            "File2=http://b.example/stream\nTitle2=(#2 - 3/500) Radio Paradise\n" +
+            "File3=http://c.example/stream\nVersion=2\n"), "radioparadise.pls", out string problem);
+        Eq(st.Count, 1);
+        Eq(st[0].Name, "Radio Paradise");
+        Eq(st[0].Url, "http://a.example/stream");
+        EqList(st[0].Mirrors, new[] { "http://b.example/stream", "http://c.example/stream" });
+        st = PlaylistParser.StationsFromPlaylistData(D("#EXTM3U\n#EXTINF:-1,Radio Uno\nhttp://x/1\n#EXTINF:-1,Radio Due\nhttps://x/2\n"), "lista.m3u", out _);
+        Eq(st.Count, 2);
+        Eq(st[1].Name, "Radio Due");
+        st = PlaylistParser.StationsFromPlaylistData(D("http://y/live.mp3\r\nhttp://y/backup.mp3\r\n"), @"C:\Scaricati\radio_italia-anni_60.m3u", out _);
+        Eq(st.Count, 1);
+        Eq(st[0].Name, "radio italia anni 60");
+        Check(PlaylistParser.StationsFromPlaylistData(D("#EXTM3U\n#EXT-X-VERSION:3\nseg1.ts\n"), "a.m3u8", out problem) == null);
+        Check(problem.Contains("HLS"));
+        Check(PlaylistParser.StationsFromPlaylistData(D("[playlist]\nNumberOfEntries=0\n"), "x.pls", out problem) == null);
+        Check(PlaylistParser.StationsFromPlaylistData(new byte[] { 0xFF, 0xFB, 0x90, 0 }, "x.pls", out problem) == null);
+
+        Eq(PlaylistParser.LinkFromText("https://icecast.unitedradio.it/r101"), "https://icecast.unitedradio.it/r101");
+        Eq(PlaylistParser.LinkFromText("  <http://a.example.com/live.pls>  "), "http://a.example.com/live.pls");
+        Eq(PlaylistParser.LinkFromText("Radio X\r\nhttp://x.example/stream.mp3 (128k)"), "http://x.example/stream.mp3");
+        Check(PlaylistParser.LinkFromText("ciao") == null);
+        Check(PlaylistParser.LinkFromText("file:///C:/a.pls") == null);
+        Check(PlaylistParser.LinkFromText(null) == null);
+        Check(PlaylistParser.IsPlaylistFileName(@"C:\a\Radio.PLS"));
+        Check(PlaylistParser.IsPlaylistFileName("b.m3u"));
+        Check(!PlaylistParser.IsPlaylistFileName("c.mp3"));
+    }
+
     static void TestM3U()
     {
         var u = Parse("#EXTM3U\n#EXTINF:-1,Radio\nhttp://a.example.com/stream\n\n#commento\nhttps://b.example.com/x.aac\n", "audio/x-mpegurl", out string format);
@@ -1302,6 +1334,7 @@ static class Program
         TestPLS();
         TestM3U();
         TestASXAndXSPF();
+        TestDroppedPlaylists();
         TestTrackInfo();
         TestIcy();
         TestStationName();

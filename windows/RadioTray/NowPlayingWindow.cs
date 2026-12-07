@@ -157,6 +157,32 @@ namespace RadioTray
             ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds); };
             if (hideTitle) SetUpTitleBar();
             LayoutControls();
+            EnableDrop(this);
+        }
+
+        /// <summary>Un link o un file .pls / .m3u trascinato sulla finestra: i file e il testo (uno dei due può essere null).</summary>
+        public event Action<string[], string> Dropped;
+
+        /// <summary>Trascina e ascolta: la finestra e tutti i suoi controlli accettano file e link.</summary>
+        private void EnableDrop(Control control)
+        {
+            control.AllowDrop = true;
+            control.DragEnter += (s, e) =>
+            {
+                bool ok = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(DataFormats.UnicodeText) ||
+                          e.Data.GetDataPresent(DataFormats.Text) || e.Data.GetDataPresent("UniformResourceLocatorW");
+                e.Effect = !ok ? DragDropEffects.None : (e.AllowedEffect & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.Link;
+            };
+            control.DragDrop += (s, e) =>
+            {
+                var files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                string text = e.Data.GetData(DataFormats.UnicodeText) as string ?? e.Data.GetData(DataFormats.Text) as string;
+                if (text == null && e.Data.GetData("UniformResourceLocatorW") is System.IO.MemoryStream ms)
+                    text = System.Text.Encoding.Unicode.GetString(ms.ToArray()).TrimEnd('\0');
+                if (files != null || text != null) BeginInvoke(new Action(() => Dropped?.Invoke(files, text)));
+            };
+            control.ControlAdded += (s, e) => EnableDrop(e.Control);
+            foreach (Control child in control.Controls) EnableDrop(child);
         }
 
         /// <summary>

@@ -45,7 +45,7 @@
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
-@interface RTAppDelegate () <NSMenuDelegate, RTPlayerDelegate, RTMediaKeysDelegate, RTSearchWindowDelegate, RTStationEditorDelegate, RTStationCheckDelegate, RTFavoritesWindowDelegate, RTNowPlayingDelegate, RTAudioWatcherDelegate, RTNetworkWatcherDelegate, RTOnAirDelegate, RTProgramsDelegate, RTArtistWatcherDelegate, RTShowsDelegate, RTRemoteDataSource>
+@interface RTAppDelegate () <NSMenuDelegate, RTPlayerDelegate, RTMediaKeysDelegate, RTSearchWindowDelegate, RTStationEditorDelegate, RTStationCheckDelegate, RTFavoritesWindowDelegate, RTNowPlayingDelegate, RTAudioWatcherDelegate, RTNetworkWatcherDelegate, RTOnAirDelegate, RTProgramsDelegate, RTArtistWatcherDelegate, RTShowsDelegate, RTRemoteDataSource, NSWindowDelegate>
 @property (nonatomic, strong) NSStatusItem *statusItem;
 @property (nonatomic, strong) NSMenu *menu;
 @property (nonatomic, strong) NSMenuItem *trackItem;
@@ -148,6 +148,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, copy, nullable) NSString *currentGroup;
 @property (nonatomic, copy, nullable) NSString *currentStation;
 @property (nonatomic, strong, nullable) RTStation *adhocStation;
+@property (nonatomic, copy, nullable) NSArray<NSString *> *pendingOpenFiles;   // doppio clic su un .pls prima dell'avvio
+@property (nonatomic) BOOL launched;
 @property (nonatomic) BOOL adhocNamed;   // il nome viene dal server (icy-name), non dall'indirizzo
 @property (nonatomic, strong) RTTrackInfo *track;
 @property (nonatomic) BOOL playingNotified;
@@ -197,6 +199,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.menu.autoenablesItems = NO;
     self.statusItem.menu = self.menu;
     [self buildMenu];
+    // trascina e ascolta anche sull'icona nella barra dei menu (la finestra passa il trascinamento al delegato)
+    [self.statusItem.button.window registerForDraggedTypes:@[NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString]];
+    self.statusItem.button.window.delegate = self;
 
     // ricarica automatica quando il file delle stazioni viene salvato
     __weak typeof(self) weakSelf = self;
@@ -278,6 +283,90 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [[NSWorkspace sharedWorkspace].notificationCenter addObserver:self selector:@selector(systemDidWake:)
                                                              name:NSWorkspaceDidWakeNotification object:nil];
     [self refresh];
+    self.launched = YES;
+    if (self.pendingOpenFiles) {
+        NSArray *files = self.pendingOpenFiles;
+        self.pendingOpenFiles = nil;
+        [self playPlaylistFile:files.firstObject];
+    }
+}
+
+#pragma mark - Trascina e ascolta
+
+/// Doppio clic (o "Apri con") su un file .pls / .m3u: arriva anche prima della fine dell'avvio.
+- (void)application:(NSApplication *)sender openFiles:(NSArray<NSString *> *)filenames
+{
+    if (!self.launched) self.pendingOpenFiles = filenames;
+    else [self playPlaylistFile:filenames.firstObject];
+    [sender replyToOpenOrPrint:NSApplicationDelegateReplySuccess];
+}
+
+/// La prima stazione del file parte subito, come "Apri URL…"; dal menu poi "Aggiungi alle stazioni".
+- (BOOL)playPlaylistFile:(NSString *)path
+{
+    if (!path) return NO;
+    if (![RTPlaylistParser isPlaylistFileName:path]) {
+        [self showAlert:@"Trascina e ascolta" text:@"Si possono trascinare un link a una radio o un file .pls / .m3u."];
+        return NO;
+    }
+    NSString *problem = nil;
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    NSArray *stations = data ? [RTPlaylistParser stationsFromPlaylistData:data fileName:path.lastPathComponent problem:&problem] : nil;
+    if (!stations.count) {
+        [self showAlert:[NSString stringWithFormat:@"Impossibile ascoltare «%@»", path.lastPathComponent]
+                   text:problem ?: @"Il file non si può leggere."];
+        return NO;
+    }
+    NSDictionary *first = stations.firstObject;
+    RTStation *station = [RTStation new];
+    station.name = first[@"name"];
+    station.url = first[@"url"];
+    station.mirrors = first[@"mirrors"] ?: @[];
+    self.adhocNamed = YES;   // il nome è quello della playlist
+    [self playStation:station group:nil];
+    return YES;
+}
+
+- (BOOL)playLink:(NSString *)link
+{
+    NSURL *url = [NSURL URLWithString:link];
+    if (!url.host.length) return NO;
+    self.settings.lastOpenedURL = link;
+    self.adhocNamed = NO;   // il nome arriverà dal server (icy-name), intanto l'indirizzo
+    RTStation *station = [RTStation new];
+    station.name = url.host;
+    station.url = link;
+    [self playStation:station group:nil];
+    return YES;
+}
+
+/// File o link trascinato (sulla finestra In riproduzione o sull'icona nella barra dei menu).
+- (BOOL)playFromPasteboard:(NSPasteboard *)pasteboard
+{
+    NSArray<NSURL *> *files = [pasteboard readObjectsForClasses:@[[NSURL class]] options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+    if (files.count) return [self playPlaylistFile:files.firstObject.path];
+    NSArray<NSURL *> *urls = [pasteboard readObjectsForClasses:@[[NSURL class]] options:nil];
+    NSString *link = [RTPlaylistParser linkFromText:urls.firstObject.absoluteString]
+                     ?: [RTPlaylistParser linkFromText:[pasteboard stringForType:NSPasteboardTypeString]];
+    if (link) return [self playLink:link];
+    [self showAlert:@"Trascina e ascolta" text:@"Nel testo trascinato non c'è un indirizzo web."];
+    return NO;
+}
+
+- (BOOL)nowPlayingDropped:(NSPasteboard *)pasteboard
+{
+    return [self playFromPasteboard:pasteboard];
+}
+
+// trascinamento sull'icona: questi messaggi arrivano dalla finestra del pulsante nella barra dei menu
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender
+{
+    return NSDragOperationCopy;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
+{
+    return [self playFromPasteboard:[sender draggingPasteboard]];
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification

@@ -20,6 +20,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingAtLaunchChanged:(BOOL)atLaunch;
 - (void)nowPlayingClosed;
 - (void)nowPlayingHideTitleChanged:(BOOL)hide;
+/// Trascina e ascolta: un link o un file .pls / .m3u lasciato sulla finestra. NO se non c'era niente da ascoltare.
+- (BOOL)nowPlayingDropped:(NSPasteboard *)pasteboard;
 @end
 
 @interface RTNowPlayingWindowController : NSWindowController

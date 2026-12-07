@@ -34,6 +34,13 @@ NS_ASSUME_NONNULL_BEGIN
                                                                                fileName:(NSString *)fileName
                                                                                 problem:(NSString *_Nullable *_Nullable)problem;
 
+/// L'indirizzo web in un testo trascinato o incollato (un link dal browser, anche "<https://…>" o con altre righe):
+/// il primo http/https; nil se non c'è.
++ (nullable NSString *)linkFromText:(nullable NSString *)text;
+
+/// I file che si possono trascinare o aprire come playlist (.pls, .m3u, .m3u8, .xspf, .asx).
++ (BOOL)isPlaylistFileName:(NSString *)fileName;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -1151,6 +1151,18 @@ int main(int argc, const char *argv[])
             CHECK([problem containsString:@"HLS"]);
             CHECK([RTPlaylistParser stationsFromPlaylistData:D(@"[playlist]\nNumberOfEntries=0\n") fileName:@"x.pls" problem:&problem] == nil);
         }
+        // 1.35.0: trascina e ascolta
+        {
+            CHECK_EQ([RTPlaylistParser linkFromText:@"https://icecast.unitedradio.it/r101"], @"https://icecast.unitedradio.it/r101");
+            CHECK_EQ([RTPlaylistParser linkFromText:@"  <http://a.example.com/live.pls>  "], @"http://a.example.com/live.pls");
+            CHECK_EQ([RTPlaylistParser linkFromText:@"Radio X\r\nhttp://x.example/stream.mp3 (128k)"], @"http://x.example/stream.mp3");
+            CHECK([RTPlaylistParser linkFromText:@"ciao"] == nil);
+            CHECK([RTPlaylistParser linkFromText:@"file:///Users/a/a.pls"] == nil);
+            CHECK([RTPlaylistParser linkFromText:nil] == nil);
+            CHECK([RTPlaylistParser isPlaylistFileName:@"/Users/a/Radio.PLS"]);
+            CHECK([RTPlaylistParser isPlaylistFileName:@"b.m3u"]);
+            CHECK(![RTPlaylistParser isPlaylistFileName:@"c.mp3"]);
+        }
         // 1.7.0: nomi alternativi per la ricerca
         {
             NSArray *alt = [RTRadioBrowser alternativeNamesFor:@"Radio Monte Carlo Hits"];
