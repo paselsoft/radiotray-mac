@@ -4071,6 +4071,8 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
         NSMutableArray *shows = status == 200 ? [[RTPodcastLibrary showsFromData:data] mutableCopy] : nil;
+        // si aspetta su un'altra coda: le risposte delle richieste qui sotto arrivano sulla coda di questa (che si bloccherebbe)
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         // i podcast aggiunti dal sito con Scopri: puntate da Apple Podcasts o da Spreaker, come fa il sito
         if (shows && added.count) {
             dispatch_group_t group = dispatch_group_create();
@@ -4102,6 +4104,7 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
                 self.podcastsAddedAt = addedAt;
             }
             [self fillPodcastsMenu];
+        });
         });
     }] resume];
 }
