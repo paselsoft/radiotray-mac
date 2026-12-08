@@ -62,9 +62,9 @@ function episodeHtml(id, showPod = true) {
         ${dur ? `<span>${minutes(dur)}</span>` : ""}${p ? `<span>riprendi da ${clock(p.s)}</span>` : ""}${done ? `<span>✓ ascoltata</span>` : ""}</div>
       ${pct ? `<div class="ebar"><span style="width:${pct.toFixed(1)}%"></span></div>` : ""}
       <div class="eact">
-        <button class="eplay" data-act="play">${playing && !audio().paused ? "⏸ In ascolto" : p ? "▶ Riprendi" : "▶ Ascolta"}</button>
-        <button data-act="queue" class="${queued ? "on" : ""}">${queued ? "✓ In coda" : "+ In coda"}</button>
-        <button data-act="done" class="${done ? "on" : ""}">${done ? "↺ Da ascoltare" : "✓ Ascoltata"}</button>
+        <button type="button" class="eplay" data-act="play">${playing && !audio().paused ? "⏸ In ascolto" : p ? "▶ Riprendi" : "▶ Ascolta"}</button>
+        <button type="button" data-act="queue" class="${queued ? "on" : ""}">${queued ? "✓ In coda" : "+ In coda"}</button>
+        <button type="button" data-act="done" class="${done ? "on" : ""}">${done ? "↺ Da ascoltare" : "✓ Ascoltata"}</button>
       </div>
       ${ep.notes ? `<details><summary>Note della puntata</summary><p class="notes">${esc(ep.notes)}</p>
         ${ep.link ? `<a href="${esc(ep.link)}" target="_blank" rel="noopener">Pagina della puntata</a>` : ""}</details>` : ""}
@@ -139,7 +139,9 @@ async function discover() {
   const [apple, spreaker] = await Promise.all([
     fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=podcast&entity=podcast&country=it&limit=15`).then(r => r.json())
       .then(j => (j.results || []).filter(r => r.feedUrl).map(r => ({ key: "a" + r.collectionId, source: "apple", id: r.collectionId, title: r.collectionName,
-        author: r.artistName || "", image: r.artworkUrl600 || r.artworkUrl100 || null, feed: r.feedUrl }))).catch(() => []),
+        author: r.artistName || "", image: r.artworkUrl600 || r.artworkUrl100 || null, feed: r.feedUrl,
+        info: { genre: (r.genres || []).filter(g => g !== "Podcasts" && g !== "Podcast").join(", ") || r.primaryGenreName || "", count: r.trackCount || 0,
+                last: r.releaseDate || null, page: r.collectionViewUrl || null, explicit: r.collectionExplicitness === "explicit" } }))).catch(() => []),
     fetch(`https://api.spreaker.com/v2/search?type=shows&q=${encodeURIComponent(q)}&limit=10`).then(r => r.json())
       .then(j => ((j.response || {}).items || []).map(s => ({ key: "s" + s.show_id, source: "spreaker", id: s.show_id, title: s.title,
         author: "Spreaker", image: s.image_original_url || s.image_url || null, feed: `https://www.spreaker.com/show/${s.show_id}/episodes/feed` }))).catch(() => []),
@@ -148,13 +150,63 @@ async function discover() {
   lastFound = [...apple, ...spreaker];
   const row = h => {
     const fixed = fixedFeeds.has(norm(h.feed)), added = state.added.some(a => a.key === h.key || norm(a.feed) === norm(h.feed));
-    return `<div class="hit">${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div></div>`}
+    return `<div class="hit" data-info="${esc(h.key)}" title="Informazioni sul podcast">${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div></div>`}
       <div><div class="ht">${esc(h.title)}</div><div class="ha">${esc(h.author)}</div></div>
       ${fixed ? `<button disabled>Già fra i tuoi</button>` : `<button data-add="${esc(h.key)}" class="${added ? "on" : ""}">${added ? "✓ Aggiunto" : "+ Aggiungi"}</button>`}</div>`;
   };
   el.innerHTML = (apple.length ? `<h3>Apple Podcasts</h3>` + apple.map(row).join("") : "") +
                  (spreaker.length ? `<h3>Spreaker</h3>` + spreaker.map(row).join("") : "") ||
                  `<p class="empty-note">Nessun podcast trovato.</p>`;
+}
+
+// scheda del podcast prima di iscriversi: descrizione, genere, puntate, collegamenti e le ultime puntate da ascoltare
+async function openInfo(key) {
+  const h = lastFound.find(x => x.key === key);
+  if (!h) return;
+  const body = document.getElementById("podInfoBody"), dlg = document.getElementById("podInfo");
+  const added = () => state.added.some(a => a.key === h.key || norm(a.feed) === norm(h.feed));
+  const fixed = fixedFeeds.has(norm(h.feed));
+  const head = (extra = {}) => {
+    const i = { ...(h.info || {}), ...extra };
+    const facts = [i.genre, i.count ? i.count + " puntate" : "", i.last ? "ultima: " + when(i.last) : "", i.language, i.explicit ? "contenuti espliciti" : ""].filter(Boolean);
+    const links = [i.site ? `<a href="${esc(i.site)}" target="_blank" rel="noopener">Sito del podcast</a>` : "",
+                   i.page ? `<a href="${esc(i.page)}" target="_blank" rel="noopener">${h.source === "apple" ? "Pagina su Apple Podcasts" : "Pagina su Spreaker"}</a>` : "",
+                   `<a href="${esc(h.feed)}" target="_blank" rel="noopener">Feed RSS</a>`].filter(Boolean);
+    return `<div class="showhead">${h.image ? `<img src="${esc(h.image)}" alt="" referrerpolicy="no-referrer">` : ""}
+      <div><h2>${esc(h.title)}</h2><p>${esc(h.author)}</p><p class="facts">${esc(facts.join(" · "))}</p>
+      <p class="links">${links.join(" · ")}</p>
+      ${fixed ? `<button type="button" disabled class="addbig">Già fra i tuoi</button>`
+              : `<button type="button" class="addbig${added() ? " on" : ""}" data-add="${esc(h.key)}">${added() ? "✓ Aggiunto (clic: togli)" : "+ Aggiungi ai miei podcast"}</button>`}</div></div>
+      ${i.description ? `<p class="pdesc">${esc(i.description)}</p>` : ""}`;
+  };
+  body.innerHTML = head() + `<p class="hint">Caricamento delle ultime puntate…</p>`;
+  if (!dlg.open) dlg.showModal();
+  // descrizione e sito: Spreaker li dà; per Apple si prova il feed (non tutti i server lo lasciano leggere)
+  const extra = {};
+  try {
+    if (h.source === "spreaker") {
+      const s = (await (await fetch(`https://api.spreaker.com/v2/shows/${h.id}`)).json()).response.show;
+      Object.assign(extra, { description: (s.description || "").trim(), site: s.website_url || null, page: s.site_url || null,
+                             genre: [s.category, s.category_2].filter(Boolean).map(c => c.name || c).join(", "), language: s.language === "it" ? "italiano" : s.language, last: s.last_episode_at ? s.last_episode_at.replace(" ", "T") + "Z" : null });
+    } else {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      const xml = new DOMParser().parseFromString(await (await fetch(h.feed, { signal: ctl.signal })).text(), "text/xml");
+      clearTimeout(t);
+      const ch = xml.querySelector("channel");
+      const d = ch && (ch.querySelector(":scope > description") || [...ch.children].find(e => e.localName === "summary"));
+      const link = ch && ch.querySelector(":scope > link");
+      if (d) extra.description = new DOMParser().parseFromString(d.textContent, "text/html").body.textContent.trim().slice(0, 1200);
+      if (link && /^https?:/.test(link.textContent.trim())) extra.site = link.textContent.trim();
+    }
+  } catch (e) { /* senza descrizione: restano genere, puntate e collegamenti */ }
+  let episodes = [];
+  try { episodes = (await addedEpisodes(h)).sort((x, y) => (y.date || "").localeCompare(x.date || "")).slice(0, 5); } catch (e) { /* niente */ }
+  if (!dlg.open || lastFound.find(x => x.key === key) !== h) return;
+  // le puntate di prova si possono ascoltare subito, anche senza aggiungere il podcast
+  const pod = { id: h.key, title: h.title, author: h.author, image: h.image, episodes };
+  for (const ep of episodes) if (!byId.has(ep.id)) byId.set(ep.id, { ep, pod });
+  body.innerHTML = head(extra) + (episodes.length ? `<h3 class="eph">Ultime puntate</h3><div class="eps">${episodes.map(e => episodeHtml(e.id, false)).join("")}</div>`
+                                                  : `<p class="hint">Puntate non disponibili.</p>`);
 }
 
 function toggleAdded(key) {
@@ -470,7 +522,9 @@ async function start() {
     if (show) { save("pc-show", show.dataset.show); renderShows(); window.scrollTo(0, 0); return; }
     if (e.target.closest("[data-back]")) { save("pc-show", ""); renderShows(); return; }
     const add = e.target.closest("[data-add]");
-    if (add) { toggleAdded(add.dataset.add); return; }
+    if (add) { const inInfo = !!add.closest("#podInfo"); toggleAdded(add.dataset.add); if (inInfo) setTimeout(() => openInfo(add.dataset.add), 0); return; }
+    const info = e.target.closest("[data-info]");
+    if (info) { openInfo(info.dataset.info); return; }
     const rm = e.target.closest("[data-remove]");
     if (rm) { toggleAdded(rm.dataset.remove); save("pc-show", ""); renderShows(); return; }
     const btn = e.target.closest("[data-act]");

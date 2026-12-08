@@ -62,3 +62,16 @@ body.with-player { padding-bottom: 96px; }
 .hit button.on { background: var(--accent-soft); }
 .hit button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
 .showcard .tag, .showhead .tag { font-size: 11px; color: var(--accent); }
+
+.hit { cursor: pointer; }
+.hit:hover { border-color: var(--accent); }
+.podinfo { max-width: min(720px, calc(100vw - 32px)); width: 720px; max-height: 88vh; }
+.podinfo .showhead img { width: 140px; height: 140px; }
+.podinfo .facts { color: var(--muted); font-size: 13px; }
+.podinfo .links { font-size: 14px; }
+.podinfo .pdesc { white-space: pre-line; font-size: 14px; line-height: 1.5; }
+.podinfo .eph { font-size: 15px; margin: 12px 0 8px; }
+.addbig { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); background: transparent; cursor: pointer; margin-top: 6px; }
+.addbig.on { background: var(--accent-soft); }
+.addbig:disabled { border-color: var(--line); color: var(--muted); }
+@media (max-width: 640px) { .podinfo .showhead { flex-direction: column; } .podinfo .showhead img { width: 110px; height: 110px; } }
