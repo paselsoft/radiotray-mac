@@ -943,6 +943,12 @@ async function gh(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
+  if (res.status === 403 || res.status === 429) {
+    let message = "";
+    try { message = (await res.json()).message || ""; } catch (e) { /* niente */ }
+    if (res.status === 429 || /rate limit/i.test(message)) throw new Error("GitHub chiede una pausa: riprova tra qualche minuto");
+    throw new Error(`GitHub rifiuta la richiesta (403${message ? ": " + message : ""}). Controlla che la chiave abbia il permesso "gist"`);
+  }
   if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
   return res.json();
 }

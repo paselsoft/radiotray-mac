@@ -351,11 +351,18 @@ async function gh(method, path, body) {
     body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
   if (res.status === 403 || res.status === 429) {
-    // troppe richieste: GitHub chiede di aspettare (di solito qualche minuto)
-    const wait = Number(res.headers.get("retry-after")) || 0;
-    const reset = Number(res.headers.get("x-ratelimit-reset")) || 0;
-    sync.pauseUntil = Math.max(Date.now() + 15 * 60000, wait ? Date.now() + wait * 1000 : 0, reset ? reset * 1000 : 0);
-    throw new Error("GitHub chiede una pausa, riprovo alle " + new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" }).format(new Date(sync.pauseUntil)));
+    let message = "";
+    try { message = (await res.json()).message || ""; } catch (e) { /* niente */ }
+    const limited = res.status === 429 || /rate limit/i.test(message) || res.headers.get("x-ratelimit-remaining") === "0";
+    if (limited) {
+      // troppe richieste: GitHub chiede di aspettare
+      const wait = Number(res.headers.get("retry-after")) || 0;
+      const reset = res.headers.get("x-ratelimit-remaining") === "0" ? Number(res.headers.get("x-ratelimit-reset")) || 0 : 0;
+      sync.pauseUntil = Math.max(Date.now() + 5 * 60000, wait ? Date.now() + wait * 1000 : 0, reset ? reset * 1000 : 0);
+      throw new Error("GitHub chiede una pausa, riprovo alle " + new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" }).format(new Date(sync.pauseUntil)));
+    }
+    // non è un limite: di solito la chiave non ha il permesso "gist" (o, se è "fine-grained", quello sui Gist)
+    throw new Error(`GitHub rifiuta la richiesta (403${message ? ": " + message : ""}). Controlla che la chiave abbia il permesso "gist"`);
   }
   if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
   return res.json();
