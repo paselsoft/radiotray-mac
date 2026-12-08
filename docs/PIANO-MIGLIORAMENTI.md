@@ -85,6 +85,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
+- [ ] 🚧 **48. Sito dei podcast** (`sito/podcast/`): i podcast seguiti (da Castamatic), nuove puntate lette dai feed ogni ora, coda, ricerca, lettore con −15/+30, velocità, timer e riprendi da dove eri; posizioni, ascoltate e coda sincronizzate nel Gist
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podcast</title>
+  <meta name="description" content="I podcast che seguo: nuove puntate, coda di ascolto, riprendi da dove eri.">
+  <meta name="theme-color" content="#14532d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icona.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="podcast.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Podcast</h1>
+      <a class="other" href="../">📻 Palinsesti radio</a>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Viste">
+      <button role="tab" data-view="nuove" aria-selected="true">Nuove puntate</button>
+      <button role="tab" data-view="podcast">I miei podcast</button>
+      <button role="tab" data-view="coda">Da ascoltare <span id="queueCount" class="count"></span></button>
+      <button role="tab" data-view="cerca">Cerca</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="nuove" class="view" aria-label="Nuove puntate">
+      <div class="toolbar">
+        <label class="hint"><input type="checkbox" id="hideDone"> nascondi quelle già ascoltate</label>
+        <span id="sync" class="sync"></span>
+      </div>
+      <div id="newList" class="eps"></div>
+    </section>
+    <section id="podcast" class="view" hidden aria-label="I miei podcast">
+      <div id="shows" class="shows"></div>
+      <div id="showDetail" hidden></div>
+    </section>
+    <section id="coda" class="view" hidden aria-label="Da ascoltare">
+      <div class="toolbar"><span class="hint">Finita una puntata parte la successiva della coda</span></div>
+      <div id="queueList" class="eps"></div>
+    </section>
+    <section id="cerca" class="view" hidden aria-label="Cerca">
+      <div class="toolbar"><input id="q" type="search" placeholder="Titolo o argomento della puntata" autocomplete="off"></div>
+      <div id="results" class="eps"></div>
+    </section>
+  </main>
+
+  <div id="player" class="player pplayer" hidden role="region" aria-label="In ascolto">
+    <img id="pPic" class="ppic" alt="" referrerpolicy="no-referrer" hidden>
+    <div class="pinfo">
+      <div id="pPod" class="pradio"></div>
+      <div id="pTitle" class="pshow"></div>
+      <div class="seekrow"><span id="pPos" class="ptime"></span><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="Posizione nella puntata"><span id="pDur" class="ptime"></span></div>
+    </div>
+    <button id="pBack" class="pbtn small" aria-label="Indietro di 15 secondi" title="Indietro di 15 secondi">−15</button>
+    <button id="pToggle" class="pbtn" aria-label="Pausa">⏸</button>
+    <button id="pFwd" class="pbtn small" aria-label="Avanti di 30 secondi" title="Avanti di 30 secondi">+30</button>
+    <button id="pSpeed" class="pbtn psleep" aria-label="Velocità" title="Velocità di ascolto">1×</button>
+    <button id="pSleep" class="pbtn psleep" aria-label="Timer di spegnimento">⏾</button>
+    <button id="pClose" class="pbtn" aria-label="Chiudi">✕</button>
+    <audio id="audio" preload="metadata"></audio>
+  </div>
+
+  <footer>
+    <p>Puntate lette dai feed RSS dei podcast ogni ora (<a href="https://github.com/paselsoft/radiotray-mac/tree/main/sito/podcast">elenco</a>).
+      L'audio arriva dal sito di ogni podcast. Posizioni, puntate ascoltate e coda restano in questo browser
+      (con la chiave di GitHub del sito dei palinsesti si sincronizzano fra i dispositivi).
+      Tastiera: spazio pausa, ← → indietro 15 / avanti 30 secondi. <span id="generated"></span></p>
+  </footer>
+  <script src="podcast.js"></script>
+</body>
+</html>

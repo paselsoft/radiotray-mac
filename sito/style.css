@@ -45,6 +45,7 @@ a { color: var(--accent); }
 }
 .brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
 .brand h1 { font-size: 19px; margin: 0; }
+.brand .other { font-size: 14px; text-decoration: none; }
 .clock { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .tabs button {

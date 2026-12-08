@@ -2,13 +2,13 @@ name: sito
 
 # Dashboard dei palinsesti su GitHub Pages (https://paselsoft.github.io/radiotray-mac/): la cartella sito/ con
 # resources/palinsesti.json (con le copertine dei podcast di Radio 24, sito/copertine.py) e il palinsesto Rai dei prossimi giorni (sito/rai.py), ripubblicata quando cambiano
-# i palinsesti o il sito e ogni 3 ore (per la Rai).
+# i palinsesti o il sito e ogni ora (per la Rai e i podcast).
 on:
   push:
     branches: [main]
     paths: [sito/**, resources/palinsesti.json, .github/workflows/pages.yml]
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,10 @@ jobs:
           cp resources/palinsesti.json _site/
           python3 sito/copertine.py _site/palinsesti.json _site/puntate.json || cp resources/palinsesti.json _site/
           python3 sito/rai.py _site/rai.json || echo '{"radios": []}' > _site/rai.json
+          # sito dei podcast: pagine e puntate lette dai feed
+          mkdir -p _site/podcast
+          cp sito/podcast/index.html sito/podcast/podcast.js sito/podcast/podcast.css sito/podcast/manifest.webmanifest sito/podcast/podcast.json _site/podcast/
+          python3 sito/podcast/feed.py sito/podcast/podcast.json _site/podcast/episodi.json || echo '{"podcasts": []}' > _site/podcast/episodi.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

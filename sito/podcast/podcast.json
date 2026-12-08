@@ -1,0 +1,50 @@
+{
+  "note": "Podcast del sito (da Castamatic, OPML del 8/12/2026). Per aggiungerne uno: titolo e indirizzo del feed RSS.",
+  "podcasts": [
+    {
+      "title": "Tecnica Arcana Podcast",
+      "feed": "https://feeds2.feedburner.com/tecnicaarcana",
+      "site": ""
+    },
+    {
+      "title": "EasyApple",
+      "feed": "https://feeds.easypodcast.it/EasyApple",
+      "site": "https://www.easypodcast.it"
+    },
+    {
+      "title": "Digitalia",
+      "feed": "https://digitalia.fm/feeds/digitalia.xml",
+      "site": "https://digitalia.fm"
+    },
+    {
+      "title": "Caffe 2.0",
+      "feed": "https://www.spreaker.com/show/609901/episodes/feed",
+      "site": "https://www.caffe20.it"
+    },
+    {
+      "title": "2024",
+      "feed": "https://backr24.ilsole24ore.com/podcast/2024.xml",
+      "site": "https://www.radio24.ilsole24ore.com/programmi/2024"
+    },
+    {
+      "title": "SaggioPodcast by SaggiaMente",
+      "feed": "https://feeds.easypodcast.it/SaggioPodcast",
+      "site": "https://www.easypodcast.it"
+    },
+    {
+      "title": "Il podcast di Marco's Box",
+      "feed": "https://anchor.fm/s/a376568/podcast/rss",
+      "site": "https://www.marcosbox.com"
+    },
+    {
+      "title": "2024 - Speciale Intelligenza Artificiale",
+      "feed": "https://backr24.ilsole24ore.com/podcast/2024-speciale-intelligenza-artificiale.xml",
+      "site": "https://www.radio24.ilsole24ore.com/programmi/2024-speciale-intelligenza-artificiale"
+    },
+    {
+      "title": "Tecno",
+      "feed": "https://feeds.megaphone.fm/ISOS9821869697",
+      "site": ""
+    }
+  ]
+}

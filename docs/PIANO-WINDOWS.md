@@ -307,6 +307,15 @@ qualità, stazione, artista e, se stretta, la copertina.
 - `TrayApp.UpdateCurrentShow` sceglie il primo tra palinsesto personale e già pronto, altrimenti quello della Rai; riga
   in più nel menu e "Stazione · A seguire…" nella finestra In riproduzione.
 
+### Sito dei podcast (senza nuova versione dell'app)
+- `sito/podcast/podcast.json` (elenco, dall'OPML di Castamatic), `feed.py` nel workflow ogni ora → `podcast/episodi.json`
+  (ultime 30 puntate per podcast: id da guid, data UTC, durata, audio, immagine, note in testo semplice); i feed non
+  si leggono dal browser (CORS) e alcuni certificati non valgono ovunque. `podcast.js`: Nuove puntate, I miei
+  podcast, Da ascoltare (coda; finita una puntata parte la successiva), Cerca; lettore `<audio>` con −15/+30, barra,
+  velocità 0,8–2×, timer, Media Session (seekbackward/forward/seekto). Stato in localStorage (`pc-pos` {id: {s, t, d}},
+  `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
+  ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
+
 ### 0.24.0: riascolta con pausa, ±30 secondi e posizione; puntate Rai
 - Windows: il lettore delle dirette non sa saltare nel file, quindi pausa e ±30 secondi ripartono dal punto giusto con
   una richiesta HTTP `Range: bytes=N-` (anche attraverso il proxy): N = secondi × bitrate MP3 (`AudioFormat.Mp3Bitrate`

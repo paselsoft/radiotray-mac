@@ -1106,7 +1106,7 @@ async function start() {
   renderSync();
   syncTracks(false);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTracks(false); });
-  select(load("vista", "ora"));
+  select(location.hash === "#brani" ? "brani" : load("vista", "ora"));
   setInterval(renderAll, 30000);
 }
 
