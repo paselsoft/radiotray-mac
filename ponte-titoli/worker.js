@@ -21,8 +21,30 @@ const GEDI = {
 const RADIO_ITALIA = "https://www.radioitalia.it/onAir";
 const UA = "RadioTray-Ponte (https://github.com/paselsoft/radiotray-mac)";
 
+// Traduzione (sito dei podcast): POST /translate {"text": "…"} → {"text": "… in italiano"}, con il modello di traduzione
+// gratuito di Cloudflare (Workers AI: nelle impostazioni del worker serve il collegamento "Workers AI" chiamato AI).
+const MAX_TRANSLATE = 6000;
+async function translate(request, env) {
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS",
+                 "Access-Control-Allow-Headers": "Content-Type", "Content-Type": "application/json; charset=utf-8" };
+  if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (!env.AI) return new Response(JSON.stringify({ error: "manca il collegamento Workers AI (AI)" }), { status: 501, headers: cors });
+  let text = "";
+  try { text = String((await request.json()).text || ""); } catch (e) { /* niente */ }
+  if (!text.trim() || text.length > MAX_TRANSLATE) return new Response(JSON.stringify({ error: "testo vuoto o troppo lungo" }), { status: 400, headers: cors });
+  // paragrafo per paragrafo (il modello lavora meglio su testi brevi); le righe vuote restano
+  const out = [];
+  for (const para of text.split("\n")) {
+    if (!para.trim() || !/[A-Za-z]{2}/.test(para)) { out.push(para); continue; }
+    const r = await env.AI.run("@cf/meta/m2m100-1.2b", { text: para, source_lang: "english", target_lang: "italian" });
+    out.push((r && r.translated_text) || para);
+  }
+  return new Response(JSON.stringify({ text: out.join("\n") }), { headers: cors });
+}
+
 export default {
   async fetch(request, env, ctx) {
+    if (new URL(request.url).pathname === "/translate") return translate(request, env);
     const cors = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json; charset=utf-8" };
     const radio = new URL(request.url).searchParams.get("radio") || "";
     if (!(radio in ICY || radio in GEDI || radio === "radioitalia")) {

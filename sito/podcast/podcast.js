@@ -82,37 +82,58 @@ function trButton(text) {
   return looksEnglish(text) ? `<button type="button" class="trbtn" data-tr="1">🌐 Traduci in italiano</button>` : "";
 }
 // traduttore del browser (Chrome: sul computer, senza mandare il testo a nessuno); altrimenti Google Traduttore
+const BRIDGE_TRANSLATE = "https://radiotray-titoli.paselsoft.workers.dev/translate";
+// traduzione su due colonne: a sinistra l'originale, a destra l'italiano. Prima il traduttore di Chrome (sul
+// computer), poi il ponte su Cloudflare (Workers AI, gratuito), infine un collegamento a Google Traduttore
 async function translateIn(btn) {
-  const el = btn.nextElementSibling;
-  if (!el || !el.classList.contains("trtext")) return;
-  if (el.dataset.orig) {   // di nuovo: torna all'originale
-    el.textContent = el.dataset.orig; delete el.dataset.orig; btn.textContent = "🌐 Traduci in italiano"; return;
+  const next = btn.nextElementSibling;
+  if (next && next.classList.contains("trpair")) {   // di nuovo: torna al solo originale
+    const orig = next.querySelector(".trorig");
+    orig.classList.remove("trorig"); next.replaceWith(orig); btn.textContent = "🌐 Traduci in italiano"; return;
   }
+  const el = next;
+  if (!el || !el.classList.contains("trtext")) return;
   const text = el.textContent;
-  const google = () => {   // un collegamento (una finestra aperta da sola verrebbe bloccata dal browser)
+  btn.disabled = true;
+  btn.textContent = "Traduzione…";
+  let italian = null;
+  if ("Translator" in self) {
+    try {
+      const opts = { sourceLanguage: "en", targetLanguage: "it" };
+      const avail = await Translator.availability(opts);
+      if (avail !== "unavailable") {
+        const tr = await Translator.create({ ...opts, monitor(m) {
+          m.addEventListener("downloadprogress", e => { btn.textContent = `Scarico il traduttore: ${Math.round(e.loaded * 100)}%`; });
+        } });
+        btn.textContent = "Traduzione…";
+        const parts = [];
+        for (const para of text.split(/\n/)) parts.push(para.trim() ? await tr.translate(para) : para);
+        italian = parts.join("\n");
+      }
+    } catch (e) { italian = null; }
+  }
+  if (italian === null) {
+    try {
+      const r = await fetch(BRIDGE_TRANSLATE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 6000) }) });
+      const j = await r.json();
+      if (r.ok && j.text) italian = j.text;
+    } catch (e) { italian = null; }
+  }
+  btn.disabled = false;
+  if (italian === null) {   // nessun traduttore: un collegamento (una finestra aperta da sola verrebbe bloccata)
     btn.outerHTML = `<a class="trbtn" href="https://translate.google.com/?sl=en&tl=it&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}"
       target="_blank" rel="noopener">🌐 Apri la traduzione in Google Traduttore</a>`;
-  };
-  if (!("Translator" in self)) { google(); return; }
-  try {
-    const opts = { sourceLanguage: "en", targetLanguage: "it" };
-    const avail = await Translator.availability(opts);
-    if (avail === "unavailable") { google(); return; }
-    btn.disabled = true;
-    btn.textContent = avail === "available" ? "Traduzione…" : "Preparo il traduttore (solo la prima volta)…";
-    const tr = await Translator.create({ ...opts, monitor(m) {
-      m.addEventListener("downloadprogress", e => { btn.textContent = `Scarico il traduttore: ${Math.round(e.loaded * 100)}%`; });
-    } });
-    btn.textContent = "Traduzione…";
-    const parts = [];
-    for (const para of text.split(/\n/)) parts.push(para.trim() ? await tr.translate(para) : para);
-    el.dataset.orig = text;
-    el.textContent = parts.join("\n");
-    btn.textContent = "↩ Testo originale";
-    btn.disabled = false;
-  } catch (e) {
-    google();
+    return;
   }
+  const wrap = document.createElement("div");
+  wrap.className = "trpair";
+  el.replaceWith(wrap);
+  el.classList.add("trorig");
+  const it = document.createElement("p");
+  it.className = (el.className.replace("trtext", "").replace("trorig", "") + " trit").trim();
+  it.textContent = italian;
+  wrap.append(el, it);
+  btn.textContent = "↩ Solo il testo originale";
 }
 
 function allEpisodes() {
