@@ -60,6 +60,8 @@
     <button id="pFwd" class="pbtn small" aria-label="Avanti di 30 secondi" title="Avanti di 30 secondi">+30</button>
     <button id="pSpeed" class="pbtn psleep" aria-label="Velocità" title="Velocità di ascolto">1×</button>
     <button id="pSleep" class="pbtn psleep" aria-label="Timer di spegnimento">⏾</button>
+    <input id="pVol" type="range" min="0" max="100" value="80" aria-label="Volume">
+    <span id="pVolPct" class="pvolpct" aria-hidden="true">80%</span>
     <button id="pClose" class="pbtn" aria-label="Chiudi">✕</button>
     <audio id="audio" preload="metadata"></audio>
   </div>
@@ -68,7 +70,7 @@
     <p>Puntate lette dai feed RSS dei podcast ogni ora (<a href="https://github.com/paselsoft/radiotray-mac/tree/main/sito/podcast">elenco</a>).
       L'audio arriva dal sito di ogni podcast. Posizioni, puntate ascoltate e coda restano in questo browser
       (con la chiave di GitHub del sito dei palinsesti si sincronizzano fra i dispositivi).
-      Tastiera: spazio pausa, ← → indietro 15 / avanti 30 secondi. <span id="generated"></span></p>
+      Tastiera: spazio pausa, ← → indietro 15 / avanti 30 secondi, ↑ ↓ volume. <span id="generated"></span></p>
   </footer>
   <script src="podcast.js"></script>
 </body>

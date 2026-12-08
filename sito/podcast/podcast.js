@@ -223,6 +223,11 @@ function setupPlayer() {
   document.getElementById("pFwd").addEventListener("click", () => seekBy(30));
   document.getElementById("pClose").addEventListener("click", closePlayer);
   document.getElementById("pSleep").addEventListener("click", cycleSleep);
+  // volume (ricordato in questo browser; sul telefono si usano i tasti del volume)
+  const vol = document.getElementById("pVol"), pct = document.getElementById("pVolPct");
+  const setVol = v => { a.volume = v / 100; vol.value = v; pct.textContent = v + "%"; };
+  setVol(load("pc-volume", 80));
+  vol.addEventListener("input", () => { setVol(Number(vol.value)); save("pc-volume", Number(vol.value)); });
   document.getElementById("pSpeed").addEventListener("click", () => {
     const next = SPEEDS[(SPEEDS.indexOf(a.playbackRate) + 1) % SPEEDS.length] || 1;
     a.playbackRate = next; save("pc-speed", next); updatePlayer();
@@ -252,6 +257,12 @@ function setupPlayer() {
     if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); a.paused ? a.play().catch(() => {}) : a.pause(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-15); }
     else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(30); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const v = document.getElementById("pVol");
+      v.value = Math.max(0, Math.min(100, Number(v.value) + (e.key === "ArrowUp" ? 5 : -5)));
+      v.dispatchEvent(new Event("input"));
+    }
   });
   window.addEventListener("pagehide", () => savePosition(true));
   sleepTick();
