@@ -197,8 +197,10 @@ function trUnits(root) {
     const node = walker.currentNode;
     if (node.parentElement.closest(".chap")) continue;
     node.textContent.split("\n").forEach((line, i) => {
-      const core = line.replace(/\s+/g, " ").trim();
-      if (/[A-Za-z]{2}/.test(core) && core.split(" ").length >= 3) units.push({ node, i, core });
+      // la punteggiatura all'inizio (": AI-powered…" dopo un link) resta fuori: il traduttore la toglierebbe
+      const pre = /^[\s:;,.!?)\]\-–—•|]*/.exec(line)[0];
+      const core = line.slice(pre.length).replace(/\s+/g, " ").trim();
+      if (/[A-Za-z]{2}/.test(core) && core.split(" ").length >= 3) units.push({ node, i, core, pre });
     });
   }
   return units;
@@ -249,12 +251,11 @@ async function translateIn(btn) {
   }
   // ogni riga tradotta torna al suo posto nella copia: stessi paragrafi, elenchi, link e capitoli dell'originale
   const byNode = new Map();
-  units.forEach((u, k) => { if (!byNode.has(u.node)) byNode.set(u.node, new Map()); byNode.get(u.node).set(u.i, lines[k]); });
+  units.forEach((u, k) => { if (!byNode.has(u.node)) byNode.set(u.node, new Map()); byNode.get(u.node).set(u.i, u.pre + lines[k].trim()); });
   for (const [node, map] of byNode) {
     node.textContent = node.textContent.split("\n").map((line, i) => {
       if (!map.has(i)) return line;
-      const lead = /^\s*/.exec(line)[0], trail = /\s*$/.exec(line)[0];
-      return lead + map.get(i) + trail;
+      return map.get(i) + /\s*$/.exec(line)[0];
     }).join("\n");
   }
   const wrap = document.createElement("div");
