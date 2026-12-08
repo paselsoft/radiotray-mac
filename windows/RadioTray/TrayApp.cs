@@ -604,7 +604,7 @@ namespace RadioTray
                 _menu.Items.Add(Item("    " + _player.Format, null, false));
             string fmLine = FmText(true);
             if (fmLine != null) _menu.Items.Add(Item("    " + fmLine, null, false));
-            if (state == PlayerState.Playing)
+            if (state == PlayerState.Playing && _episode == null)
             {
                 var swapped = Item("Titolo e artista al contrario per questa stazione", () =>
                 {
@@ -626,7 +626,7 @@ namespace RadioTray
                 perStation.DropDownItems.Add(ignore);
                 _menu.Items.Add(perStation);
             }
-            if (_url != null && _station != null)
+            if (_url != null && _station != null && _episode == null)   // durante una puntata non serve
                 _menu.Items.Add(Item($"Apri il sito di «{name}»", OpenStationSite));
 
             AddVolume();

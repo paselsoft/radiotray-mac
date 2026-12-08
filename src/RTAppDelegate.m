@@ -1216,9 +1216,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             NSForegroundColorAttributeName: [NSColor secondaryLabelColor] }];
     }
     self.nowPlayingItem.state = self.nowPlayingWindow.window.isVisible ? NSControlStateValueOn : NSControlStateValueOff;
-    self.ignoreTitlesItem.hidden = state != RTPlayerStatePlaying || ![self currentStationKey];
+    // durante una puntata (podcast o riascolta) le voci delle stazioni non servono
+    self.ignoreTitlesItem.hidden = state != RTPlayerStatePlaying || ![self currentStationKey] || self.episodeStation != nil;
     RTStation *siteStation = [self currentStationObject];
-    self.siteItem.hidden = !siteStation.url.length;
+    self.siteItem.hidden = !siteStation.url.length || self.episodeStation != nil;
     if (siteStation) self.siteItem.title = [NSString stringWithFormat:@"Apri il sito di %@", RTTruncate(siteStation.name ?: @"", 32)];
     self.ignoreTitlesItem.state = [self currentStationIgnoresTitles] ? NSControlStateValueOn : NSControlStateValueOff;
     [self updateNowPlaying];

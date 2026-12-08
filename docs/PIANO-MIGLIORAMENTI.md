@@ -81,6 +81,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **48. Sito dei podcast** (`sito/podcast/`): i podcast seguiti (da Castamatic), nuove puntate lette dai feed ogni ora, coda, ricerca, lettore con −15/+30, velocità, timer e riprendi da dove eri; posizioni, ascoltate e coda sincronizzate nel Gist
 - [x] **49. Sito dei podcast: Scopri**: ricerca di nuovi podcast su Apple Podcasts e Spreaker, "+ Aggiungi" (puntate lette dal browser con il lookup di Apple o il servizio di Spreaker), sincronizzati nel Gist
 - [x] **50. Versione e pulsante "Aggiorna" nella finestra In riproduzione** (controllo a ogni avvio, notifiche una al giorno) (1.38)
+- [x] **51. Podcast nell'app**: menu 🎧 Podcast con coda, nuove puntate e un sottomenu per podcast (dal sito dei podcast); posizioni, ascoltate e coda condivise con il sito nel Gist (1.39)
 
 ## Da fare
 
@@ -88,7 +89,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- 🚧 **51. Podcast nell'app**: menu 🎧 Podcast con coda, nuove puntate e un sottomenu per podcast (dal sito dei podcast); posizioni, ascoltate e coda condivise con il sito nel Gist (1.39)
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
