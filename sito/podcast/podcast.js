@@ -66,9 +66,53 @@ function episodeHtml(id, showPod = true) {
         <button type="button" data-act="queue" class="${queued ? "on" : ""}">${queued ? "✓ In coda" : "+ In coda"}</button>
         <button type="button" data-act="done" class="${done ? "on" : ""}">${done ? "↺ Da ascoltare" : "✓ Ascoltata"}</button>
       </div>
-      ${ep.notes ? `<details><summary>Note della puntata</summary><p class="notes">${esc(ep.notes)}</p>
+      ${ep.notes ? `<details><summary>Note della puntata</summary>${trButton(ep.notes)}<p class="notes trtext">${esc(ep.notes)}</p>
         ${ep.link ? `<a href="${esc(ep.link)}" target="_blank" rel="noopener">Pagina della puntata</a>` : ""}</details>` : ""}
     </div></article>`;
+}
+
+// --- traduzione in italiano delle descrizioni in inglese ---
+const EN = /\b(the|and|this|that|with|you|your|our|we|is|are|for|of|on|what|how|about|episode|week)\b/gi;
+const IT = /\b(il|lo|la|gli|le|di|che|e|è|per|con|una|uno|del|della|non|sono|questo|puntata)\b/gi;
+function looksEnglish(text) {
+  const t = (text || "").slice(0, 1500);
+  return t.length > 40 && (t.match(EN) || []).length > 2 * (t.match(IT) || []).length + 3;
+}
+function trButton(text) {
+  return looksEnglish(text) ? `<button type="button" class="trbtn" data-tr="1">🌐 Traduci in italiano</button>` : "";
+}
+// traduttore del browser (Chrome: sul computer, senza mandare il testo a nessuno); altrimenti Google Traduttore
+async function translateIn(btn) {
+  const el = btn.nextElementSibling;
+  if (!el || !el.classList.contains("trtext")) return;
+  if (el.dataset.orig) {   // di nuovo: torna all'originale
+    el.textContent = el.dataset.orig; delete el.dataset.orig; btn.textContent = "🌐 Traduci in italiano"; return;
+  }
+  const text = el.textContent;
+  const google = () => {   // un collegamento (una finestra aperta da sola verrebbe bloccata dal browser)
+    btn.outerHTML = `<a class="trbtn" href="https://translate.google.com/?sl=en&tl=it&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}"
+      target="_blank" rel="noopener">🌐 Apri la traduzione in Google Traduttore</a>`;
+  };
+  if (!("Translator" in self)) { google(); return; }
+  try {
+    const opts = { sourceLanguage: "en", targetLanguage: "it" };
+    const avail = await Translator.availability(opts);
+    if (avail === "unavailable") { google(); return; }
+    btn.disabled = true;
+    btn.textContent = avail === "available" ? "Traduzione…" : "Preparo il traduttore (solo la prima volta)…";
+    const tr = await Translator.create({ ...opts, monitor(m) {
+      m.addEventListener("downloadprogress", e => { btn.textContent = `Scarico il traduttore: ${Math.round(e.loaded * 100)}%`; });
+    } });
+    btn.textContent = "Traduzione…";
+    const parts = [];
+    for (const para of text.split(/\n/)) parts.push(para.trim() ? await tr.translate(para) : para);
+    el.dataset.orig = text;
+    el.textContent = parts.join("\n");
+    btn.textContent = "↩ Testo originale";
+    btn.disabled = false;
+  } catch (e) {
+    google();
+  }
 }
 
 function allEpisodes() {
@@ -90,7 +134,7 @@ function renderShows() {
   if (pod) {
     detail.innerHTML = `<button class="back" data-back="1">← Tutti i podcast</button>
       <div class="showhead">${pod.image ? `<img src="${esc(pod.image)}" alt="" referrerpolicy="no-referrer">` : ""}
-        <div><h2>${esc(pod.title)}</h2>${pod.author ? `<p>${esc(pod.author)}</p>` : ""}<p>${esc(pod.description)}</p>
+        <div><h2>${esc(pod.title)}</h2>${pod.author ? `<p>${esc(pod.author)}</p>` : ""}${trButton(pod.description)}<p class="trtext">${esc(pod.description)}</p>
         ${pod.site ? `<a href="${esc(pod.site)}" target="_blank" rel="noopener">Sito del podcast</a>` : ""}
         ${pod.error ? `<p class="syncerr">Feed non letto: ${esc(pod.error)}</p>` : ""}
         ${pod.added ? `<p><button class="back" data-remove="${esc(pod.id)}">✕ Togli dai miei podcast</button></p>` : ""}</div></div>
@@ -177,7 +221,7 @@ async function openInfo(key) {
       <p class="links">${links.join(" · ")}</p>
       ${fixed ? `<button type="button" disabled class="addbig">Già fra i tuoi</button>`
               : `<button type="button" class="addbig${added() ? " on" : ""}" data-add="${esc(h.key)}">${added() ? "✓ Aggiunto (clic: togli)" : "+ Aggiungi ai miei podcast"}</button>`}</div></div>
-      ${i.description ? `<p class="pdesc">${esc(i.description)}</p>` : ""}`;
+      ${i.description ? `${trButton(i.description)}<p class="pdesc trtext">${esc(i.description)}</p>` : ""}`;
   };
   body.innerHTML = head() + `<p class="hint">Caricamento delle ultime puntate…</p>`;
   if (!dlg.open) dlg.showModal();
@@ -521,6 +565,8 @@ async function start() {
     const show = e.target.closest("[data-show]");
     if (show) { save("pc-show", show.dataset.show); renderShows(); window.scrollTo(0, 0); return; }
     if (e.target.closest("[data-back]")) { save("pc-show", ""); renderShows(); return; }
+    const tr = e.target.closest("[data-tr]");
+    if (tr) { translateIn(tr); return; }
     const add = e.target.closest("[data-add]");
     if (add) { const inInfo = !!add.closest("#podInfo"); toggleAdded(add.dataset.add); if (inInfo) setTimeout(() => openInfo(add.dataset.add), 0); return; }
     const info = e.target.closest("[data-info]");
