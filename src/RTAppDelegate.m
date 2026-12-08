@@ -2878,7 +2878,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [self.nowPlayingWindow setProgress:self.player.position duration:duration];
         [self.nowPlayingWindow updateTitle:self.player.paused ? [@"In pausa · " stringByAppendingString:self.episodeInfo[@"title"] ?: @""] : (self.episodeInfo[@"title"] ?: @"")
                                     artist:self.currentStation station:[self episodeClock]
-                                   quality:nil artwork:self.stationLogo playing:on && !self.player.paused active:on
+                                   quality:nil artwork:self.stationLogo playing:on && !self.player.paused active:on && !self.player.paused
                                   favorite:NO canFavorite:NO hasPrevious:on hasNext:on volume:self.player.volume];
         [self.nowPlayingWindow setFollowState:-1];
         return;
@@ -4044,8 +4044,17 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     if (![[self.podcastState dataRepresentation] writeToFile:[self podcastStatePath] atomically:YES])
         NSLog(@"RadioTray: stato dei podcast non salvato");
     // coda e ascoltate arrivano presto sul sito; le posizioni con la sincronizzazione normale (ogni 5 minuti)
-    if (important && self.settings.syncEnabled && [self.nextSync timeIntervalSinceNow] > 15)
-        self.nextSync = [NSDate dateWithTimeIntervalSinceNow:15];
+    // (il giro normale passa ogni 30 secondi: qui si sincronizza da sé dopo 10)
+    if (important && self.settings.syncEnabled) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(syncPodcastsSoon) object:nil];
+        [self performSelector:@selector(syncPodcastsSoon) withObject:nil afterDelay:10];
+    }
+}
+
+- (void)syncPodcastsSoon
+{
+    if (self.syncing) { [self performSelector:@selector(syncPodcastsSoon) withObject:nil afterDelay:10]; return; }
+    [self syncStations:NO];
 }
 
 /// Scarica l'elenco delle puntate dal sito (al massimo una volta ogni ora, o quando si apre il menu dopo un errore).

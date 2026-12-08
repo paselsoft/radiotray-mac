@@ -13,6 +13,8 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 - **Barra della puntata** nella finestra In riproduzione: durante un podcast (o un riascolta), sotto il titolo, il
   tempo trascorso, una barra che avanza e la durata; trascinandola o con un clic si salta a quel punto, anche in pausa
 - In pausa la posizione della puntata va subito su GitHub: sul sito dei podcast si riprende dallo stesso punto
+  (l'app la manda circa 10 secondi dopo la pausa; il sito, se è aperto, controlla ogni minuto)
+- Il pulsante ⏯ della finestra mostra ▶︎ quando la puntata è in pausa
 
 ### Novità della 1.39 (Mac e Windows 0.26.0)
 - **🎧 Podcast nel menu**: i podcast del sito dei podcast (gli stessi di Castamatic), con "Da ascoltare" (la coda),

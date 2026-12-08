@@ -2121,7 +2121,7 @@ namespace RadioTray
             try { Ui.WriteText(AppPaths.Podcasts, _podcastState.ToJson()); }
             catch (Exception e) { Log.Write("Stato dei podcast non salvato: " + e.Message); }
             // coda e ascoltate arrivano presto sul sito; le posizioni con la sincronizzazione normale (ogni 5 minuti)
-            if (important && SyncEnabled && _nextSync > DateTime.Now.AddSeconds(15)) _nextSync = DateTime.Now.AddSeconds(15);
+            if (important && SyncEnabled && _nextSync > DateTime.Now.AddSeconds(10)) _nextSync = DateTime.Now.AddSeconds(10);
         }
 
         /// <summary>Scarica l'elenco delle puntate dal sito (al massimo una volta ogni ora).</summary>

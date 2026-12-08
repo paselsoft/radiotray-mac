@@ -789,6 +789,8 @@ async function start() {
   select(load("pc-view", "nuove"));
   syncNow();
   document.addEventListener("visibilitychange", () => { if (document.hidden) { savePosition(true); scheduleSync(0); } else scheduleSync(0); });
+  // con la pagina aperta e visibile si guarda ogni minuto se l'app (o un altro dispositivo) ha cambiato qualcosa
+  setInterval(() => { if (!document.hidden && !sync.timer) scheduleSync(0); }, 60000);
 }
 
 start().catch(err => {
