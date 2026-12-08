@@ -81,6 +81,7 @@ function formatPlain(t) {
   const chap = new RegExp(`(?<!:\\d*)(${TIME})(?=\\s*[-–—]?\\s*\\p{L})`, "gu");
   if ((t.match(chap) || []).length >= 3) t = t.replace(chap, (m, x, i) => (i && t[i - 1] !== "\n" ? "\n" : "") + m);
   t = t.replace(/([^\n\s])\s*•/gu, "$1\n•");
+  t = t.replace(/([^\n\s#])\s*(#[\p{L}\d_]+(?:\s+#[\p{L}\d_]+)+)/gu, "$1\n$2");   // gli hashtag in fondo, su una riga loro
   t = t.replace(new RegExp(`([^\\n\\s${PICTO}\\u200d\\ufe0f])\\s*(${PICTO})`, "gu"), "$1\n$2");
   return t;
 }
