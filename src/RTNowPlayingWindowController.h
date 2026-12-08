@@ -22,6 +22,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingHideTitleChanged:(BOOL)hide;
 /// Trascina e ascolta: un link o un file .pls / .m3u lasciato sulla finestra. NO se non c'era niente da ascoltare.
 - (BOOL)nowPlayingDropped:(NSPasteboard *)pasteboard;
+/// Pulsante "Aggiorna a X.Y.Z": installa (o scarica) la nuova versione.
+- (void)nowPlayingUpdate;
 @end
 
 @interface RTNowPlayingWindowController : NSWindowController
@@ -38,6 +40,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setSeekMode:(BOOL)seek;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
+/// In basso a destra: "RadioTray 1.38.0", oppure il pulsante "Aggiorna a X.Y.Z" se c'è una versione nuova
+/// ("Aggiornamento in corso…" mentre si installa).
+- (void)setVersion:(NSString *)version update:(nullable NSString *)newVersion installing:(BOOL)installing;
 - (void)updateTitle:(NSString *)title artist:(nullable NSString *)artist station:(nullable NSString *)station
             quality:(nullable NSString *)quality artwork:(nullable NSImage *)artwork playing:(BOOL)playing
              active:(BOOL)active favorite:(BOOL)favorite canFavorite:(BOOL)canFavorite

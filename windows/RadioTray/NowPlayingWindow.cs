@@ -30,11 +30,16 @@ namespace RadioTray
         private static readonly string PrevGlyph = Glyph("\uE892", "⏮"), NextGlyph = Glyph("\uE893", "⏭");
         private readonly CheckBox _onTop = new CheckBox { Text = "Sempre in primo piano", AutoSize = true };
         private readonly ToolTip _tips = new ToolTip();
+        // in basso a destra: "RadioTray 0.25.0", oppure il pulsante "Aggiorna a X.Y.Z" quando c'è una versione nuova
+        private readonly Label _version = new Label { AutoSize = true, TextAlign = ContentAlignment.MiddleRight };
+        private readonly Button _update = new Button { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false };
         private bool _updating;
 
         public event Action Favorite, Toggle, Previous, Next, Follow, OpenSite;
         public event Action<int> VolumeChanged;
         public event Action<bool> OnTopChanged;
+        /// <summary>Pulsante "Aggiorna a X.Y.Z".</summary>
+        public event Action UpdateClicked;
 
         private readonly Label _volumeLabel = new Label { Text = "Volume", AutoSize = true };
         private readonly Panel _band = new Panel { Height = 5 };   // striscia del colore del mese, in alto
@@ -110,7 +115,12 @@ namespace RadioTray
             _tips.SetToolTip(_prev, "Stazione precedente (Ctrl+Alt+←)");
             _tips.SetToolTip(_next, "Stazione successiva (Ctrl+Alt+→)");
 
-            Controls.AddRange(new Control[] { _band, _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop });
+            Controls.AddRange(new Control[] { _band, _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop, _version, _update });
+            _version.Font = new Font(Font.FontFamily, Font.Size - 1);
+            _version.ForeColor = SystemColors.GrayText;
+            _update.Font = new Font(Font.FontFamily, Font.Size - 1, FontStyle.Bold);
+            _update.Click += (s, e) => UpdateClicked?.Invoke();
+            _tips.SetToolTip(_update, "Installa la nuova versione di RadioTray (si chiude e si riapre da sola)");
             _band.Visible = false;
             _star.Click += (s, e) => Favorite?.Invoke();
             _toggle.Click += (s, e) => Toggle?.Invoke();
@@ -332,7 +342,19 @@ namespace RadioTray
             {
                 y -= 22;
                 _onTop.Location = new Point(x, y);
+                // a destra la versione, o il pulsante per aggiornare, se c'è posto
+                bool wantsUpdate = _update.Text.Length > 0;
+                Control right = wantsUpdate ? (Control)_update : _version;
+                Size rs = right.GetPreferredSize(Size.Empty);
+                bool fits = x + w - rs.Width >= x + _onTop.PreferredSize.Width + 12;
+                _version.Visible = !wantsUpdate && fits && _version.Text.Length > 0;
+                _update.Visible = wantsUpdate && fits;
+                if (fits) right.SetBounds(x + w - rs.Width, wantsUpdate ? y - 3 : y + 2, rs.Width, wantsUpdate ? rs.Height : rs.Height);
                 y -= 8;
+            }
+            else
+            {
+                _version.Visible = _update.Visible = false;
             }
             y -= 28;
             bool volumeLabel = w >= 200;
@@ -445,6 +467,8 @@ namespace RadioTray
             foreach (var l in new[] { _station, _quality }) { l.ForeColor = muted; l.BackColor = bg; }
             _onTop.ForeColor = text;
             _onTop.BackColor = bg;
+            _version.ForeColor = muted;
+            _version.BackColor = bg;
             _volume.BackColor = bg;
             foreach (var b in new[] { _star, _prev, _toggle, _next, _follow })
             {
@@ -470,6 +494,18 @@ namespace RadioTray
             foreach (var l in new[] { _titleText, _minimize, _close }) { l.ForeColor = _barText; l.BackColor = _barBack; }
             _titleText.Text = Text;
             Invalidate(true);
+        }
+
+        /// <param name="newVersion">versione nuova disponibile, oppure null</param>
+        public void SetVersion(string version, string newVersion, bool installing)
+        {
+            string label = string.IsNullOrEmpty(version) ? "" : "RadioTray " + version;
+            string title = string.IsNullOrEmpty(newVersion) ? "" : installing ? "Aggiornamento in corso…" : "⬆ Aggiorna a " + newVersion;
+            if (_version.Text == label && _update.Text == title && _update.Enabled == !installing) return;
+            _version.Text = label;
+            _update.Text = title;
+            _update.Enabled = !installing;
+            LayoutControls();
         }
 
         public void SetImage(Image image)

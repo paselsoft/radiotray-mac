@@ -23,6 +23,8 @@ Uso
   notifica. Un clic chiede "Installare ora?": con Sì la scarica, controlla che sia identica a quella pubblicata,
   sostituisce i file nella sua cartella, si chiude e si riapre da solo (stazioni e impostazioni restano). Se
   qualcosa va storto resta la versione di prima e si apre la pagina per scaricarla a mano.
+  Nella finestra In riproduzione, in basso a destra, c'è il numero della versione; quando ne esce una nuova al suo
+  posto compare il pulsante "Aggiorna a …" (il controllo si fa a ogni avvio).
   Preferenze > Controlla gli aggiornamenti ora; Preferenze > Installa gli aggiornamenti dall'app (togliendo il
   segno, la notifica apre solo la pagina).
 - Titolo e artista in cima al menu: si apre un sottomenu con "★ Aggiungi ai brani preferiti",

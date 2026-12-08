@@ -16,6 +16,8 @@
 @property (nonatomic, strong) NSTextField *volumeValue;
 @property (nonatomic, strong) NSButton *floatingBox;
 @property (nonatomic, strong) NSButton *atLaunchBox;
+@property (nonatomic, strong) NSTextField *versionLabel;    // "RadioTray 1.38.0", in basso a destra
+@property (nonatomic, strong) NSButton *updateButton;       // "Aggiorna a X.Y.Z", al posto della versione
 @property (nonatomic, strong) NSView *band;                 // striscia del colore del mese, in alto
 @property (nonatomic, strong) NSTextField *volumeIcon;
 @property (nonatomic, strong, nullable) RTSkin *skin;      // nil = classica
@@ -106,10 +108,20 @@ static NSString *const kSizeKey = @"now-playing-size";
     if (boxes) {
         self.floatingBox.frame = NSMakeRect(x, y, NSWidth(self.floatingBox.frame), 18);
         CGFloat bx = NSMaxX(self.floatingBox.frame) + 12;
-        self.atLaunchBox.frame = NSMakeRect(bx, y, MAX(40, x + w - bx), 18);
+        CGFloat launchW = self.atLaunchBox.fittingSize.width + 4;
+        self.atLaunchBox.frame = NSMakeRect(bx, y, MAX(40, MIN(launchW, x + w - bx)), 18);
+        // a destra la versione, o il pulsante per aggiornare, se c'è posto
+        BOOL wantsUpdate = self.updateButton.title.length > 0;
+        NSView *right = wantsUpdate ? self.updateButton : self.versionLabel;
+        CGFloat rw = wantsUpdate ? self.updateButton.fittingSize.width + 8 : self.versionLabel.fittingSize.width + 2;
+        BOOL fits = x + w - rw >= NSMaxX(self.atLaunchBox.frame) + 8;
+        self.versionLabel.hidden = wantsUpdate || !fits || self.versionLabel.stringValue.length == 0;
+        self.updateButton.hidden = !wantsUpdate || !fits;
+        if (fits) right.frame = wantsUpdate ? NSMakeRect(x + w - rw, y - 1, rw, 20) : NSMakeRect(x + w - rw, y + 1, rw, 16);
         y += 22;
     } else {
         y = 8;
+        self.versionLabel.hidden = self.updateButton.hidden = YES;
     }
     self.volumeIcon.frame = NSMakeRect(x, y + 2, 30, 16);
     self.volumeSlider.frame = NSMakeRect(x + 22, y, w - 70, 20);
@@ -269,6 +281,16 @@ static NSString *const kSizeKey = @"now-playing-size";
     self.atLaunchBox.frame = NSMakeRect(bx, 6, MAX(40, x + w - bx), 18);
     [content addSubview:self.atLaunchBox];
 
+    self.versionLabel = [self label:[NSFont systemFontOfSize:10] frame:NSMakeRect(x + w - 90, 7, 90, 16) color:[NSColor tertiaryLabelColor]];
+    self.versionLabel.alignment = NSTextAlignmentRight;
+    self.updateButton = [NSButton buttonWithTitle:@"" target:self action:@selector(update:)];
+    self.updateButton.bezelStyle = NSBezelStyleRounded;
+    self.updateButton.controlSize = NSControlSizeSmall;
+    self.updateButton.font = [NSFont boldSystemFontOfSize:[NSFont smallSystemFontSize]];
+    self.updateButton.toolTip = @"Installa la nuova versione di RadioTray (si chiude e si riapre da sola)";
+    self.updateButton.hidden = YES;
+    [content addSubview:self.updateButton];
+
     self.band = [[NSView alloc] initWithFrame:NSMakeRect(0, NSHeight(content.bounds) - 4, NSWidth(content.bounds), 4)];
     self.band.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
     self.band.wantsLayer = YES;
@@ -386,6 +408,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     self.volumeIcon.textColor = muted;
     RTSetTitleColor(self.floatingBox, on ? text : nil);
     RTSetTitleColor(self.atLaunchBox, on ? text : nil);
+    self.versionLabel.textColor = on ? muted : [NSColor tertiaryLabelColor];
     // pulsante accendi/spegni nel colore del mese
     self.playButton.bezelColor = on ? RTColor(skin.accent) : nil;
     [self restylePlayButton];
@@ -478,6 +501,21 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 {
     self.atLaunchBox.state = atLaunch ? NSControlStateValueOn : NSControlStateValueOff;
 }
+
+- (void)setVersion:(NSString *)version update:(NSString *)newVersion installing:(BOOL)installing
+{
+    NSString *label = version.length ? [@"RadioTray " stringByAppendingString:version] : @"";
+    NSString *title = !newVersion.length ? @"" : installing ? @"Aggiornamento in corso…"
+                                                           : [@"⬆︎ Aggiorna a " stringByAppendingString:newVersion];
+    if ([label isEqualToString:self.versionLabel.stringValue] && [title isEqualToString:self.updateButton.title]
+        && self.updateButton.enabled == !installing) return;
+    self.versionLabel.stringValue = label;
+    self.updateButton.title = title;
+    self.updateButton.enabled = !installing;
+    [self layoutContent];
+}
+
+- (void)update:(id)sender { [self.delegate nowPlayingUpdate]; }
 
 - (void)atLaunchChanged:(NSButton *)sender
 {

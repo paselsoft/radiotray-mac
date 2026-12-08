@@ -316,6 +316,14 @@ qualità, stazione, artista e, se stretta, la copertina.
   `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
   ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
 
+### 0.25.0: versione e pulsante "Aggiorna" nella finestra In riproduzione
+- `NowPlayingWindow.SetVersion(version, newVersion, installing)`: in basso a destra, sulla riga di "Sempre in primo piano",
+  "RadioTray 0.25.0" oppure il pulsante "⬆ Aggiorna a X.Y.Z" (evento `UpdateClicked`); se non c'è posto non compare.
+- `TrayApp`: `_availableRelease` (ultima versione nuova trovata), `UpdateFromWindow` (installa con `OfferUpdate`, o apre la
+  pagina se l'installazione dall'app è spenta). `CheckForUpdates(false)` alla partenza si fa sempre (`_launchUpdateCheckDone`),
+  ma se l'ultimo controllo è di meno di un giorno non manda notifiche. Mac: `setVersion:update:installing:` e
+  `nowPlayingUpdate` (stessa logica, `launchUpdateCheckDone`).
+
 ### 0.24.0: riascolta con pausa, ±30 secondi e posizione; puntate Rai
 - Windows: il lettore delle dirette non sa saltare nel file, quindi pausa e ±30 secondi ripartono dal punto giusto con
   una richiesta HTTP `Range: bytes=N-` (anche attraverso il proxy): N = secondi × bitrate MP3 (`AudioFormat.Mp3Bitrate`

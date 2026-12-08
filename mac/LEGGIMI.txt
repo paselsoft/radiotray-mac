@@ -115,6 +115,8 @@ Uso
   impostazioni restano). Serve che RadioTray sia in una cartella dove puoi scrivere, come Applicazioni. Se qualcosa
   va storto resta la versione di prima e si apre la pagina per scaricarla a mano.
   Preferenze > Installa gli aggiornamenti dall'app (togliendo il segno, la notifica apre solo la pagina).
+  Nella finestra In riproduzione, in basso a destra, c'è il numero della versione; quando ne esce una nuova al suo
+  posto compare il pulsante "Aggiorna a …" (il controllo si fa a ogni avvio).
 - Stazione precedente / successiva: passa alla stazione vicina nello stesso gruppo.
 - Apri URL…: ascolta un indirizzo qualsiasi (stream o playlist) senza aggiungerlo alle stazioni.
   Se il server lo dichiara, al posto dell'indirizzo compare il nome vero della stazione.

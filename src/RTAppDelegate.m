@@ -98,6 +98,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong, nullable) NSURL *availableUpdateURL;
 @property (nonatomic, copy, nullable) NSDictionary<NSString *, id> *availableRelease;   // con "dmg" e "sha256" se si installa dall'app
 @property (nonatomic) BOOL installingUpdate;
+@property (nonatomic) BOOL launchUpdateCheckDone;   // il primo controllo dopo l'avvio si fa sempre (per il pulsante della finestra)
 @property (nonatomic, copy, nullable) void (^exportNameUpdater)(void);   // pannello "Esporta come playlist" aperto
 @property (nonatomic, strong, nullable) id scrollMonitor;
 @property (nonatomic) CGFloat scrollAccumulator;
@@ -942,6 +943,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)refresh
 {
+    [self updateNowPlayingVersion];
     RTPlayerState state = self.player.state;
     BOOL active = state != RTPlayerStateStopped;
 
@@ -1948,11 +1950,17 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)checkForUpdatesManually:(BOOL)manual
 {
+    // all'avvio si controlla sempre (il pulsante "Aggiorna" della finestra In riproduzione), ma le notifiche
+    // restano al massimo una al giorno
+    BOOL quiet = NO;
     if (!manual) {
         if (!self.settings.checkForUpdates) return;
         NSDate *last = self.settings.lastUpdateCheck;
-        if (last && -last.timeIntervalSinceNow < 24 * 60 * 60) return;   // al massimo una volta al giorno
+        BOOL recent = last && -last.timeIntervalSinceNow < 24 * 60 * 60;
+        if (recent && self.launchUpdateCheckDone) return;
+        quiet = recent;
     }
+    self.launchUpdateCheckDone = YES;
     NSString *current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"0";
     if (self.installingUpdate) return;
     [RTUpdateChecker checkWithCurrentVersion:current completion:^(NSString *newVersion, NSURL *pageURL, NSDictionary *release, NSString *error) {
@@ -1966,9 +1974,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             [self refresh];
             if ([self canInstallUpdate]) {
                 if (manual) [self offerUpdate];
-                else if (isNew) [[RTNotifier shared] notifyUpdateTitle:[NSString stringWithFormat:@"È disponibile RadioTray %@", newVersion]
+                else if (isNew && !quiet) [[RTNotifier shared] notifyUpdateTitle:[NSString stringWithFormat:@"È disponibile RadioTray %@", newVersion]
                                                                message:[NSString stringWithFormat:@"Stai usando la %@. Installa: RadioTray si riapre da solo.", current]];
-            } else if (isNew || manual) {
+            } else if ((isNew && !quiet) || manual) {
                 [[RTNotifier shared] notifyTitle:[NSString stringWithFormat:@"È disponibile RadioTray %@", newVersion]
                                          message:[NSString stringWithFormat:@"Stai usando la %@. Clic per scaricarla.", current]
                                          openURL:pageURL];
@@ -2805,6 +2813,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [self.nowPlayingWindow setHidesTitleBar:self.settings.nowPlayingHideTitle];
     }
     [self.nowPlayingWindow setOpensAtLaunch:self.settings.nowPlayingAtLaunch];
+    [self updateNowPlayingVersion];
     self.settings.nowPlayingVisible = YES;
     [self updateNowPlaying];
     if (activate) {
@@ -2885,6 +2894,20 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)nowPlayingFollow { [self toggleFollowCurrentShow:nil]; }
 - (void)nowPlayingOpenSite { [self openStationSite:nil]; }
 - (void)nowPlayingLyrics { [self showLyrics:nil]; }
+
+- (void)nowPlayingUpdate
+{
+    if ([self canInstallUpdate]) [self offerUpdate];
+    else [self openUpdatePage:nil];
+}
+
+/// Numero di versione e pulsante "Aggiorna" nella finestra In riproduzione.
+- (void)updateNowPlayingVersion
+{
+    if (!self.nowPlayingWindow) return;
+    NSString *current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+    [self.nowPlayingWindow setVersion:current update:self.availableUpdate installing:self.installingUpdate];
+}
 
 #pragma mark - Testo della canzone
 

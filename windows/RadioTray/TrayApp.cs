@@ -70,6 +70,8 @@ namespace RadioTray
         private string _balloonUrl;           // notifica di nuova versione: un clic apre la pagina per scaricarla
         private UpdateCheck.Release _balloonRelease;   // notifica di nuova versione: un clic la installa
         private bool _installing;
+        private UpdateCheck.Release _availableRelease;   // versione nuova trovata: pulsante "Aggiorna" della finestra In riproduzione
+        private bool _launchUpdateCheckDone;              // il primo controllo dopo l'avvio si fa sempre (le notifiche restano una al giorno)
         private bool _checkingUpdates;
         private ShowsWindow _showsWindow;
         private string _serviceNext;          // programma successivo dal servizio della radio (Rai)
@@ -1083,6 +1085,8 @@ namespace RadioTray
                 _nowPlaying.VolumeChanged += v => SetVolume(v, false);
                 _nowPlaying.Dropped += PlayDropped;
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
+                _nowPlaying.UpdateClicked += UpdateFromWindow;
+                UpdateNowPlayingVersion();
                 _nowPlaying.FormClosing += (s, e) =>
                 {
                     // anche chiudendo (o uscendo) si ricorda dove era e quanto era grande
@@ -1724,12 +1728,16 @@ namespace RadioTray
         private void CheckForUpdates(bool manual)
         {
             if (_checkingUpdates || _installing) return;
+            bool quiet = false;
             if (!manual)
             {
                 if (!_settings.CheckUpdates) return;
                 DateTime? last = string.IsNullOrEmpty(_settings.LastUpdateCheck) ? (DateTime?)null : FavoriteTracks.ParseDate(_settings.LastUpdateCheck);
-                if (!UpdateCheck.IsDue(last, DateTime.UtcNow)) return;
+                bool due = UpdateCheck.IsDue(last, DateTime.UtcNow);
+                if (!due && _launchUpdateCheckDone) return;
+                quiet = !due;
             }
+            _launchUpdateCheckDone = true;
             _checkingUpdates = true;
             string current = Application.ProductVersion.Split('+')[0];
             Task.Run(async () =>
@@ -1755,6 +1763,9 @@ namespace RadioTray
                 if (release != null && UpdateCheck.IsNewer(release.WindowsVersion, current))
                 {
                     Log.Write($"Nuova versione disponibile: {release.WindowsVersion} ({release.PageUrl})");
+                    _availableRelease = release;
+                    UpdateNowPlayingVersion();
+                    if (quiet) return;
                     if (_settings.InstallUpdates && release.Sha256 != null)
                     {
                         if (manual) { OfferUpdate(release); return; }
@@ -1774,6 +1785,22 @@ namespace RadioTray
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        /// <summary>Numero di versione e pulsante "Aggiorna" nella finestra In riproduzione.</summary>
+        private void UpdateNowPlayingVersion()
+        {
+            if (_nowPlaying == null || _nowPlaying.IsDisposed) return;
+            _nowPlaying.SetVersion(Application.ProductVersion.Split('+')[0], _availableRelease?.WindowsVersion, _installing);
+        }
+
+        /// <summary>Pulsante "Aggiorna" della finestra: installa dall'app, oppure apre la pagina da cui scaricarla.</summary>
+        private void UpdateFromWindow()
+        {
+            var release = _availableRelease;
+            if (release == null || _installing) return;
+            if (_settings.InstallUpdates && release.Sha256 != null) OfferUpdate(release);
+            else Ui.OpenInBrowser(release.PageUrl ?? release.DownloadUrl);
+        }
+
         /// <summary>Chiede se installare la nuova versione; mai senza un clic.</summary>
         private void OfferUpdate(UpdateCheck.Release release)
         {
@@ -1789,6 +1816,8 @@ namespace RadioTray
         private void InstallUpdate(UpdateCheck.Release release)
         {
             _installing = true;
+            _availableRelease = release;
+            UpdateNowPlayingVersion();
             Notify("Aggiornamento di RadioTray", $"Scaricamento della versione {release.WindowsVersion}…", ToolTipIcon.Info, force: true);
             Task.Run(async () =>
             {
@@ -1797,6 +1826,7 @@ namespace RadioTray
             }).ContinueWith(t =>
             {
                 _installing = false;
+                UpdateNowPlayingVersion();
                 if (t.IsFaulted)
                 {
                     string why = t.Exception?.GetBaseException().Message;
