@@ -83,6 +83,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **50. Versione e pulsante "Aggiorna" nella finestra In riproduzione** (controllo a ogni avvio, notifiche una al giorno) (1.38)
 - [x] **51. Podcast nell'app**: menu 🎧 Podcast con coda, nuove puntate e un sottomenu per podcast (dal sito dei podcast); posizioni, ascoltate e coda condivise con il sito nel Gist (1.39)
 - [x] **52. Barra della puntata** nella finestra In riproduzione (trascinabile), posizione inviata al sito alla pausa (1.40)
+- [x] **53. Podcast di Scopri nell'app**: quelli aggiunti dal sito compaiono nel menu 🎧 Podcast, con le puntate da Apple Podcasts o Spreaker (1.41)
 
 ## Da fare
 
@@ -90,7 +91,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- 🚧 **53. Podcast di Scopri nell'app**: quelli aggiunti dal sito compaiono nel menu 🎧 Podcast, con le puntate da Apple Podcasts o Spreaker (1.41)
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
 - [ ] **17. Comandi AppleScript**
