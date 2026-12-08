@@ -26,7 +26,7 @@ UA = "RadioTray-Podcast (https://github.com/paselsoft/radiotray-mac)"
 
 def text(html_text, limit=None):
     """Testo semplice da una descrizione HTML: paragrafi e righe a capo, niente tag."""
-    s = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>", "\n", html_text or "")
+    s = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</h\d>|</div>|</tr>|</blockquote>|</?[uo]l[^>]*>", "\n", html_text or "")
     s = re.sub(r"(?i)<li[^>]*>", "• ", s)
     s = re.sub(r"<[^>]+>", "", s)
     s = html.unescape(s)

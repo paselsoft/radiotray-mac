@@ -81,10 +81,22 @@ function looksEnglish(text) {
 function trButton(text) {
   return looksEnglish(text) ? `<button type="button" class="trbtn" data-tr="1">🌐 Traduci in italiano</button>` : "";
 }
-// traduttore del browser (Chrome: sul computer, senza mandare il testo a nessuno); altrimenti Google Traduttore
 const BRIDGE_TRANSLATE = "https://radiotray-titoli.paselsoft.workers.dev/translate";
 // traduzione su due colonne: a sinistra l'originale, a destra l'italiano. Prima il traduttore di Chrome (sul
 // computer), poi il ponte su Cloudflare (Workers AI, gratuito), infine un collegamento a Google Traduttore
+// traduzioni già fatte: restano in questo browser (le ultime 60), così riaprendo una puntata sono subito pronte
+const TR_CACHE = "pc-tr";
+function trKey(text) { let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; return text.length + ":" + h; }
+function trCacheGet(text) {
+  try { const c = JSON.parse(localStorage.getItem(TR_CACHE) || "{}"); return c[trKey(text)] ?? null; } catch (e) { return null; }
+}
+function trCachePut(text, italian) {
+  try {
+    const c = JSON.parse(localStorage.getItem(TR_CACHE) || "{}"); const k = trKey(text); delete c[k]; c[k] = italian;
+    const keys = Object.keys(c); for (const old of keys.slice(0, Math.max(0, keys.length - 60))) delete c[old];
+    localStorage.setItem(TR_CACHE, JSON.stringify(c));
+  } catch (e) { /* spazio pieno o non disponibile: pazienza */ }
+}
 async function translateIn(btn) {
   const next = btn.nextElementSibling;
   if (next && next.classList.contains("trpair")) {   // di nuovo: torna al solo originale
@@ -96,8 +108,8 @@ async function translateIn(btn) {
   const text = el.textContent;
   btn.disabled = true;
   btn.textContent = "Traduzione…";
-  let italian = null;
-  if ("Translator" in self) {
+  let italian = trCacheGet(text);
+  if (italian === null && "Translator" in self) {
     try {
       const opts = { sourceLanguage: "en", targetLanguage: "it" };
       const avail = await Translator.availability(opts);
@@ -120,6 +132,7 @@ async function translateIn(btn) {
     } catch (e) { italian = null; }
   }
   btn.disabled = false;
+  if (italian !== null) trCachePut(text, italian);
   if (italian === null) {   // nessun traduttore: un collegamento (una finestra aperta da sola verrebbe bloccata)
     btn.outerHTML = `<a class="trbtn" href="https://translate.google.com/?sl=en&tl=it&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}"
       target="_blank" rel="noopener">🌐 Apri la traduzione in Google Traduttore</a>`;
@@ -284,13 +297,42 @@ function toggleAdded(key) {
   discover();
 }
 
+// testo semplice da HTML, con un a capo per ogni paragrafo, riga, voce di elenco o titolo (così i link di un elenco
+// non finiscono attaccati: "keyboardRaycast")
+function htmlToText(h) {
+  const doc = new DOMParser().parseFromString(String(h || "").replace(/<br\s*\/?>/gi, "\n"), "text/html");
+  for (const li of doc.querySelectorAll("li")) li.prepend("• ");
+  for (const b of doc.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6, tr, blockquote, ul, ol")) b.append("\n");
+  return doc.body.textContent.replace(/[ \t\r\f\v]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// note delle puntate prese dal feed del podcast (Apple le dà senza a capo); per indirizzo dell'audio e per titolo
+async function feedNotes(url) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const xml = new DOMParser().parseFromString(await (await fetch(url, { signal: ctl.signal })).text(), "text/xml");
+    const map = new Map();
+    for (const it of xml.querySelectorAll("item")) {
+      const kids = [...it.children];
+      const html = (kids.find(e => e.localName === "encoded") || kids.find(e => e.localName === "description") || {}).textContent;
+      if (!html) continue;
+      const notes = htmlToText(html);
+      const enc = it.querySelector("enclosure"), title = kids.find(e => e.localName === "title");
+      if (enc && enc.getAttribute("url")) map.set(enc.getAttribute("url").split("?")[0], notes);
+      if (title) map.set("t:" + title.textContent.trim(), notes);
+    }
+    return map;
+  } finally { clearTimeout(t); }
+}
 // puntate dei podcast aggiunti, lette dal browser: Apple (lookup con le puntate) o Spreaker
 async function addedEpisodes(a) {
   if (a.source === "apple") {
-    const j = await (await fetch(`https://itunes.apple.com/lookup?id=${a.id}&entity=podcastEpisode&limit=30&country=it`)).json();
+    const [j, notes] = await Promise.all([
+      fetch(`https://itunes.apple.com/lookup?id=${a.id}&entity=podcastEpisode&limit=30&country=it`).then(r => r.json()),
+      a.feed ? feedNotes(a.feed).catch(() => null) : null]);
     return (j.results || []).filter(r => r.wrapperType === "podcastEpisode" && r.episodeUrl).map(r => ({
       id: "a" + r.trackId, title: r.trackName || "Puntata", date: r.releaseDate || null, duration: Math.round((r.trackTimeMillis || 0) / 1000),
-      url: r.episodeUrl, image: r.artworkUrl600 || null, link: r.trackViewUrl || null, notes: (r.description || "").trim() }));
+      url: r.episodeUrl, image: r.artworkUrl600 || null, link: r.trackViewUrl || null,
+      notes: (notes && (notes.get(r.episodeUrl.split("?")[0]) || notes.get("t:" + (r.trackName || "").trim()))) || (r.description || "").trim() }));
   }
   const j = await (await fetch(`https://api.spreaker.com/v2/shows/${a.id}/episodes?limit=30`)).json();
   return ((j.response || {}).items || []).map(e => ({

@@ -32,13 +32,21 @@ async function translate(request, env) {
   let text = "";
   try { text = String((await request.json()).text || ""); } catch (e) { /* niente */ }
   if (!text.trim() || text.length > MAX_TRANSLATE) return new Response(JSON.stringify({ error: "testo vuoto o troppo lungo" }), { status: 400, headers: cors });
-  // paragrafo per paragrafo (il modello lavora meglio su testi brevi); le righe vuote restano
-  const out = [];
-  for (const para of text.split("\n")) {
-    if (!para.trim() || !/[A-Za-z]{2}/.test(para)) { out.push(para); continue; }
-    const r = await env.AI.run("@cf/meta/m2m100-1.2b", { text: para, source_lang: "english", target_lang: "italian" });
-    out.push((r && r.translated_text) || para);
+  // riga per riga (il modello lavora meglio su testi brevi), 8 alla volta. Le righe vuote e quelle di una o due parole
+  // (nomi di app, link) restano come sono; al massimo 40 righe tradotte per richiesta
+  const lines = text.split("\n"), out = lines.slice();
+  const todo = lines.map((l, i) => i).filter(i => /[A-Za-z]{2}/.test(lines[i]) && lines[i].trim().split(/\s+/).length >= 3).slice(0, 40);
+  let next = 0;
+  async function worker() {
+    while (next < todo.length) {
+      const i = todo[next++];
+      try {
+        const r = await env.AI.run("@cf/meta/m2m100-1.2b", { text: lines[i], source_lang: "english", target_lang: "italian" });
+        if (r && r.translated_text) out[i] = r.translated_text;
+      } catch (e) { /* resta l'originale */ }
+    }
   }
+  await Promise.all(Array.from({ length: 8 }, worker));
   return new Response(JSON.stringify({ text: out.join("\n") }), { headers: cors });
 }
 
