@@ -9,6 +9,11 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.40 (Mac e Windows 0.27.0)
+- **Barra della puntata** nella finestra In riproduzione: durante un podcast (o un riascolta), sotto il titolo, il
+  tempo trascorso, una barra che avanza e la durata; trascinandola o con un clic si salta a quel punto, anche in pausa
+- In pausa la posizione della puntata va subito su GitHub: sul sito dei podcast si riprende dallo stesso punto
+
 ### Novità della 1.39 (Mac e Windows 0.26.0)
 - **🎧 Podcast nel menu**: i podcast del sito dei podcast (gli stessi di Castamatic), con "Da ascoltare" (la coda),
   "Nuove puntate" (● nuova, "riprendi da 12:30", ✓ ascoltata) e un sottomenu per ogni podcast con le ultime 15 puntate

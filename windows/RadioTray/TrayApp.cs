@@ -301,7 +301,7 @@ namespace RadioTray
         private void PauseEpisode()
         {
             if (_player.State == PlayerState.Playing) _episodeStart = _player.Position;
-            SaveEpisodePosition(true);
+            SaveEpisodePosition(true, true);   // in pausa: la posizione arriva presto anche sul sito
             Log.Write("Puntata in pausa a " + Podcasts.Clock(_episodeStart));
             _player.Stop();
             UpdateTooltip();
@@ -320,7 +320,19 @@ namespace RadioTray
             else UpdateNowPlaying();
         }
 
-        private void SaveEpisodePosition(bool force)
+        /// <summary>Barra della puntata: si riparte da quel punto (anche in pausa).</summary>
+        private void SeekEpisodeTo(double seconds)
+        {
+            if (_episode == null) return;
+            double now = _player.State == PlayerState.Playing ? _player.Position : _episodeStart;
+            SeekEpisode(seconds - now);
+            SaveEpisodePosition(true, _player.State == PlayerState.Stopped);
+        }
+
+        private void SaveEpisodePosition(bool force) => SaveEpisodePosition(force, false);
+
+        /// <param name="important">la posizione va subito anche sul sito (in pausa)</param>
+        private void SaveEpisodePosition(bool force, bool important)
         {
             if (_episode == null || (!force && (DateTime.UtcNow - _lastPositionSave).TotalSeconds < 10)) return;
             _lastPositionSave = DateTime.UtcNow;
@@ -329,7 +341,7 @@ namespace RadioTray
             {
                 // podcast: la posizione va nello stato condiviso con il sito
                 _podcastState.SetPosition(_episode.Id, pos, _player.Duration > 0 ? _player.Duration : _episode.Duration, PodcastState.Now());
-                SavePodcastState(false);
+                SavePodcastState(important);
                 return;
             }
             _episodePositions.Set(_episode.Url, pos, _player.Duration > 0 ? _player.Duration : _episode.Duration);
@@ -1107,6 +1119,7 @@ namespace RadioTray
                 _nowPlaying.Dropped += PlayDropped;
                 _nowPlaying.OnTopChanged += on => { _settings.NowPlayingOnTop = on; _settings.Save(); };
                 _nowPlaying.UpdateClicked += UpdateFromWindow;
+                _nowPlaying.SeekTo += SeekEpisodeTo;
                 UpdateNowPlayingVersion();
                 _nowPlaying.FormClosing += (s, e) =>
                 {
@@ -1133,8 +1146,11 @@ namespace RadioTray
             if (_nowPlaying == null || _nowPlaying.IsDisposed) return;
             var state = _player.State;
             _nowPlaying.SetSeekButtons(_episode != null);
+            if (_episode == null) _nowPlaying.SetProgress(-1, 0);
             if (_episode != null)
             {
+                _nowPlaying.SetProgress(state == PlayerState.Playing ? _player.Position : _episodeStart,
+                                        _player.Duration > 0 ? _player.Duration : _episode.Duration);
                 // puntata: titolo, programma e data, tempo; pausa vera e ±30 secondi
                 _nowPlaying.Show(state == PlayerState.Stopped ? "In pausa · " + _episode.Title : _episode.Title, _station, EpisodeClock(), _player.Format,
                                  state == PlayerState.Connecting ? "Connessione…" : "In pausa", state == PlayerState.Playing,

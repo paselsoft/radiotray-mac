@@ -30,6 +30,11 @@ namespace RadioTray
         private static readonly string PrevGlyph = Glyph("\uE892", "⏮"), NextGlyph = Glyph("\uE893", "⏭");
         private readonly CheckBox _onTop = new CheckBox { Text = "Sempre in primo piano", AutoSize = true };
         private readonly ToolTip _tips = new ToolTip();
+        // barra della puntata (al posto della riga della stazione): tempo trascorso, barra trascinabile, durata
+        private readonly Label _progressPos = new Label { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, ForeColor = SystemColors.GrayText };
+        private readonly Label _progressDur = new Label { AutoSize = false, TextAlign = ContentAlignment.MiddleRight, ForeColor = SystemColors.GrayText };
+        private readonly SeekBar _seekBar = new SeekBar();
+        private bool _progressShown;
         // in basso a destra: "RadioTray 0.25.0", oppure il pulsante "Aggiorna a X.Y.Z" quando c'è una versione nuova
         private readonly Label _version = new Label { AutoSize = true, TextAlign = ContentAlignment.MiddleRight };
         private readonly Button _update = new Button { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Visible = false };
@@ -40,6 +45,8 @@ namespace RadioTray
         public event Action<bool> OnTopChanged;
         /// <summary>Pulsante "Aggiorna a X.Y.Z".</summary>
         public event Action UpdateClicked;
+        /// <summary>Barra della puntata: salta a quel punto (secondi).</summary>
+        public event Action<double> SeekTo;
 
         private readonly Label _volumeLabel = new Label { Text = "Volume", AutoSize = true };
         private readonly Panel _band = new Panel { Height = 5 };   // striscia del colore del mese, in alto
@@ -115,7 +122,10 @@ namespace RadioTray
             _tips.SetToolTip(_prev, "Stazione precedente (Ctrl+Alt+←)");
             _tips.SetToolTip(_next, "Stazione successiva (Ctrl+Alt+→)");
 
-            Controls.AddRange(new Control[] { _band, _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop, _version, _update });
+            Controls.AddRange(new Control[] { _band, _picture, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _onTop, _version, _update, _progressPos, _progressDur, _seekBar });
+            _progressPos.Visible = _progressDur.Visible = _seekBar.Visible = false;
+            _seekBar.Seek += s => SeekTo?.Invoke(s);
+            _tips.SetToolTip(_seekBar, "Trascina o fai clic per saltare a un punto della puntata");
             _version.Font = new Font(Font.FontFamily, Font.Size - 1);
             _version.ForeColor = SystemColors.GrayText;
             _update.Font = new Font(Font.FontFamily, Font.Size - 1, FontStyle.Bold);
@@ -384,7 +394,22 @@ namespace RadioTray
             _quality.Visible = quality;
             int ty = bottom;
             if (quality) { ty -= 20; _quality.SetBounds(x, ty, w, 20); }
-            if (station) { ty -= 20; _station.SetBounds(x, ty, w, 20); }
+            // durante una puntata, al posto della riga della stazione: tempo trascorso, barra, durata
+            bool progress = station && _progressShown, bar = progress && _progressDur.Text.Length > 0;
+            _station.Visible = station && !progress;
+            _progressPos.Visible = progress;
+            _progressDur.Visible = _seekBar.Visible = bar;
+            if (station)
+            {
+                ty -= 20;
+                _station.SetBounds(x, ty, w, 20);
+                _progressPos.SetBounds(x, ty, 60, 20);
+                if (bar)
+                {
+                    _progressDur.SetBounds(x + w - 66, ty, 66, 20);
+                    _seekBar.SetBounds(x + 62, ty + 2, Math.Max(40, w - 62 - 70), 16);
+                }
+            }
             if (artist) { ty -= 22; _artist.SetBounds(x, ty, w, 22); }
             _title.SetBounds(x, m, w, Math.Max(titleLine, ty - m));
         }
@@ -464,7 +489,11 @@ namespace RadioTray
             if (on) _band.BackColor = Hex(skin.Bar);
             _picture.BackColor = on ? Hex(skin.Cover) : SystemColors.ControlLight;
             foreach (var l in new[] { _title, _artist, _volumeLabel, _volumeText }) { l.ForeColor = text; l.BackColor = bg; }
-            foreach (var l in new[] { _station, _quality }) { l.ForeColor = muted; l.BackColor = bg; }
+            foreach (var l in new[] { _station, _quality, _progressPos, _progressDur }) { l.ForeColor = muted; l.BackColor = bg; }
+            _seekBar.BackColor = bg;
+            _seekBar.TrackColor = on ? Hex(skin.ButtonBorder) : SystemColors.ControlDark;
+            _seekBar.FillColor = on ? Hex(skin.Accent) : SystemColors.Highlight;
+            _seekBar.Invalidate();
             _onTop.ForeColor = text;
             _onTop.BackColor = bg;
             _version.ForeColor = muted;
@@ -494,6 +523,19 @@ namespace RadioTray
             foreach (var l in new[] { _titleText, _minimize, _close }) { l.ForeColor = _barText; l.BackColor = _barBack; }
             _titleText.Text = Text;
             Invalidate(true);
+        }
+
+        /// <summary>Barra della puntata: position &lt; 0 = nessuna puntata; duration 0 = durata non ancora nota (solo il tempo).</summary>
+        public void SetProgress(double position, double duration)
+        {
+            bool shown = position >= 0;
+            string pos = shown ? Podcasts.Clock(position) : "", dur = shown && duration > 0 ? Podcasts.Clock(duration) : "";
+            bool relayout = shown != _progressShown || (dur.Length > 0) != (_progressDur.Text.Length > 0);
+            _progressShown = shown;
+            _progressPos.Text = pos;
+            _progressDur.Text = dur;
+            if (duration > 0) _seekBar.SetValue(Math.Max(0, position), duration);
+            if (relayout) LayoutControls();
         }
 
         /// <param name="newVersion">versione nuova disponibile, oppure null</param>
@@ -552,6 +594,61 @@ namespace RadioTray
                 _original = null;
             }
             base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>Barra della puntata: si riempie mentre si ascolta; clic o trascinamento per saltare (al rilascio).</summary>
+    internal sealed class SeekBar : Control
+    {
+        private double _value, _max;
+        private double? _dragging;
+        public Color TrackColor = SystemColors.ControlDark, FillColor = SystemColors.Highlight;
+        public event Action<double> Seek;
+
+        public SeekBar()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+        }
+
+        public void SetValue(double value, double max)
+        {
+            _value = value;
+            _max = max;
+            if (_dragging == null) Invalidate();
+        }
+
+        private double At(int x) => _max <= 0 ? 0 : Math.Max(0, Math.Min(1, (x - 6) / (double)Math.Max(1, Width - 12))) * _max;
+
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left && _max > 0) { _dragging = At(e.X); Capture = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { if (_dragging != null) { _dragging = At(e.X); Invalidate(); } base.OnMouseMove(e); }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (_dragging != null)
+            {
+                double target = At(e.X);
+                _dragging = null;
+                Capture = false;
+                _value = target;
+                Invalidate();
+                Seek?.Invoke(target);
+            }
+            base.OnMouseUp(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            int cy = Height / 2, left = 6, width = Math.Max(1, Width - 12);
+            double v = _dragging ?? _value;
+            int fill = _max > 0 ? (int)Math.Round(width * Math.Max(0, Math.Min(1, v / _max))) : 0;
+            using (var track = new SolidBrush(TrackColor)) g.FillRectangle(track, left, cy - 2, width, 4);
+            using (var brush = new SolidBrush(FillColor))
+            {
+                g.FillRectangle(brush, left, cy - 2, fill, 4);
+                g.FillEllipse(brush, left + fill - 6, cy - 6, 12, 12);
+            }
         }
     }
 }

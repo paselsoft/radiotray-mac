@@ -2874,6 +2874,8 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self.nowPlayingWindow setSeekMode:self.episodeStation != nil];
     if (self.episodeStation && self.episodeInfo) {
         BOOL on = self.player.state != RTPlayerStateStopped;
+        NSTimeInterval duration = self.player.duration > 0 ? self.player.duration : [self.episodeInfo[@"duration"] doubleValue];
+        [self.nowPlayingWindow setProgress:self.player.position duration:duration];
         [self.nowPlayingWindow updateTitle:self.player.paused ? [@"In pausa · " stringByAppendingString:self.episodeInfo[@"title"] ?: @""] : (self.episodeInfo[@"title"] ?: @"")
                                     artist:self.currentStation station:[self episodeClock]
                                    quality:nil artwork:self.stationLogo playing:on && !self.player.paused active:on
@@ -2881,6 +2883,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         [self.nowPlayingWindow setFollowState:-1];
         return;
     }
+    [self.nowPlayingWindow setProgress:-1 duration:0];
     RTPlayerState state = self.player.state;
     BOOL active = state != RTPlayerStateStopped, playing = state == RTPlayerStatePlaying;
     NSString *title, *artist = nil;
@@ -2928,6 +2931,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 - (void)nowPlayingFollow { [self toggleFollowCurrentShow:nil]; }
 - (void)nowPlayingOpenSite { [self openStationSite:nil]; }
 - (void)nowPlayingLyrics { [self showLyrics:nil]; }
+
+- (void)nowPlayingSeekTo:(NSTimeInterval)seconds
+{
+    if (!self.episodeStation) return;
+    [self.player seekTo:seconds];
+    [self saveEpisodePosition:YES];
+    [self refresh];
+}
 
 - (void)nowPlayingUpdate
 {
@@ -3965,7 +3976,7 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     if (self.episodeInfo[@"id"]) {
         // podcast: la posizione va nello stato condiviso con il sito
         [self.podcastState setPosition:self.player.position duration:duration of:self.episodeInfo[@"id"] now:[RTPodcastState now]];
-        [self savePodcastState:NO];
+        [self savePodcastState:self.player.paused];   // in pausa: la posizione arriva presto anche sul sito
         return;
     }
     [self setPosition:self.player.position duration:duration forEpisode:self.episodeInfo[@"url"]];

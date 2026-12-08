@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)nowPlayingDropped:(NSPasteboard *)pasteboard;
 /// Pulsante "Aggiorna a X.Y.Z": installa (o scarica) la nuova versione.
 - (void)nowPlayingUpdate;
+/// Barra della puntata: salta a quel punto (in secondi).
+- (void)nowPlayingSeekTo:(NSTimeInterval)seconds;
 @end
 
 @interface RTNowPlayingWindowController : NSWindowController
@@ -38,6 +40,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setFollowState:(NSInteger)state;
 /// Puntata: i pulsanti ◀︎ e ▶︎▶︎ diventano −30 e +30 secondi.
 - (void)setSeekMode:(BOOL)seek;
+/// Barra della puntata sotto il titolo: tempo trascorso, barra (trascinabile), durata. position < 0 = nessuna puntata
+/// (la barra sparisce); duration 0 = durata non ancora nota (solo il tempo trascorso, senza barra).
+- (void)setProgress:(NSTimeInterval)position duration:(NSTimeInterval)duration;
 /// Stato della casella "Apri all'avvio".
 - (void)setOpensAtLaunch:(BOOL)atLaunch;
 /// In basso a destra: "RadioTray 1.38.0", oppure il pulsante "Aggiorna a X.Y.Z" se c'è una versione nuova

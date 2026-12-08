@@ -48,6 +48,8 @@ typedef NS_ENUM(NSInteger, RTPlayerState) {
 @property (nonatomic, readonly) NSTimeInterval duration;
 - (void)setPaused:(BOOL)paused;
 - (void)seekBy:(NSTimeInterval)delta;
+/// Puntata: salta a quel punto (in secondi), anche in pausa.
+- (void)seekTo:(NSTimeInterval)seconds;
 /// Uscita audio (identificativo CoreAudio); nil = quella scelta in Preferenze di Sistema.
 @property (nonatomic, copy, nullable) NSString *outputDeviceUID;
 @property (nonatomic, copy, readonly, nullable) NSString *currentURL;

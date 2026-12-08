@@ -316,6 +316,14 @@ qualità, stazione, artista e, se stretta, la copertina.
   `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
   ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
 
+### 0.27.0: barra della puntata
+- `NowPlayingWindow.SetProgress(position, duration)` (−1 = nessuna puntata; 0 = durata non nota: solo il tempo) e
+  `SeekBar` (controllo disegnato: riempimento e pallino nei colori del mese; il salto si fa al rilascio del mouse,
+  evento `SeekTo`). `TrayApp.SeekEpisodeTo` riusa `SeekEpisode`. `SaveEpisodePosition(force, important)`: alla pausa
+  lo stato dei podcast si sincronizza dopo 15 secondi invece che con il giro dei 5 minuti.
+- Mac: `setProgress:duration:` (NSSlider non continuo: salta quando si lascia il cursore), `nowPlayingSeekTo:`,
+  `RTPlayer seekTo:`.
+
 ### 0.26.0: podcast nel menu, stato condiviso con il sito dei podcast
 - `PodcastLibrary.Parse` legge `podcast/episodi.json` del sito (id delle puntate = quelli del sito, sha1 del guid),
   `Latest`, `IsNew`, `Find`, `Label`. `PodcastState`: lo stesso JSON del sito (`pos` {id: {s, t ms, d}}, `done` {id: ms},

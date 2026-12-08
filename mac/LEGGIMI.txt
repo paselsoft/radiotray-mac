@@ -43,6 +43,7 @@ Uso
 - 🎧 Podcast (menu): i podcast del sito dei podcast, con "Da ascoltare" (la coda), "Nuove puntate" e un sottomenu
   per podcast. Un clic e la puntata riparte da dove eri arrivato; finita una, parte la successiva della coda. Con la
   sincronizzazione delle stazioni attiva, posizioni, puntate ascoltate e coda sono le stesse del sito dei podcast.
+  Nella finestra In riproduzione la barra della puntata mostra a che punto sei: trascinala per saltare.
 - Puntate: pausa vera (⏯), −30 / +30 secondi (finestra In riproduzione e menu) e "riprendi da dove eri";
   per Rai Radio 1, 2 e 3 le ultime puntate del programma in onda da RaiPlay Sound.
 - Riascolta (programmi di Radio 24): accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti

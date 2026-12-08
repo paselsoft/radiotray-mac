@@ -83,6 +83,7 @@ Uso
 - 🎧 Podcast (menu): i podcast del sito dei podcast, con "Da ascoltare" (la coda), "Nuove puntate" e un sottomenu
   per podcast. Un clic e la puntata riparte da dove eri arrivato; finita una, parte la successiva della coda. Con la
   sincronizzazione delle stazioni attiva, posizioni, puntate ascoltate e coda sono le stesse del sito dei podcast.
+  Nella finestra In riproduzione la barra della puntata mostra a che punto sei: trascinala per saltare.
 - Riascolta (programmi di Radio 24): accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti
   le ultime 5 puntate del podcast; un clic e parte, si ferma alla fine della puntata.
 - Radio Monte Carlo: programma in onda dal palinsesto già pronto (la radio non manda i titoli dei brani).

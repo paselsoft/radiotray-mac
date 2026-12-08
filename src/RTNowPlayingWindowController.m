@@ -16,6 +16,9 @@
 @property (nonatomic, strong) NSTextField *volumeValue;
 @property (nonatomic, strong) NSButton *floatingBox;
 @property (nonatomic, strong) NSButton *atLaunchBox;
+@property (nonatomic, strong) NSTextField *progressPos, *progressDur;   // barra della puntata: "12:28" … "1:46:04"
+@property (nonatomic, strong) NSSlider *progressSlider;
+@property (nonatomic) BOOL progressShown;
 @property (nonatomic, strong) NSTextField *versionLabel;    // "RadioTray 1.38.0", in basso a destra
 @property (nonatomic, strong) NSButton *updateButton;       // "Aggiorna a X.Y.Z", al posto della versione
 @property (nonatomic, strong) NSView *band;                 // striscia del colore del mese, in alto
@@ -148,8 +151,19 @@ static NSString *const kSizeKey = @"now-playing-size";
     self.artistLabel.hidden = !artist;
     if (artist) { self.artistLabel.frame = NSMakeRect(x, ty - 20, w, 18); ty -= 20; }
     BOOL station = ty - 20 >= buttonsTop + 2;
-    self.stationLabel.hidden = self.lyricsButton.hidden = !station;
-    if (station) {
+    // durante una puntata, al posto della riga della stazione: tempo trascorso, barra, durata
+    BOOL progress = station && self.progressShown;
+    BOOL bar = progress && self.progressDur.stringValue.length > 0;
+    self.stationLabel.hidden = self.lyricsButton.hidden = !station || progress;
+    self.progressPos.hidden = !progress;
+    self.progressSlider.hidden = self.progressDur.hidden = !bar;
+    if (progress) {
+        self.progressPos.frame = NSMakeRect(x, ty - 20, 56, 16);
+        if (bar) {
+            self.progressSlider.frame = NSMakeRect(x + 58, ty - 22, MAX(40, w - 58 - 64), 20);
+            self.progressDur.frame = NSMakeRect(x + w - 60, ty - 20, 60, 16);
+        }
+    } else if (station) {
         self.stationLabel.frame = NSMakeRect(x, ty - 20, w - 56, 16);
         self.lyricsButton.frame = NSMakeRect(x + w - 52, ty - 21, 52, 18);
     }
@@ -242,6 +256,17 @@ static NSString *const kSizeKey = @"now-playing-size";
     self.lyricsButton.frame = NSMakeRect(x + w - 52, 91, 52, 18);
     self.lyricsButton.toolTip = @"Testo della canzone in ascolto";
     [content addSubview:self.lyricsButton];
+
+    NSFont *digits = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
+    self.progressPos = [self label:digits frame:NSMakeRect(x, 92, 56, 16) color:[NSColor secondaryLabelColor]];
+    self.progressDur = [self label:digits frame:NSMakeRect(x + w - 60, 92, 60, 16) color:[NSColor secondaryLabelColor]];
+    self.progressDur.alignment = NSTextAlignmentRight;
+    self.progressSlider = [NSSlider sliderWithValue:0 minValue:0 maxValue:1 target:self action:@selector(progressChanged:)];
+    self.progressSlider.controlSize = NSControlSizeSmall;
+    self.progressSlider.continuous = NO;   // si salta quando si lascia il cursore
+    self.progressSlider.toolTip = @"Trascina o fai clic per saltare a un punto della puntata";
+    [content addSubview:self.progressSlider];
+    self.progressPos.hidden = self.progressDur.hidden = self.progressSlider.hidden = YES;
 
     self.previousButton = [self button:@"◀︎" action:@selector(previous:) frame:NSMakeRect(x - 6, 52, 52, 32) tip:@"Stazione precedente"];
     self.playButton = [self button:@"▶︎" action:@selector(togglePlay:) frame:NSMakeRect(x + 44, 52, 60, 32) tip:@"Accendi / spegni"];
@@ -404,6 +429,8 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     self.titleLabel.textColor = text;
     self.artistLabel.textColor = text;
     self.stationLabel.textColor = muted;
+    self.progressPos.textColor = muted;
+    self.progressDur.textColor = muted;
     self.volumeValue.textColor = muted;
     self.volumeIcon.textColor = muted;
     RTSetTitleColor(self.floatingBox, on ? text : nil);
@@ -544,6 +571,34 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender
 {
     return [self.delegate nowPlayingDropped:[sender draggingPasteboard]];
+}
+
+- (void)setProgress:(NSTimeInterval)position duration:(NSTimeInterval)duration
+{
+    BOOL shown = position >= 0;
+    NSString *pos = shown ? [self clock:position] : @"";
+    NSString *dur = shown && duration > 0 ? [self clock:duration] : @"";
+    BOOL relayout = shown != self.progressShown || (dur.length > 0) != (self.progressDur.stringValue.length > 0);
+    self.progressShown = shown;
+    self.progressPos.stringValue = pos;
+    self.progressDur.stringValue = dur;
+    if (duration > 0) {
+        self.progressSlider.maxValue = duration;
+        self.progressSlider.doubleValue = MIN(MAX(0, position), duration);
+    }
+    if (relayout) [self layoutContent];
+}
+
+- (NSString *)clock:(NSTimeInterval)seconds
+{
+    long long s = (long long)MAX(0, floor(seconds));
+    return s >= 3600 ? [NSString stringWithFormat:@"%lld:%02lld:%02lld", s / 3600, s / 60 % 60, s % 60]
+                     : [NSString stringWithFormat:@"%lld:%02lld", s / 60, s % 60];
+}
+
+- (void)progressChanged:(NSSlider *)sender
+{
+    [self.delegate nowPlayingSeekTo:sender.doubleValue];
 }
 
 - (void)setSeekMode:(BOOL)seek

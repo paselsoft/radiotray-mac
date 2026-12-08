@@ -504,6 +504,11 @@ static const NSUInteger RTMaxReconnects = sizeof(RTReconnectDelays) / sizeof(RTR
     if (_paused) self.startPosition = target;
 }
 
+- (void)seekTo:(NSTimeInterval)seconds
+{
+    [self seekBy:seconds - self.position];
+}
+
 - (NSTimeInterval)position
 {
     if (self.engine && [self.engine respondsToSelector:@selector(currentTime)]) return [self.engine currentTime];
