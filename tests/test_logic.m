@@ -972,6 +972,32 @@ static void testPodcastLibrary(void)
     CHECK([m isDone:@"e7"]);
     CHECK_EQ(m.queue, (@[@"e9"]));
     CHECK(m.addedAt == 42);
+    NSString *addedJSON = @"{\"added\":[{\"key\":\"a1438\",\"source\":\"apple\",\"id\":1438,\"title\":\"AppStories\",\"image\":\"https://a/i.jpg\"},"
+                           "{\"key\":\"s99\",\"source\":\"spreaker\",\"id\":99,\"title\":\"Spr\"},{\"key\":\"x\",\"source\":\"altro\",\"id\":1,\"title\":\"No\"}],\"addedAt\":5}";
+    NSArray *addedShows = [RTPodcastLibrary addedShowsIn:[RTPodcastState stateFromData:[addedJSON dataUsingEncoding:NSUTF8StringEncoding]]];
+    CHECK(addedShows.count == 2);
+    CHECK_EQ(addedShows[0][@"remoteId"], @"1438");
+    CHECK_EQ(addedShows[0][@"show"][@"id"], @"a1438");
+    CHECK([[RTPodcastLibrary addedEpisodesURLForSource:@"apple" remoteId:@"1438"] containsString:@"lookup?id=1438&entity=podcastEpisode"]);
+    CHECK_EQ([RTPodcastLibrary addedEpisodesURLForSource:@"spreaker" remoteId:@"99"], @"https://api.spreaker.com/v2/shows/99/episodes?limit=30");
+    NSString *appleJSON = @"{\"results\":[{\"wrapperType\":\"track\",\"collectionId\":1438},"
+        "{\"wrapperType\":\"podcastEpisode\",\"trackId\":7001,\"trackName\":\"Vecchia\",\"episodeUrl\":\"https://a/1.mp3\",\"releaseDate\":\"2026-11-30T10:00:00Z\",\"trackTimeMillis\":3600000},"
+        "{\"wrapperType\":\"podcastEpisode\",\"trackId\":7002,\"trackName\":\"Nuova\",\"episodeUrl\":\"https://a/2.mp3\",\"releaseDate\":\"2026-12-07T10:00:00Z\",\"trackViewUrl\":\"https://p/2\"}]}";
+    NSArray *apple = [RTPodcastLibrary episodesFromApple:[appleJSON dataUsingEncoding:NSUTF8StringEncoding] show:addedShows[0][@"show"]];
+    CHECK(apple.count == 2);
+    CHECK_EQ(apple[0][@"id"], @"a7002");
+    CHECK_EQ(apple[0][@"podcast"], @"AppStories");
+    CHECK_EQ(apple[0][@"link"], @"https://p/2");
+    CHECK([apple[1][@"duration"] doubleValue] == 3600);
+    NSString *sprJSON = @"{\"response\":{\"items\":[{\"episode_id\":55,\"title\":\"Uno\",\"playback_url\":\"https://s/55.mp3\","
+        "\"published_at\":\"2026-12-01 08:30:00\",\"duration\":125000,\"image_url\":\"https://s/i.jpg\"}]}}";
+    NSArray *spr = [RTPodcastLibrary episodesFromSpreaker:[sprJSON dataUsingEncoding:NSUTF8StringEncoding] show:addedShows[1][@"show"]];
+    CHECK(spr.count == 1);
+    CHECK_EQ(spr[0][@"id"], @"s55");
+    CHECK_EQ(spr[0][@"date"], [NSDate dateWithTimeIntervalSince1970:1796113800]);
+    CHECK([spr[0][@"duration"] doubleValue] == 125);
+    CHECK([RTPodcastLibrary episodesFromApple:[@"<html>" dataUsingEncoding:NSUTF8StringEncoding] show:addedShows[0][@"show"]] == nil);
+
     RTPodcastState *older = [RTPodcastState new];
     [older setPosition:60 duration:0 of:@"e1" now:10];
     older.done[@"e1"] = @20;

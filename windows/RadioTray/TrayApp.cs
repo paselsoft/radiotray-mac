@@ -42,6 +42,7 @@ namespace RadioTray
         private List<PodcastShow> _podcastShows;
         private DateTime _podcastsLoadedAt;
         private Task _podcastsLoading;
+        private long _podcastsAddedAt;   // i podcast aggiunti dal sito (Scopri) com'erano all'ultimo caricamento
         private static string ReadText(string path) { try { return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null; } catch (Exception) { return null; } }
         private readonly Dictionary<string, (DateTime at, List<Episode> list)> _episodes = new Dictionary<string, (DateTime, List<Episode>)>();
         private bool _openedUrl;   // aperta con "Apri indirizzo…", non è nell'elenco
@@ -1737,6 +1738,7 @@ namespace RadioTray
                     // posizioni, ascoltate e coda dei podcast arrivate dal sito o dagli altri computer
                     var merged = PodcastState.Merge(_podcastState, PodcastState.Parse(res.PodcastJson));
                     if (!merged.Same(_podcastState)) { _podcastState = merged; SavePodcastState(false); }
+                    if (_podcastShows != null && _podcastState.AddedAt != _podcastsAddedAt) LoadPodcasts(true);   // aggiunto o tolto un podcast dal sito
                 }
                 if (res.TracksChanges != null)
                 {
@@ -2129,19 +2131,40 @@ namespace RadioTray
         {
             if (!force && _podcastShows != null && DateTime.UtcNow - _podcastsLoadedAt < TimeSpan.FromHours(1)) return Task.CompletedTask;
             if (_podcastsLoading != null) return _podcastsLoading;
+            var added = PodcastLibrary.AddedShows(_podcastState);
+            long addedAt = _podcastState.AddedAt;
             _podcastsLoading = Task.Run(async () =>
             {
+                List<PodcastShow> shows;
                 using (var r = await Net.GetHeadersAsync(new Uri(PodcastLibrary.EpisodesUrl), false, TimeSpan.FromSeconds(30), CancellationToken.None).ConfigureAwait(false))
                 {
                     if (!r.IsSuccessStatusCode) throw new NetException($"il sito risponde HTTP {(int)r.StatusCode}");
-                    return PodcastLibrary.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    shows = PodcastLibrary.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
                 }
+                if (shows == null) return null;
+                // i podcast aggiunti dal sito con Scopri: puntate da Apple Podcasts o da Spreaker, come fa il sito
+                foreach (var (show, source, remoteId) in added)
+                {
+                    try
+                    {
+                        using (var r = await Net.GetHeadersAsync(new Uri(PodcastLibrary.AddedEpisodesUrl(source, remoteId)), false, TimeSpan.FromSeconds(20), CancellationToken.None).ConfigureAwait(false))
+                        {
+                            if (!r.IsSuccessStatusCode) continue;
+                            string json = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+                            show.Episodes = (source == "apple" ? PodcastLibrary.EpisodesFromApple(json, show) : PodcastLibrary.EpisodesFromSpreaker(json, show)) ?? new List<Episode>();
+                        }
+                    }
+                    catch (Exception e) { Log.Write($"Puntate di «{show.Title}» non scaricate: {e.Message}"); }
+                    shows.Add(show);
+                }
+                return shows;
             }).ContinueWith(t =>
             {
                 _podcastsLoading = null;
                 if (t.IsFaulted || t.Result == null) { Log.Write("Elenco dei podcast non scaricato: " + (t.Exception?.GetBaseException().Message ?? "file non leggibile")); return; }
                 _podcastShows = t.Result;
                 _podcastsLoadedAt = DateTime.UtcNow;
+                _podcastsAddedAt = addedAt;
             }, TaskScheduler.FromCurrentSynchronizationContext());
             return _podcastsLoading;
         }
@@ -2180,8 +2203,15 @@ namespace RadioTray
             foreach (var ep in PodcastLibrary.Latest(_podcastShows, _podcastState, 12).Where(x => !_podcastState.InQueue(x.Id)))
                 menu.DropDownItems.Add(PodcastEpisodeItem(ep, true, now));
             menu.DropDownItems.Add(new ToolStripSeparator());
+            bool addedHeader = false;
             foreach (var show in _podcastShows.Where(x => x.Episodes.Count > 0))
             {
+                if (show.Added && !addedHeader)
+                {
+                    addedHeader = true;
+                    menu.DropDownItems.Add(new ToolStripSeparator());
+                    menu.DropDownItems.Add(Item("Aggiunti dal sito (Scopri)", null, false));
+                }
                 int fresh = show.Episodes.Count(x => PodcastLibrary.IsNew(x, _podcastState, now));
                 var sub = new ToolStripMenuItem(Escape(show.Title) + (fresh > 0 ? $"  ● {fresh}" : ""));
                 foreach (var ep in show.Episodes.Take(15)) sub.DropDownItems.Add(PodcastEpisodeItem(ep, false, now));

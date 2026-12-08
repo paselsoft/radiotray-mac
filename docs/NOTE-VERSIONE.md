@@ -9,6 +9,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.41 (Mac e Windows 0.28.0)
+- **Podcast aggiunti dal sito con Scopri** anche nel menu 🎧 Podcast (per esempio AppStories), sotto "Aggiunti dal sito
+  (Scopri)", con le loro puntate in "Nuove puntate"; le puntate arrivano da Apple Podcasts o da Spreaker, come sul sito,
+  con gli stessi id: posizioni, ascoltate e coda restano condivise. Un podcast aggiunto o tolto sul sito compare o
+  sparisce nell'app alla sincronizzazione successiva
+
 ### Novità della 1.40 (Mac e Windows 0.27.0)
 - **Barra della puntata** nella finestra In riproduzione: durante un podcast (o un riascolta), sotto il titolo, il
   tempo trascorso, una barra che avanza e la durata; trascinandola o con un clic si salta a quel punto, anche in pausa

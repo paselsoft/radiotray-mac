@@ -316,6 +316,14 @@ qualità, stazione, artista e, se stretta, la copertina.
   `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
   ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
 
+### 0.28.0: podcast di Scopri nell'app
+- `PodcastLibrary.AddedShows(state)`: il campo `added` dello stato condiviso (`key`, `source` apple/spreaker, `id`,
+  `title`, `image`); `AddedEpisodesUrl` (lookup di Apple con `entity=podcastEpisode`, `api.spreaker.com/v2/shows/ID/episodes`),
+  `EpisodesFromApple` (id "a" + trackId) e `EpisodesFromSpreaker` (id "s" + episode_id), come `addedEpisodes()` del sito.
+- `LoadPodcasts` aggiunge in fondo i podcast di Scopri (`PodcastShow.Added`), dopo l'intestazione "Aggiunti dal sito";
+  se dopo una sincronizzazione `addedAt` è cambiato, l'elenco si ricarica. Mac: `addedShowsIn:`, `episodesFromApple:show:`,
+  `episodesFromSpreaker:show:` e il caricamento con un dispatch_group.
+
 ### 0.27.0: barra della puntata
 - `NowPlayingWindow.SetProgress(position, duration)` (−1 = nessuna puntata; 0 = durata non nota: solo il tempo) e
   `SeekBar` (controllo disegnato: riempimento e pallino nei colori del mese; il salto si fa al rilascio del mouse,

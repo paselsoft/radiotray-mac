@@ -175,6 +175,88 @@ static long long RTLong(id v) { return [v isKindOfClass:[NSNumber class]] ? [v l
     return shows;
 }
 
++ (NSArray<NSDictionary *> *)addedShowsIn:(RTPodcastState *)state
+{
+    NSMutableArray *list = [NSMutableArray array];
+    if (![state.added isKindOfClass:[NSArray class]]) return list;
+    for (NSDictionary *o in state.added) {
+        if (![o isKindOfClass:[NSDictionary class]]) continue;
+        NSString *source = RTStr(o, @"source"), *key = RTStr(o, @"key"), *title = RTStr(o, @"title");
+        id v = o[@"id"];
+        NSString *remoteId = [v isKindOfClass:[NSNumber class]] ? [NSString stringWithFormat:@"%lld", [v longLongValue]]
+                           : [v isKindOfClass:[NSString class]] ? v : @"";
+        if (!([source isEqualToString:@"apple"] || [source isEqualToString:@"spreaker"]) || !key.length || !remoteId.length || !title.length) continue;
+        NSMutableDictionary *show = [@{ @"id": key, @"title": title, @"author": RTStr(o, @"author"), @"added": @YES, @"episodes": @[] } mutableCopy];
+        if (RTHttp(RTStr(o, @"image"))) show[@"image"] = RTStr(o, @"image");
+        [list addObject:@{ @"show": show, @"source": source, @"remoteId": remoteId }];
+    }
+    return list;
+}
+
++ (NSString *)addedEpisodesURLForSource:(NSString *)source remoteId:(NSString *)remoteId
+{
+    NSString *rid = [remoteId stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]] ?: @"";
+    return [source isEqualToString:@"apple"]
+        ? [NSString stringWithFormat:@"https://itunes.apple.com/lookup?id=%@&entity=podcastEpisode&limit=30&country=it", rid]
+        : [NSString stringWithFormat:@"https://api.spreaker.com/v2/shows/%@/episodes?limit=30", rid];
+}
+
++ (NSMutableDictionary *)addedEpisode:(NSDictionary *)show episodeId:(NSString *)episodeId title:(NSString *)title url:(NSString *)url
+                                 date:(NSString *)date duration:(double)duration image:(NSString *)image link:(NSString *)link
+{
+    NSMutableDictionary *e = [@{ @"id": episodeId, @"title": title.length ? title : @"Puntata", @"url": url, @"podcast": show[@"title"] ?: @"",
+                                 @"duration": @(duration) } mutableCopy];
+    if (RTHttp(image ?: @"")) e[@"image"] = image;
+    if (RTHttp(link ?: @"")) e[@"link"] = link;
+    if (show[@"image"]) e[@"podcastImage"] = show[@"image"];
+    NSDate *d = date.length ? [[NSISO8601DateFormatter new] dateFromString:date] : nil;
+    if (d) e[@"date"] = d;
+    return e;
+}
+
++ (NSArray *)newestFirst:(NSMutableArray *)list
+{
+    [list sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        return [(b[@"date"] ?: [NSDate distantPast]) compare:(a[@"date"] ?: [NSDate distantPast])];
+    }];
+    return list;
+}
+
++ (NSArray<NSDictionary *> *)episodesFromApple:(NSData *)data show:(NSDictionary *)show
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    if (![root isKindOfClass:[NSDictionary class]] || ![root[@"results"] isKindOfClass:[NSArray class]]) return nil;
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSDictionary *x in root[@"results"]) {
+        if (![x isKindOfClass:[NSDictionary class]] || ![RTStr(x, @"wrapperType") isEqualToString:@"podcastEpisode"]) continue;
+        if (!RTHttp(RTStr(x, @"episodeUrl")) || ![x[@"trackId"] isKindOfClass:[NSNumber class]]) continue;
+        double ms = [x[@"trackTimeMillis"] isKindOfClass:[NSNumber class]] ? [x[@"trackTimeMillis"] doubleValue] : 0;
+        [list addObject:[self addedEpisode:show episodeId:[NSString stringWithFormat:@"a%lld", [x[@"trackId"] longLongValue]]
+                                     title:RTStr(x, @"trackName") url:RTStr(x, @"episodeUrl") date:RTStr(x, @"releaseDate")
+                                  duration:round(ms / 1000) image:RTStr(x, @"artworkUrl600") link:RTStr(x, @"trackViewUrl")]];
+    }
+    return [self newestFirst:list];
+}
+
++ (NSArray<NSDictionary *> *)episodesFromSpreaker:(NSData *)data show:(NSDictionary *)show
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    NSDictionary *response = [root isKindOfClass:[NSDictionary class]] && [root[@"response"] isKindOfClass:[NSDictionary class]] ? root[@"response"] : nil;
+    if (![response[@"items"] isKindOfClass:[NSArray class]]) return nil;
+    NSMutableArray *list = [NSMutableArray array];
+    for (NSDictionary *x in response[@"items"]) {
+        if (![x isKindOfClass:[NSDictionary class]] || !RTHttp(RTStr(x, @"playback_url")) || ![x[@"episode_id"] isKindOfClass:[NSNumber class]]) continue;
+        NSString *date = RTStr(x, @"published_at");
+        if (date.length) date = [[date stringByReplacingOccurrencesOfString:@" " withString:@"T"] stringByAppendingString:@"Z"];
+        double ms = [x[@"duration"] isKindOfClass:[NSNumber class]] ? [x[@"duration"] doubleValue] : 0;
+        NSString *image = RTStr(x, @"image_original_url").length ? RTStr(x, @"image_original_url") : RTStr(x, @"image_url");
+        [list addObject:[self addedEpisode:show episodeId:[NSString stringWithFormat:@"s%lld", [x[@"episode_id"] longLongValue]]
+                                     title:RTStr(x, @"title") url:RTStr(x, @"playback_url") date:date duration:round(ms / 1000)
+                                     image:image link:RTStr(x, @"site_url")]];
+    }
+    return [self newestFirst:list];
+}
+
 + (NSArray<NSDictionary *> *)latestIn:(NSArray<NSDictionary *> *)shows state:(RTPodcastState *)state max:(NSUInteger)max
 {
     NSMutableArray *all = [NSMutableArray array];

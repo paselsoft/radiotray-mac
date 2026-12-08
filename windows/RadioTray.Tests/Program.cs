@@ -411,6 +411,30 @@ static class Program
         Eq(m.AddedAt, 42L);
         var m2 = PodcastState.Merge(remote, local);
         Check(m2.Positions.Count == m.Positions.Count && m2.Done.Count == m.Done.Count && m2.Position("e9") == 200);
+        // podcast aggiunti dal sito con Scopri: Apple Podcasts e Spreaker, con gli stessi id del sito
+        var withAdded = PodcastState.Parse("{\"added\":[{\"key\":\"a1438\",\"source\":\"apple\",\"id\":1438,\"title\":\"AppStories\",\"image\":\"https://a/i.jpg\"}," +
+                                           "{\"key\":\"s99\",\"source\":\"spreaker\",\"id\":99,\"title\":\"Spr\"},{\"key\":\"x\",\"source\":\"altro\",\"id\":1,\"title\":\"No\"}],\"addedAt\":5}");
+        var addedShows = PodcastLibrary.AddedShows(withAdded);
+        Eq(addedShows.Count, 2);
+        Eq(addedShows[0].remoteId, "1438");
+        Check(addedShows[0].show.Added && addedShows[0].show.Id == "a1438");
+        Check(PodcastLibrary.AddedEpisodesUrl("apple", "1438").Contains("lookup?id=1438&entity=podcastEpisode"));
+        Eq(PodcastLibrary.AddedEpisodesUrl("spreaker", "99"), "https://api.spreaker.com/v2/shows/99/episodes?limit=30");
+        var apple = PodcastLibrary.EpisodesFromApple("{\"results\":[{\"wrapperType\":\"track\",\"collectionId\":1438}," +
+            "{\"wrapperType\":\"podcastEpisode\",\"trackId\":7001,\"trackName\":\"Vecchia\",\"episodeUrl\":\"https://a/1.mp3\",\"releaseDate\":\"2026-11-30T10:00:00Z\",\"trackTimeMillis\":3600000}," +
+            "{\"wrapperType\":\"podcastEpisode\",\"trackId\":7002,\"trackName\":\"Nuova\",\"episodeUrl\":\"https://a/2.mp3\",\"releaseDate\":\"2026-12-07T10:00:00Z\",\"trackViewUrl\":\"https://p/2\"}]}", addedShows[0].show);
+        EqList(apple.Select(e => e.Id), new[] { "a7002", "a7001" });
+        Eq(apple[1].Duration, 3600.0);
+        Eq(apple[0].Podcast, "AppStories");
+        Eq(apple[0].Link, "https://p/2");
+        var spr = PodcastLibrary.EpisodesFromSpreaker("{\"response\":{\"items\":[{\"episode_id\":55,\"title\":\"Uno\",\"playback_url\":\"https://s/55.mp3\"," +
+            "\"published_at\":\"2026-12-01 08:30:00\",\"duration\":125000,\"image_url\":\"https://s/i.jpg\"}]}}", addedShows[1].show);
+        Eq(spr[0].Id, "s55");
+        Eq(spr[0].Date, new DateTime(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc));
+        Eq(spr[0].Duration, 125.0);
+        Check(PodcastLibrary.EpisodesFromApple("<html>", addedShows[0].show) == null);
+        Check(PodcastLibrary.AddedShows(new PodcastState()).Count == 0);
+
         var older = new PodcastState(); older.SetPosition("e1", 60, 0, 10); older.Done["e1"] = 20;
         Check(PodcastState.Merge(older, new PodcastState()).IsDone("e1"));   // ascoltata dopo l'ultima posizione: vince ascoltata
     }

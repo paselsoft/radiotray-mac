@@ -43,6 +43,14 @@ extern NSString *const RTSyncPodcastFileName;
 /// [{id, title, author, image?, site?, episodes: [{id, title, url, image?, link?, date?: NSDate, duration, podcast,
 /// podcastImage?}]}], puntate dalla più recente; nil se il file non si capisce (testabile).
 + (nullable NSArray<NSDictionary *> *)showsFromData:(nullable NSData *)data;
+/// I podcast aggiunti dal sito con Scopri (campo "added" dello stato): [{show: {id (la "key" del sito), title, author,
+/// image?, added: @YES, episodes: []}, source: "apple"|"spreaker", remoteId}] (testabile).
++ (NSArray<NSDictionary *> *)addedShowsIn:(RTPodcastState *)state;
++ (NSString *)addedEpisodesURLForSource:(NSString *)source remoteId:(NSString *)remoteId;
+/// Puntate dal lookup di Apple Podcasts (id "a" + trackId, come il sito); nil se non si capisce (testabile).
++ (nullable NSArray<NSDictionary *> *)episodesFromApple:(nullable NSData *)data show:(NSDictionary *)show;
+/// Puntate dal servizio di Spreaker (id "s" + episode_id, come il sito); nil se non si capisce (testabile).
++ (nullable NSArray<NSDictionary *> *)episodesFromSpreaker:(nullable NSData *)data show:(NSDictionary *)show;
 /// Le puntate più recenti di tutti i podcast, senza le ascoltate.
 + (NSArray<NSDictionary *> *)latestIn:(NSArray<NSDictionary *> *)shows state:(RTPodcastState *)state max:(NSUInteger)max;
 /// "● nuova": uscita da meno di 3 giorni, non ancora iniziata né ascoltata.

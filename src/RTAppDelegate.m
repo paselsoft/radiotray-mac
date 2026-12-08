@@ -126,6 +126,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, copy, nullable) NSArray<NSDictionary *> *podcastShows;
 @property (nonatomic, strong, nullable) NSDate *podcastsLoadedAt;
 @property (nonatomic) BOOL podcastsLoading;
+@property (nonatomic) long long podcastsAddedAt;   // i podcast aggiunti dal sito (Scopri) com'erano all'ultimo caricamento
 @property (nonatomic, strong) NSMenu *podcastsMenu;
 @property (nonatomic, strong) NSMenuItem *podcastQueueItem, *podcastDoneItem, *podcastLinkItem;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *episodesCache;   // podcast → {at, list}
@@ -2594,6 +2595,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             // posizioni, ascoltate e coda dei podcast arrivate dal sito o dagli altri computer
             RTPodcastState *merged = [RTPodcastState merge:self.podcastState with:[RTPodcastState stateFromData:result[@"podcastJSON"]]];
             if (![merged isSameAs:self.podcastState]) { self.podcastState = merged; [self savePodcastState:NO]; }
+            if (self.podcastShows && self.podcastState.addedAt != self.podcastsAddedAt) [self loadPodcasts];   // podcast aggiunto o tolto dal sito
         }
         NSString *tracksChanges = result[@"tracksChanges"];
         if (tracksChanges) {
@@ -4062,11 +4064,34 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
 {
     if (self.podcastsLoading) return;
     self.podcastsLoading = YES;
+    NSArray *added = [RTPodcastLibrary addedShowsIn:self.podcastState];
+    long long addedAt = self.podcastState.addedAt;
     NSURLRequest *req = [NSURLRequest requestWithURL:[NSURL URLWithString:RTPodcastEpisodesURL]
                                          cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30];
     [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
-        NSArray *shows = status == 200 ? [RTPodcastLibrary showsFromData:data] : nil;
+        NSMutableArray *shows = status == 200 ? [[RTPodcastLibrary showsFromData:data] mutableCopy] : nil;
+        // i podcast aggiunti dal sito con Scopri: puntate da Apple Podcasts o da Spreaker, come fa il sito
+        if (shows && added.count) {
+            dispatch_group_t group = dispatch_group_create();
+            for (NSDictionary *a in added) {
+                NSMutableDictionary *show = a[@"show"];
+                NSURL *url = [NSURL URLWithString:[RTPodcastLibrary addedEpisodesURLForSource:a[@"source"] remoteId:a[@"remoteId"]]];
+                if (!url) continue;
+                dispatch_group_enter(group);
+                [[[NSURLSession sharedSession] dataTaskWithRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                                                timeoutInterval:20]
+                                                 completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+                    NSArray *eps = [a[@"source"] isEqualToString:@"apple"] ? [RTPodcastLibrary episodesFromApple:d show:show]
+                                                                           : [RTPodcastLibrary episodesFromSpreaker:d show:show];
+                    if (eps) show[@"episodes"] = eps;
+                    else NSLog(@"RadioTray: puntate di «%@» non scaricate", show[@"title"]);
+                    dispatch_group_leave(group);
+                }] resume];
+            }
+            dispatch_group_wait(group, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30 * NSEC_PER_SEC)));
+            for (NSDictionary *a in added) [shows addObject:[a[@"show"] copy]];
+        }
         dispatch_async(dispatch_get_main_queue(), ^{
             self.podcastsLoading = NO;
             if (!shows) {
@@ -4074,6 +4099,7 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
             } else {
                 self.podcastShows = shows;
                 self.podcastsLoadedAt = [NSDate date];
+                self.podcastsAddedAt = addedAt;
             }
             [self fillPodcastsMenu];
         });
@@ -4107,9 +4133,15 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
         if (![self.podcastState inQueue:e[@"id"]]) [menu addItem:[self podcastEpisodeItem:e withPodcast:YES now:now zone:zone]];
     }
     [menu addItem:[NSMenuItem separatorItem]];
+    BOOL addedHeader = NO;
     for (NSDictionary *show in self.podcastShows) {
         NSArray *eps = show[@"episodes"];
         if (!eps.count) continue;
+        if ([show[@"added"] boolValue] && !addedHeader) {
+            addedHeader = YES;
+            [menu addItem:[NSMenuItem separatorItem]];
+            [self addItem:@"Aggiunti dal sito (Scopri)" action:NULL to:menu].enabled = NO;
+        }
         NSUInteger fresh = 0;
         for (NSDictionary *e in eps) if ([RTPodcastLibrary isNew:e state:self.podcastState now:now]) fresh++;
         NSString *title = fresh ? [NSString stringWithFormat:@"%@  ● %lu", show[@"title"], (unsigned long)fresh] : show[@"title"];

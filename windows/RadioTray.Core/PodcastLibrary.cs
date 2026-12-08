@@ -9,6 +9,7 @@ namespace RadioTray
     public sealed class PodcastShow
     {
         public string Id = "", Title = "", Author = "", Image, Site;
+        public bool Added;   // aggiunto dal sito con Scopri (puntate da Apple Podcasts o Spreaker)
         public List<Episode> Episodes = new List<Episode>();
     }
 
@@ -76,6 +77,76 @@ namespace RadioTray
             double pos = state.Position(e.Id);
             string mark = state.IsDone(e.Id) ? "✓ " : IsNew(e, state, nowUtc) ? "● " : "";
             return mark + text + (pos > 0 ? "  (riprendi da " + Podcasts.Clock(pos) + ")" : "");
+        }
+
+        /// <summary>
+        /// I podcast aggiunti dal sito con Scopri (campo "added" dello stato condiviso), senza puntate: si leggono con
+        /// <see cref="AddedEpisodesUrl"/> e <see cref="EpisodesFromApple"/> / <see cref="EpisodesFromSpreaker"/>.
+        /// L'id del podcast è la "key" del sito ("a123", "s456").
+        /// </summary>
+        public static List<(PodcastShow show, string source, string remoteId)> AddedShows(PodcastState state)
+        {
+            var list = new List<(PodcastShow, string, string)>();
+            if (!(state?.Added is List<object> added)) return list;
+            foreach (var o in added.OfType<Dictionary<string, object>>())
+            {
+                string source = Str(o, "source"), key = Str(o, "key");
+                string remoteId = o.TryGetValue("id", out var v) ? (v is double d ? ((long)d).ToString(CultureInfo.InvariantCulture) : (v as string ?? "")) : "";
+                if ((source != "apple" && source != "spreaker") || key.Length == 0 || remoteId.Length == 0 || Str(o, "title").Length == 0) continue;
+                list.Add((new PodcastShow { Id = key, Title = Str(o, "title"), Author = Str(o, "author"), Image = Http(Str(o, "image")), Added = true }, source, remoteId));
+            }
+            return list;
+        }
+
+        public static string AddedEpisodesUrl(string source, string remoteId) => source == "apple"
+            ? "https://itunes.apple.com/lookup?id=" + Uri.EscapeDataString(remoteId) + "&entity=podcastEpisode&limit=30&country=it"
+            : "https://api.spreaker.com/v2/shows/" + Uri.EscapeDataString(remoteId) + "/episodes?limit=30";
+
+        /// <summary>Puntate dal lookup di Apple Podcasts (stessi id del sito: "a" + trackId); null se non si capisce.</summary>
+        public static List<Episode> EpisodesFromApple(string json, PodcastShow show)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json ?? "") as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (root == null || !(root.TryGetValue("results", out var r) && r is List<object> results)) return null;
+            var list = new List<Episode>();
+            foreach (var x in results.OfType<Dictionary<string, object>>())
+            {
+                if (Str(x, "wrapperType") != "podcastEpisode" || Http(Str(x, "episodeUrl")) == null || !(x.TryGetValue("trackId", out var t) && t is double track)) continue;
+                list.Add(Added(show, "a" + ((long)track).ToString(CultureInfo.InvariantCulture), Str(x, "trackName"), Str(x, "episodeUrl"), Str(x, "releaseDate"),
+                               x.TryGetValue("trackTimeMillis", out var ms) && ms is double msd ? Math.Round(msd / 1000) : 0, Str(x, "artworkUrl600"), Str(x, "trackViewUrl")));
+            }
+            return list.OrderByDescending(e => e.Date ?? DateTime.MinValue).ToList();
+        }
+
+        /// <summary>Puntate dal servizio di Spreaker (id "s" + episode_id, come il sito); null se non si capisce.</summary>
+        public static List<Episode> EpisodesFromSpreaker(string json, PodcastShow show)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json ?? "") as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            var response = root != null && root.TryGetValue("response", out var r) ? r as Dictionary<string, object> : null;
+            if (response == null || !(response.TryGetValue("items", out var i) && i is List<object> items)) return null;
+            var list = new List<Episode>();
+            foreach (var x in items.OfType<Dictionary<string, object>>())
+            {
+                if (Http(Str(x, "playback_url")) == null || !(x.TryGetValue("episode_id", out var e) && e is double id)) continue;
+                string date = Str(x, "published_at");
+                list.Add(Added(show, "s" + ((long)id).ToString(CultureInfo.InvariantCulture), Str(x, "title"), Str(x, "playback_url"),
+                               date.Length > 0 ? date.Replace(" ", "T") + "Z" : "",
+                               x.TryGetValue("duration", out var ms) && ms is double msd ? Math.Round(msd / 1000) : 0,
+                               Str(x, "image_original_url").Length > 0 ? Str(x, "image_original_url") : Str(x, "image_url"), Str(x, "site_url")));
+            }
+            return list.OrderByDescending(e => e.Date ?? DateTime.MinValue).ToList();
+        }
+
+        private static Episode Added(PodcastShow show, string id, string title, string url, string date, double duration, string image, string link)
+        {
+            var ep = new Episode { Id = id, Title = title.Length > 0 ? title : "Puntata", Url = url, Duration = duration, Image = Http(image), Link = Http(link),
+                                   Podcast = show.Title, PodcastImage = show.Image };
+            if (DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d))
+                ep.Date = DateTime.SpecifyKind(d, DateTimeKind.Utc);
+            return ep;
         }
 
         private static string Str(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) ? (v as string ?? "").Trim() : "";
