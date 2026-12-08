@@ -79,7 +79,17 @@ body.with-player { padding-bottom: 96px; }
 .trbtn { font: inherit; font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--accent); cursor: pointer; margin: 6px 0 0; }
 
 .trpair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 6px; }
-.trpair > p { margin: 0; white-space: pre-line; }
+.trpair > * { margin: 0; }
+.trpair > p { white-space: pre-line; }
 .trpair .trorig { color: var(--muted); }
 .trpair .trit { border-left: 3px solid var(--accent); padding-left: 12px; }
 @media (max-width: 760px) { .trpair { grid-template-columns: 1fr; } }
+
+/* note con link e capitoli */
+.ep .notes.rich { white-space: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.notes.rich p { margin: 0 0 8px; }
+.notes.rich ul, .notes.rich ol { margin: 4px 0 8px; padding-left: 22px; }
+.notes.rich li { margin: 2px 0; }
+.notes a, .trtext a { color: var(--accent); }
+.chap { font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; padding: 0 7px; margin: 1px 2px 1px 0; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.chap:hover { background: var(--accent-soft); }

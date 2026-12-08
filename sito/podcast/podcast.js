@@ -66,9 +66,100 @@ function episodeHtml(id, showPod = true) {
         <button type="button" data-act="queue" class="${queued ? "on" : ""}">${queued ? "✓ In coda" : "+ In coda"}</button>
         <button type="button" data-act="done" class="${done ? "on" : ""}">${done ? "↺ Da ascoltare" : "✓ Ascoltata"}</button>
       </div>
-      ${ep.notes ? `<details><summary>Note della puntata</summary>${trButton(ep.notes)}<p class="notes trtext">${esc(ep.notes)}</p>
+      ${ep.notes || ep.html ? `<details><summary>Note della puntata</summary>${trButton(ep.notes)}<div class="notes rich trtext">${notesHtml(ep)}</div>
         ${ep.link ? `<a href="${esc(ep.link)}" target="_blank" rel="noopener">Pagina della puntata</a>` : ""}</details>` : ""}
     </div></article>`;
+}
+
+// --- note delle puntate: link, indirizzi e capitoli cliccabili ---
+const PICTO = "\\p{Extended_Pictographic}";
+const TIME = "\\[?\\d{1,2}:\\d{2}(?::\\d{2})?\\]?";
+// testo scritto tutto di seguito (per esempio "…puntata:00:00 Introduzione03:32 Fedora…• Blog: https://…"):
+// a capo prima di ogni capitolo, di ogni "•" e dei simboli che aprono una sezione (🎧 🌐 ⚖️ …)
+function formatPlain(t) {
+  t = String(t || "").replace(/(\p{L}):(?=\d{1,2}:\d{2}\b)/gu, "$1:\n");   // "Capitoli della puntata:00:00"
+  const chap = new RegExp(`(?<!:\\d*)(${TIME})(?=\\s*[-–—]?\\s*\\p{L})`, "gu");
+  if ((t.match(chap) || []).length >= 3) t = t.replace(chap, (m, x, i) => (i && t[i - 1] !== "\n" ? "\n" : "") + m);
+  t = t.replace(/([^\n\s])\s*•/gu, "$1\n•");
+  t = t.replace(new RegExp(`([^\\n\\s${PICTO}\\u200d\\ufe0f])\\s*(${PICTO})`, "gu"), "$1\n$2");
+  return t;
+}
+const NOTE_TAGS = new Set(["P", "BR", "UL", "OL", "LI", "B", "STRONG", "I", "EM", "BLOCKQUOTE"]);
+const DROP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "NOSCRIPT", "SVG", "TEMPLATE", "HEAD", "TITLE"]);
+// copia solo paragrafi, elenchi, grassetto, corsivo e link http(s)/mailto (niente script, immagini, stili)
+function cleanInto(src, dst) {
+  for (const n of src.childNodes) {
+    if (n.nodeType === 3) { dst.append(n.textContent); continue; }
+    if (n.nodeType !== 1) continue;
+    const tag = n.tagName.toUpperCase();
+    if (DROP.has(tag)) continue;
+    let el = null;
+    if (tag === "A") {
+      const h = (n.getAttribute("href") || "").trim();
+      if (/^(https?:|mailto:)/i.test(h)) { el = document.createElement("a"); el.href = h; }
+    } else if (/^H[1-6]$/.test(tag)) {
+      el = document.createElement("p"); const b = document.createElement("strong"); el.append(b); cleanInto(n, b); dst.append(el); continue;
+    } else if (NOTE_TAGS.has(tag)) el = document.createElement(tag.toLowerCase());
+    if (el) { cleanInto(n, el); dst.append(el); } else cleanInto(n, dst);
+  }
+}
+const URLS = new RegExp(`https?:\\/\\/[^\\s<>"•➜${PICTO}]*[^\\s<>"•➜.,;:!?)\\]'${PICTO}]`, "u");
+// nel testo fuori dai link: indirizzi web, email e (se ci sono almeno due capitoli) orari → link e pulsanti
+function linkify(root, duration) {
+  const times = (root.textContent.match(new RegExp(TIME, "g")) || []).length >= 2;
+  const re = new RegExp(`(${URLS.source})|([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,})${times ? `|(?<![\\d:])(${TIME})(?![\\d:])` : ""}`, "giu");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a")) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const t = node.textContent; re.lastIndex = 0;
+    if (!re.test(t)) continue;
+    re.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    while ((m = re.exec(t))) {
+      let el = null;
+      if (m[1]) { el = document.createElement("a"); el.href = m[1]; el.textContent = m[1].replace(/^https?:\/\/(www\.)?/, ""); }
+      else if (m[2]) { el = document.createElement("a"); el.href = "mailto:" + m[2]; el.textContent = m[2]; }
+      else if (m[3]) {
+        const sec = m[3].replace(/[\[\]]/g, "").split(":").reduce((a, b) => a * 60 + Number(b), 0);
+        if (!duration || sec < duration) { el = document.createElement("button"); el.type = "button"; el.className = "chap"; el.dataset.seek = sec; el.title = "Ascolta da qui"; el.textContent = "▶ " + m[3].replace(/[\[\]]/g, ""); }
+      }
+      if (!el) continue;
+      frag.append(t.slice(last, m.index), el); last = m.index + m[0].length;
+    }
+    frag.append(t.slice(last));
+    node.replaceWith(frag);
+  }
+  for (const a of root.querySelectorAll("a")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+}
+const notesCache = new WeakMap();
+function notesHtml(ep) {
+  if (notesCache.has(ep)) return notesCache.get(ep);
+  const box = document.createElement("div");
+  const src = ep.html || esc(formatPlain(ep.notes)).replace(/\n/g, "<br>");
+  cleanInto(new DOMParser().parseFromString(src, "text/html").body, box);
+  if (ep.html && box.querySelectorAll("p, li, br").length < 4) {   // HTML con tutto in un paragrafo: si va a capo come nel testo
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a")) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const lines = formatPlain(node.textContent).split("\n");
+      if (lines.length < 2) continue;
+      const frag = document.createDocumentFragment();
+      lines.forEach((l, i) => { if (i) frag.append(document.createElement("br")); frag.append(l); });
+      node.replaceWith(frag);
+    }
+  }
+  linkify(box, ep.duration || 0);
+  const out = box.innerHTML;
+  notesCache.set(ep, out);
+  return out;
+}
+// descrizioni dei podcast: solo gli indirizzi diventano link
+function textHtml(t) {
+  const box = document.createElement("div");
+  box.textContent = t || "";
+  linkify(box, 0);
+  return box.innerHTML;
 }
 
 // --- traduzione in italiano delle descrizioni in inglese ---
@@ -105,7 +196,7 @@ async function translateIn(btn) {
   }
   const el = next;
   if (!el || !el.classList.contains("trtext")) return;
-  const text = el.textContent;
+  const text = (el.innerText || el.textContent).trim();
   btn.disabled = true;
   btn.textContent = "Traduzione…";
   let italian = trCacheGet(text);
@@ -168,7 +259,7 @@ function renderShows() {
   if (pod) {
     detail.innerHTML = `<button class="back" data-back="1">← Tutti i podcast</button>
       <div class="showhead">${pod.image ? `<img src="${esc(pod.image)}" alt="" referrerpolicy="no-referrer">` : ""}
-        <div><h2>${esc(pod.title)}</h2>${pod.author ? `<p>${esc(pod.author)}</p>` : ""}${trButton(pod.description)}<p class="trtext">${esc(pod.description)}</p>
+        <div><h2>${esc(pod.title)}</h2>${pod.author ? `<p>${esc(pod.author)}</p>` : ""}${trButton(pod.description)}<p class="trtext">${textHtml(pod.description)}</p>
         ${pod.site ? `<a href="${esc(pod.site)}" target="_blank" rel="noopener">Sito del podcast</a>` : ""}
         ${pod.error ? `<p class="syncerr">Feed non letto: ${esc(pod.error)}</p>` : ""}
         ${pod.added ? `<p><button class="back" data-remove="${esc(pod.id)}">✕ Togli dai miei podcast</button></p>` : ""}</div></div>
@@ -198,6 +289,11 @@ function renderSearch() {
 }
 
 function renderAll() {
+  const open = new Set([...document.querySelectorAll("[data-id] details[open]")].map(d => d.closest("[data-id]").dataset.id));
+  renderAllLists();
+  for (const d of document.querySelectorAll("[data-id] details")) if (open.has(d.closest("[data-id]").dataset.id)) d.open = true;
+}
+function renderAllLists() {
   renderQueue();
   if (!document.getElementById("nuove").hidden) renderNew();
   if (!document.getElementById("podcast").hidden) renderShows();
@@ -255,7 +351,7 @@ async function openInfo(key) {
       <p class="links">${links.join(" · ")}</p>
       ${fixed ? `<button type="button" disabled class="addbig">Già fra i tuoi</button>`
               : `<button type="button" class="addbig${added() ? " on" : ""}" data-add="${esc(h.key)}">${added() ? "✓ Aggiunto (clic: togli)" : "+ Aggiungi ai miei podcast"}</button>`}</div></div>
-      ${i.description ? `${trButton(i.description)}<p class="pdesc trtext">${esc(i.description)}</p>` : ""}`;
+      ${i.description ? `${trButton(i.description)}<p class="pdesc trtext">${textHtml(i.description)}</p>` : ""}`;
   };
   body.innerHTML = head() + `<p class="hint">Caricamento delle ultime puntate…</p>`;
   if (!dlg.open) dlg.showModal();
@@ -315,7 +411,7 @@ async function feedNotes(url) {
       const kids = [...it.children];
       const html = (kids.find(e => e.localName === "encoded") || kids.find(e => e.localName === "description") || {}).textContent;
       if (!html) continue;
-      const notes = htmlToText(html);
+      const notes = { text: htmlToText(html), html };
       const enc = it.querySelector("enclosure"), title = kids.find(e => e.localName === "title");
       if (enc && enc.getAttribute("url")) map.set(enc.getAttribute("url").split("?")[0], notes);
       if (title) map.set("t:" + title.textContent.trim(), notes);
@@ -332,7 +428,7 @@ async function addedEpisodes(a) {
     return (j.results || []).filter(r => r.wrapperType === "podcastEpisode" && r.episodeUrl).map(r => ({
       id: "a" + r.trackId, title: r.trackName || "Puntata", date: r.releaseDate || null, duration: Math.round((r.trackTimeMillis || 0) / 1000),
       url: r.episodeUrl, image: r.artworkUrl600 || null, link: r.trackViewUrl || null,
-      notes: (notes && (notes.get(r.episodeUrl.split("?")[0]) || notes.get("t:" + (r.trackName || "").trim()))) || (r.description || "").trim() }));
+      ...(n => n ? { notes: n.text, html: n.html } : { notes: (r.description || "").trim() })(notes && (notes.get(r.episodeUrl.split("?")[0]) || notes.get("t:" + (r.trackName || "").trim()))) }));
   }
   const j = await (await fetch(`https://api.spreaker.com/v2/shows/${a.id}/episodes?limit=30`)).json();
   return ((j.response || {}).items || []).map(e => ({
@@ -373,6 +469,14 @@ function play(id) {
   updatePlayer();
   a.play().catch(e => { document.getElementById("pTitle").textContent = e.name === "NotAllowedError" ? "Premi ▶ per ascoltare" : "Puntata non disponibile"; });
   renderAll();
+}
+
+// capitolo delle note: la puntata parte (o salta) da quel punto
+function seekEpisode(id, sec) {
+  const a = audio();
+  if (player.id === id) { a.currentTime = sec; if (a.paused) a.play().catch(() => {}); savePosition(true); return; }
+  play(id);
+  a.addEventListener("loadedmetadata", () => { a.currentTime = sec; }, { once: true });
 }
 
 function savePosition(force) {
@@ -628,6 +732,8 @@ async function start() {
     const show = e.target.closest("[data-show]");
     if (show) { save("pc-show", show.dataset.show); renderShows(); window.scrollTo(0, 0); return; }
     if (e.target.closest("[data-back]")) { save("pc-show", ""); renderShows(); return; }
+    const sk = e.target.closest("[data-seek]");
+    if (sk) { seekEpisode(sk.closest("[data-id]").dataset.id, Number(sk.dataset.seek)); return; }
     const tr = e.target.closest("[data-tr]");
     if (tr) { translateIn(tr); return; }
     const add = e.target.closest("[data-add]");

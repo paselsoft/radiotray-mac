@@ -5,16 +5,18 @@
 
 Legge i feed RSS dei podcast dell'elenco (il browser non può leggerli tutti: molti server non lo permettono) e scrive
 {"generated", "podcasts": [{"id", "title", "author", "image", "site", "description", "feed",
-"episodes": [{"id", "title", "date", "duration", "url", "image", "link", "notes"}]}]}, dalla puntata più recente.
+"episodes": [{"id", "title", "date", "duration", "url", "image", "link", "notes", "html"?}]}]} ("html": le note con i link), dalla puntata più recente.
 Un feed che non risponde non ferma gli altri: quel podcast resta senza puntate nuove.
 """
 import datetime
 import email.utils
 import hashlib
 import html
+from html.parser import HTMLParser
 import json
 import re
 import sys
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -35,6 +37,76 @@ def text(html_text, limit=None):
     if limit and len(s) > limit:
         s = s[:limit].rsplit(" ", 1)[0] + "…"
     return s
+
+
+KEEP_TAGS = {"p", "br", "ul", "ol", "li", "b", "strong", "i", "em", "a", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"}
+DROP_WITH_CONTENT = {"script", "style", "iframe", "object", "noscript", "svg", "template"}
+
+
+def no_utm(url):
+    """Toglie i parametri di tracciamento utm_… da un indirizzo."""
+    parts = urllib.parse.urlsplit(url)
+    if "utm_" not in parts.query:
+        return url
+    q = [kv for kv in parts.query.split("&") if not kv.lower().startswith("utm_")]
+    return urllib.parse.urlunsplit(parts._replace(query="&".join(q)))
+
+
+class _Clean(HTMLParser):
+    """HTML ridotto all'osso: paragrafi, elenchi, grassetto, corsivo e link http(s)/mailto, senza altri attributi."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out, self.skip, self.open_a = [], 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in DROP_WITH_CONTENT:
+            self.skip += 1
+        if self.skip or tag not in KEEP_TAGS:
+            return
+        if tag == "a":
+            href = (dict(attrs).get("href") or "").strip()
+            if not re.match(r"(?i)^(https?:|mailto:)", href):
+                return
+            href = no_utm(href)
+            self.open_a += 1
+            self.out.append('<a href="%s">' % html.escape(href, quote=True))
+        else:
+            self.out.append("<%s>" % tag)
+
+    def handle_startendtag(self, tag, attrs):
+        if tag == "br" and not self.skip:
+            self.out.append("<br>")
+
+    def handle_endtag(self, tag):
+        if tag in DROP_WITH_CONTENT:
+            self.skip = max(0, self.skip - 1)
+            return
+        if self.skip or tag not in KEEP_TAGS or tag == "br":
+            return
+        if tag == "a":
+            if not self.open_a:
+                return
+            self.open_a -= 1
+        self.out.append("</%s>" % tag)
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(html.escape(data, quote=False))
+
+
+def rich(html_text, limit=12000):
+    """Note in HTML semplice (con i link), solo se la descrizione ha dei tag; None altrimenti."""
+    if not html_text or not re.search(r"<(a|p|br|li)\b", html_text, re.I):
+        return None
+    c = _Clean()
+    try:
+        c.feed(html_text)
+        c.close()
+    except Exception:  # noqa: BLE001 - HTML illeggibile: restano le note in testo semplice
+        return None
+    out = re.sub(r"\s+", " ", "".join(c.out)).strip()
+    return out if len(out) <= limit else None
 
 
 def duration(value):
@@ -99,6 +171,9 @@ def podcast(entry):
             "link": (item.findtext("link") or "").strip() or None,
             "notes": text(notes, 3000),
         })
+        h = rich(notes)
+        if h:
+            out["episodes"][-1]["html"] = h
     out["episodes"].sort(key=lambda e: e["date"] or "", reverse=True)
     out["episodes"] = out["episodes"][:MAX_EPISODES]
     return out
