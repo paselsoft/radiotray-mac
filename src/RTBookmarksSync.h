@@ -37,6 +37,10 @@ typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Null
 + (NSData *)gistBody:(NSString *)content create:(BOOL)create;
 /// Come sopra, con anche il file dei brani preferiti; nil per non toccare un file.
 + (NSData *)gistBody:(nullable NSString *)content tracks:(nullable NSString *)tracks create:(BOOL)create;
+/// Come sopra, con anche il file dei podcast (posizioni, ascoltate e coda, condivise con il sito dei podcast).
++ (NSData *)gistBody:(nullable NSString *)content tracks:(nullable NSString *)tracks podcast:(nullable NSString *)podcast create:(BOOL)create;
+/// Il file dello stato dei podcast: podcast-stato.json, nella cartella dei brani preferiti.
++ (NSString *)podcastStatePathFor:(NSString *)favoritesPath;
 + (NSString *)apiErrorForStatus:(NSInteger)status body:(nullable NSData *)body;
 + (nullable NSDate *)dateFromISO:(nullable NSString *)iso;
 
@@ -47,6 +51,8 @@ typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Null
 /// Una sincronizzazione completa in un thread a parte; il completamento arriva sul thread principale.
 /// result: gistId, gistURL, changes (se l'elenco di qui è cambiato), uploaded, created.
 /// favoritesPath: i brani preferiti (secondo file del Gist; result "tracksChanges" se sono cambiati qui).
+/// Terzo file: lo stato dei podcast (podcastStatePathFor:), unito a quello del Gist: result "podcastJSON" (NSData), che
+/// l'app unisce di nuovo al suo stato in memoria e salva.
 + (void)syncWithToken:(NSString *)token gistId:(nullable NSString *)gistId bookmarksPath:(NSString *)path
              basePath:(NSString *)basePath favoritesPath:(NSString *)favoritesPath completion:(RTSyncCompletion)completion;
 /// Le stazioni di qui sono cambiate dopo l'ultima sincronizzazione?

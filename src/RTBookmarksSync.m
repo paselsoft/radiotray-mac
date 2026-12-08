@@ -1,4 +1,5 @@
 #import "RTBookmarksSync.h"
+#import "RTPodcastLibrary.h"
 #import "RTFavoriteTracks.h"
 #import "RTBookmarks.h"
 #import <Security/Security.h>
@@ -300,6 +301,12 @@ static NSString *RTUrlKey(NSString *url)
         if ([tracks[@"raw_url"] isKindOfClass:[NSString class]]) g[@"tracks_raw_url"] = tracks[@"raw_url"];
         g[@"tracks_truncated"] = @([tracks[@"truncated"] isKindOfClass:[NSNumber class]] && [tracks[@"truncated"] boolValue]);
     }
+    NSDictionary *pod = [files isKindOfClass:[NSDictionary class]] ? files[RTSyncPodcastFileName] : nil;
+    if ([pod isKindOfClass:[NSDictionary class]]) {
+        if ([pod[@"content"] isKindOfClass:[NSString class]]) g[@"podcast_content"] = pod[@"content"];
+        if ([pod[@"raw_url"] isKindOfClass:[NSString class]]) g[@"podcast_raw_url"] = pod[@"raw_url"];
+        g[@"podcast_truncated"] = @([pod[@"truncated"] isKindOfClass:[NSNumber class]] && [pod[@"truncated"] boolValue]);
+    }
     return g;
 }
 
@@ -313,7 +320,7 @@ static NSString *RTUrlKey(NSString *url)
         id files = o[@"files"];
         if (![files isKindOfClass:[NSDictionary class]]) continue;
         if (files[RTSyncGistFileName]) return o[@"id"];
-        if (files[RTSyncTracksFileName] && !tracksOnly) tracksOnly = o[@"id"];
+        if ((files[RTSyncTracksFileName] || files[RTSyncPodcastFileName]) && !tracksOnly) tracksOnly = o[@"id"];
     }
     return tracksOnly;
 }
@@ -325,10 +332,16 @@ static NSString *RTUrlKey(NSString *url)
 
 + (NSData *)gistBody:(NSString *)content tracks:(NSString *)tracks create:(BOOL)create
 {
+    return [self gistBody:content tracks:tracks podcast:nil create:create];
+}
+
++ (NSData *)gistBody:(NSString *)content tracks:(NSString *)tracks podcast:(NSString *)podcast create:(BOOL)create
+{
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
     NSMutableDictionary *files = [NSMutableDictionary dictionary];
     if (content) files[RTSyncGistFileName] = @{ @"content": content };
     if (tracks) files[RTSyncTracksFileName] = @{ @"content": tracks };
+    if (podcast) files[RTSyncPodcastFileName] = @{ @"content": podcast };
     d[@"files"] = files;
     if (create) {
         d[@"description"] = kGistDescription;
@@ -473,10 +486,17 @@ static NSString *RTUrlKey(NSString *url)
 
 + (NSString *)stringFromData:(NSData *)data { return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"[]"; }
 
++ (NSString *)podcastStatePathFor:(NSString *)favoritesPath
+{
+    return [[favoritesPath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"podcast-stato.json"];
+}
+
 + (NSDictionary *)runWithToken:(NSString *)token gistId:(NSString *)gistId path:(NSString *)path basePath:(NSString *)basePath
                  favoritesPath:(NSString *)favoritesPath error:(NSString **)error
 {
     NSString *tracksBasePath = [[basePath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"brani-sincronizzati.json"];
+    NSString *podcastPath = [self podcastStatePathFor:favoritesPath];
+    RTPodcastState *localPodcasts = [RTPodcastState stateFromData:[NSData dataWithContentsOfFile:podcastPath]];
     RTFavoriteTracks *localTracks = [RTFavoriteTracks tracksWithContentsOfFile:favoritesPath error:NULL] ?: [RTFavoriteTracks new];
     NSString *e = nil;
     NSMutableDictionary *result = [NSMutableDictionary dictionary];
@@ -501,7 +521,8 @@ static NSString *RTUrlKey(NSString *url)
         NSData *content = [self prettyData:[self sharedList:local]];
         NSData *tracksData = [localTracks dataRepresentation];
         NSData *created = [self send:@"POST" url:kApiGists token:token
-                                body:[self gistBody:[self stringFromData:content] tracks:[self stringFromData:tracksData] create:YES]
+                                body:[self gistBody:[self stringFromData:content] tracks:[self stringFromData:tracksData]
+                                            podcast:[self stringFromData:[localPodcasts dataRepresentation]] create:YES]
                               status:NULL error:&e];
         gist = created ? [self gistFromJSON:created] : nil;
         if (!gist) { *error = e ?: @"GitHub non ha creato l'elenco"; return nil; }
@@ -554,12 +575,26 @@ static NSString *RTUrlKey(NSString *url)
     RTFavoriteTracks *mergedTracks = [RTFavoriteTracks syncMergeBase:baseTracks local:localTracks remote:remoteTracks];
     BOOL uploadTracks = !remoteTracksText || ![mergedTracks sameTracksAs:remoteTracks];
 
+    // podcast: posizioni, ascoltate e coda unite con quelle del sito e degli altri computer (le salva l'app)
+    NSString *remotePodcastText = gist[@"podcast_content"];
+    NSData *remotePodcastData = [remotePodcastText dataUsingEncoding:NSUTF8StringEncoding];
+    if (remotePodcastText && [gist[@"podcast_truncated"] boolValue] && gist[@"podcast_raw_url"]) {
+        remotePodcastData = [self send:@"GET" url:gist[@"podcast_raw_url"] token:token body:nil status:NULL error:&e];
+        if (!remotePodcastData) { *error = e; return nil; }
+    }
+    RTPodcastState *remotePodcasts = [RTPodcastState stateFromData:remotePodcastData];
+    RTPodcastState *mergedPodcasts = [RTPodcastState merge:localPodcasts with:remotePodcasts];
+    BOOL uploadPodcasts = remotePodcastText ? ![mergedPodcasts isSameAs:remotePodcasts]
+                                            : mergedPodcasts.positions.count + mergedPodcasts.done.count + mergedPodcasts.queue.count > 0;
+    result[@"podcastJSON"] = [mergedPodcasts dataRepresentation];
+
     BOOL uploadStations = !remoteText || ![[self canonical:merged] isEqualToString:[self canonical:[self sharedList:remote]]];
-    if (uploadStations || uploadTracks) {
+    if (uploadStations || uploadTracks || uploadPodcasts) {
         NSString *url = [kApiGists stringByAppendingFormat:@"/%@", gist[@"id"]];
         if (![self send:@"PATCH" url:url token:token
                    body:[self gistBody:uploadStations ? [self stringFromData:mergedData] : nil
-                                tracks:uploadTracks ? [self stringFromData:[mergedTracks dataRepresentation]] : nil create:NO]
+                                tracks:uploadTracks ? [self stringFromData:[mergedTracks dataRepresentation]] : nil
+                               podcast:uploadPodcasts ? [self stringFromData:[mergedPodcasts dataRepresentation]] : nil create:NO]
                  status:NULL error:&e]) { *error = e; return nil; }
         result[@"uploaded"] = @YES;
     }

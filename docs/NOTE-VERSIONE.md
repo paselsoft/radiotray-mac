@@ -9,6 +9,17 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.39 (Mac e Windows 0.26.0)
+- **🎧 Podcast nel menu**: i podcast del sito dei podcast (gli stessi di Castamatic), con "Da ascoltare" (la coda),
+  "Nuove puntate" (● nuova, "riprendi da 12:30", ✓ ascoltata) e un sottomenu per ogni podcast con le ultime 15 puntate
+- Un clic e la puntata parte da dove eri arrivato; pausa vera e ±30 secondi come per il riascolta; finita una
+  puntata parte la successiva della coda. Nel menu, mentre ascolti: "+ Aggiungi alla coda", "✓ Segna come ascoltata",
+  "Pagina della puntata"
+- **Continuità con il sito**: con la sincronizzazione delle stazioni attiva (stessa chiave di GitHub), posizioni,
+  puntate ascoltate e coda sono le stesse dell'app e del sito dei podcast (anche dal telefono)
+- L'elenco delle puntate arriva dal sito (aggiornato ogni ora), non dai feed: funziona anche con macOS 10.13 e dietro
+  il proxy dell'ufficio
+
 ### Novità della 1.38 (Mac e Windows 0.25.0)
 - **Versione e pulsante "Aggiorna" nella finestra In riproduzione**: in basso a destra il numero della versione
   (per esempio "RadioTray 1.38.0"); se all'avvio RadioTray trova una versione nuova, al suo posto compare

@@ -42,6 +42,7 @@
 #import "RTSkin.h"
 #import "RTBookmarksSync.h"
 #import "RTPodcasts.h"
+#import "RTPodcastLibrary.h"
 
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
@@ -120,6 +121,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong, nullable) NSDate *lastPositionSave;
 @property (nonatomic, copy, nullable) NSString *onAirProgramPath;     // Rai: pagina RaiPlay Sound del programma in onda
 @property (nonatomic, strong) NSMenuItem *seekBackItem, *seekForwardItem;
+// podcast del sito dei podcast: elenco (ogni ora dal sito) e stato condiviso con il sito (posizioni, ascoltate, coda)
+@property (nonatomic, strong) RTPodcastState *podcastState;
+@property (nonatomic, copy, nullable) NSArray<NSDictionary *> *podcastShows;
+@property (nonatomic, strong, nullable) NSDate *podcastsLoadedAt;
+@property (nonatomic) BOOL podcastsLoading;
+@property (nonatomic, strong) NSMenu *podcastsMenu;
+@property (nonatomic, strong) NSMenuItem *podcastQueueItem, *podcastDoneItem, *podcastLinkItem;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *episodesCache;   // podcast → {at, list}
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
@@ -265,6 +273,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     __weak typeof(self) weakSelfForUpdate = self;
     [RTNotifier shared].updateHandler = ^{ [weakSelfForUpdate offerUpdate]; };
     [self checkForUpdatesManually:NO];
+    [self loadPodcasts];
     if ([[NSProcessInfo processInfo].arguments containsObject:@"--aggiornato"]) {
         NSString *version = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
         [[RTNotifier shared] notifyTitle:@"RadioTray è stato aggiornato"
@@ -607,6 +616,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.seekBackItem = [self addItem:@"⏪ Indietro di 30 secondi" action:@selector(seekBack:) to:self.menu];
     self.seekForwardItem = [self addItem:@"⏩ Avanti di 30 secondi" action:@selector(seekForward:) to:self.menu];
     self.seekBackItem.hidden = self.seekForwardItem.hidden = YES;
+    self.podcastQueueItem = [self addItem:@"+ Aggiungi alla coda" action:@selector(togglePodcastQueue:) to:self.menu];
+    self.podcastDoneItem = [self addItem:@"✓ Segna come ascoltata" action:@selector(markPodcastDone:) to:self.menu];
+    self.podcastLinkItem = [self addItem:@"Pagina della puntata" action:@selector(openPodcastEpisodePage:) to:self.menu];
+    self.podcastQueueItem.hidden = self.podcastDoneItem.hidden = self.podcastLinkItem.hidden = YES;
     self.volumeItem = [self buildVolumeItem];
     [self.menu addItem:self.volumeItem];
     self.qualityItem = [[NSMenuItem alloc] initWithTitle:@"" action:NULL keyEquivalent:@""];
@@ -677,6 +690,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.nextItem = [self addItem:@"Stazione successiva" action:@selector(nextStation:) to:self.menu];
     [self addItem:@"Cerca stazioni…" action:@selector(searchStations:) to:self.menu];
     [self addItem:@"Brani preferiti…" action:@selector(openFavorites:) to:self.menu];
+    NSMenuItem *podcasts = [self addItem:@"🎧 Podcast" action:NULL to:self.menu];
+    self.podcastsMenu = [[NSMenu alloc] initWithTitle:@"Podcast"];
+    self.podcastsMenu.autoenablesItems = NO;
+    self.podcastsMenu.delegate = self;
+    podcasts.submenu = self.podcastsMenu;
     [self addItem:@"Statistiche…" action:@selector(openStats:) to:self.menu];
     self.watchItem = [self addItem:@"Avvisami quando passa…" action:@selector(configureWatch:) to:self.menu];
     self.watchItem.toolTip = @"Scrivi i tuoi artisti preferiti: quando uno passa su un'altra delle tue stazioni arriva un avviso";
@@ -839,6 +857,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)menuWillOpen:(NSMenu *)menu
 {
+    if (menu == self.podcastsMenu) {
+        if (!self.podcastShows || -[self.podcastsLoadedAt timeIntervalSinceNow] > 3600) [self loadPodcasts];
+        [self fillPodcastsMenu];
+        return;
+    }
     [self buildOutputMenu];
     [self refreshSyncMenu];
     [self refresh];
@@ -1042,6 +1065,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSString *label = [self currentStationLabel];
     BOOL episode = self.episodeStation && active;
     self.seekBackItem.hidden = self.seekForwardItem.hidden = !episode;
+    NSString *podcastId = self.episodeStation ? self.episodeInfo[@"id"] : nil;
+    self.podcastQueueItem.hidden = self.podcastDoneItem.hidden = !podcastId;
+    self.podcastLinkItem.hidden = !podcastId || !self.episodeInfo[@"link"];
+    if (podcastId) self.podcastQueueItem.title = [self.podcastState inQueue:podcastId] ? @"✓ In coda (clic: togli)" : @"+ Aggiungi alla coda";
     if (episode) {
         // puntata: pausa vera e ripresa dallo stesso punto
         self.actionItem.title = self.player.paused ? [NSString stringWithFormat:@"▶︎ Riprendi %@ da %@", label ?: @"", [RTPodcasts clock:self.player.position]]
@@ -1687,6 +1714,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)playerDidFinish:(RTPlayer *)player
 {
+    if (self.episodeStation && self.episodeInfo[@"id"]) { [self podcastEpisodeFinished]; return; }
     if (self.episodeInfo[@"url"]) [self setPosition:0 duration:0 forEpisode:self.episodeInfo[@"url"]];
     self.player.startPosition = 0;
     [[RTNotifier shared] notifyTitle:@"Puntata finita" message:self.currentStation ?: @""];
@@ -2561,6 +2589,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         if (result[@"gistURL"]) self.settings.syncGistURL = result[@"gistURL"];
         self.settings.syncLast = [NSDate date];
         self.settings.syncError = nil;
+        if ([result[@"podcastJSON"] isKindOfClass:[NSData class]]) {
+            // posizioni, ascoltate e coda dei podcast arrivate dal sito o dagli altri computer
+            RTPodcastState *merged = [RTPodcastState merge:self.podcastState with:[RTPodcastState stateFromData:result[@"podcastJSON"]]];
+            if (![merged isSameAs:self.podcastState]) { self.podcastState = merged; [self savePodcastState:NO]; }
+        }
         NSString *tracksChanges = result[@"tracksChanges"];
         if (tracksChanges) {
             // brani preferiti arrivati dal sito o dagli altri computer
@@ -3928,6 +3961,12 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     if (!force && self.lastPositionSave && -[self.lastPositionSave timeIntervalSinceNow] < 10) return;
     self.lastPositionSave = [NSDate date];
     NSTimeInterval duration = self.player.duration > 0 ? self.player.duration : [self.episodeInfo[@"duration"] doubleValue];
+    if (self.episodeInfo[@"id"]) {
+        // podcast: la posizione va nello stato condiviso con il sito
+        [self.podcastState setPosition:self.player.position duration:duration of:self.episodeInfo[@"id"] now:[RTPodcastState now]];
+        [self savePodcastState:NO];
+        return;
+    }
     [self setPosition:self.player.position duration:duration forEpisode:self.episodeInfo[@"url"]];
 }
 
@@ -3976,6 +4015,195 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     self.adhocNamed = YES;
     NSLog(@"RadioTray: riascolto «%@»", episode[@"title"]);
     [self playStation:station group:nil];
+}
+
+#pragma mark - Podcast (dal sito dei podcast)
+
+- (NSString *)podcastStatePath { return [RTBookmarksSync podcastStatePathFor:[self favoritesPath]]; }
+
+- (RTPodcastState *)podcastState
+{
+    if (!_podcastState) _podcastState = [RTPodcastState stateFromData:[NSData dataWithContentsOfFile:[self podcastStatePath]]];
+    return _podcastState;
+}
+
+- (void)savePodcastState:(BOOL)important
+{
+    if (![[self.podcastState dataRepresentation] writeToFile:[self podcastStatePath] atomically:YES])
+        NSLog(@"RadioTray: stato dei podcast non salvato");
+    // coda e ascoltate arrivano presto sul sito; le posizioni con la sincronizzazione normale (ogni 5 minuti)
+    if (important && self.settings.syncEnabled && [self.nextSync timeIntervalSinceNow] > 15)
+        self.nextSync = [NSDate dateWithTimeIntervalSinceNow:15];
+}
+
+/// Scarica l'elenco delle puntate dal sito (al massimo una volta ogni ora, o quando si apre il menu dopo un errore).
+- (void)loadPodcasts
+{
+    if (self.podcastsLoading) return;
+    self.podcastsLoading = YES;
+    NSURLRequest *req = [NSURLRequest requestWithURL:[NSURL URLWithString:RTPodcastEpisodesURL]
+                                         cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30];
+    [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        NSArray *shows = status == 200 ? [RTPodcastLibrary showsFromData:data] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.podcastsLoading = NO;
+            if (!shows) {
+                NSLog(@"RadioTray: elenco dei podcast non scaricato: %@", error.localizedDescription ?: [NSString stringWithFormat:@"HTTP %ld", (long)status]);
+            } else {
+                self.podcastShows = shows;
+                self.podcastsLoadedAt = [NSDate date];
+            }
+            [self fillPodcastsMenu];
+        });
+    }] resume];
+}
+
+/// 🎧 Podcast: da ascoltare (la coda), nuove puntate, un sottomenu per podcast.
+- (void)fillPodcastsMenu
+{
+    NSMenu *menu = self.podcastsMenu;
+    [menu removeAllItems];
+    NSDate *now = [NSDate date];
+    NSTimeZone *zone = [NSTimeZone localTimeZone];
+    if (!self.podcastShows) {
+        [self addItem:self.podcastsLoading ? @"Caricamento…" : @"Elenco non scaricato (riprova tra poco)" action:NULL to:menu].enabled = NO;
+        [self addItem:@"Apri il sito dei podcast" action:@selector(openPodcastsSite:) to:menu];
+        return;
+    }
+    NSMutableArray *queue = [NSMutableArray array];
+    for (NSString *qid in self.podcastState.queue) {
+        NSDictionary *e = [RTPodcastLibrary episodeWithId:qid in:self.podcastShows];
+        if (e) [queue addObject:e];
+    }
+    if (queue.count) {
+        [self addItem:[NSString stringWithFormat:@"Da ascoltare (%lu)", (unsigned long)queue.count] action:NULL to:menu].enabled = NO;
+        for (NSDictionary *e in queue) [menu addItem:[self podcastEpisodeItem:e withPodcast:YES now:now zone:zone]];
+        [menu addItem:[NSMenuItem separatorItem]];
+    }
+    [self addItem:@"Nuove puntate" action:NULL to:menu].enabled = NO;
+    for (NSDictionary *e in [RTPodcastLibrary latestIn:self.podcastShows state:self.podcastState max:12]) {
+        if (![self.podcastState inQueue:e[@"id"]]) [menu addItem:[self podcastEpisodeItem:e withPodcast:YES now:now zone:zone]];
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    for (NSDictionary *show in self.podcastShows) {
+        NSArray *eps = show[@"episodes"];
+        if (!eps.count) continue;
+        NSUInteger fresh = 0;
+        for (NSDictionary *e in eps) if ([RTPodcastLibrary isNew:e state:self.podcastState now:now]) fresh++;
+        NSString *title = fresh ? [NSString stringWithFormat:@"%@  ● %lu", show[@"title"], (unsigned long)fresh] : show[@"title"];
+        NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
+        NSMenu *sub = [[NSMenu alloc] initWithTitle:show[@"title"]];
+        sub.autoenablesItems = NO;
+        for (NSDictionary *e in [eps subarrayWithRange:NSMakeRange(0, MIN(15, eps.count))])
+            [sub addItem:[self podcastEpisodeItem:e withPodcast:NO now:now zone:zone]];
+        if (show[@"site"]) {
+            [sub addItem:[NSMenuItem separatorItem]];
+            NSMenuItem *site = [self addItem:@"Sito del podcast" action:@selector(openPodcastLink:) to:sub];
+            site.representedObject = show[@"site"];
+        }
+        it.submenu = sub;
+        [menu addItem:it];
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    [self addItem:@"Apri il sito dei podcast" action:@selector(openPodcastsSite:) to:menu].toolTip =
+        @"Note delle puntate, traduzione, ricerca e nuovi podcast, nel browser";
+}
+
+- (NSMenuItem *)podcastEpisodeItem:(NSDictionary *)episode withPodcast:(BOOL)withPodcast now:(NSDate *)now zone:(NSTimeZone *)zone
+{
+    NSString *label = RTTruncate([RTPodcastLibrary labelFor:episode state:self.podcastState now:now withPodcast:withPodcast timeZone:zone], 90);
+    NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:label action:@selector(podcastEpisodeChosen:) keyEquivalent:@""];
+    it.target = self;
+    it.representedObject = episode;
+    BOOL current = self.episodeStation && [self.episodeInfo[@"id"] isEqualToString:episode[@"id"]];
+    it.state = current ? NSControlStateValueOn : NSControlStateValueOff;
+    double duration = [episode[@"duration"] doubleValue];
+    if (duration > 0) it.toolTip = [@"Durata " stringByAppendingString:[RTPodcasts clock:duration]];
+    return it;
+}
+
+- (void)podcastEpisodeChosen:(NSMenuItem *)sender
+{
+    if ([sender.representedObject isKindOfClass:[NSDictionary class]]) [self playPodcastEpisode:sender.representedObject];
+}
+
+/// Ascolta una puntata di un podcast (da dove eri arrivato, anche sul sito).
+- (void)playPodcastEpisode:(NSDictionary *)episode
+{
+    if (self.episodeStation) [self saveEpisodePosition:YES];
+    RTStation *station = [RTStation new];
+    NSDate *date = episode[@"date"];
+    station.name = date ? [NSString stringWithFormat:@"%@ · %@", episode[@"podcast"], [RTPodcasts shortDate:date timeZone:[NSTimeZone localTimeZone]]]
+                        : episode[@"podcast"];
+    station.url = episode[@"url"];
+    station.direct = YES;
+    station.notifications = NO;
+    station.image = episode[@"image"] ?: episode[@"podcastImage"];
+    NSString *episodeId = episode[@"id"];
+    if ([self.podcastState isDone:episodeId]) [self.podcastState markNotDone:episodeId];
+    self.episodeStation = station;
+    self.episodeInfo = episode;
+    self.player.startPosition = [self.podcastState positionOf:episodeId];
+    [self.episodeTimer invalidate];
+    self.episodeTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(episodeTick:) userInfo:nil repeats:YES];
+    self.adhocNamed = YES;
+    NSLog(@"RadioTray: podcast «%@» – «%@»", episode[@"podcast"], episode[@"title"]);
+    [self playStation:station group:nil];
+}
+
+/// Fine della puntata: ascoltata; parte la successiva della coda, se c'è.
+- (void)podcastEpisodeFinished
+{
+    NSString *episodeId = self.episodeInfo[@"id"];
+    NSString *nextId = [self.podcastState nextInQueueAfter:episodeId];
+    [self.podcastState markDone:episodeId now:[RTPodcastState now]];
+    [self savePodcastState:YES];
+    self.player.startPosition = 0;
+    NSDictionary *next = nextId ? [RTPodcastLibrary episodeWithId:nextId in:self.podcastShows] : nil;
+    if (!next) {
+        [[RTNotifier shared] notifyTitle:@"Puntata finita" message:self.currentStation ?: @""];
+        self.track = [RTTrackInfo infoWithTitle:nil artist:nil];
+        [self refresh];
+        return;
+    }
+    [[RTNotifier shared] notifyTitle:@"Prossima puntata della coda" message:[NSString stringWithFormat:@"%@ · %@", next[@"podcast"], next[@"title"]]];
+    [self playPodcastEpisode:next];
+}
+
+- (void)togglePodcastQueue:(id)sender
+{
+    NSString *episodeId = self.episodeInfo[@"id"];
+    if (!episodeId) return;
+    [self.podcastState toggleQueue:episodeId now:[RTPodcastState now]];
+    [self savePodcastState:YES];
+    [self refresh];
+}
+
+- (void)markPodcastDone:(id)sender
+{
+    NSString *episodeId = self.episodeInfo[@"id"];
+    if (!episodeId) return;
+    [self.podcastState markDone:episodeId now:[RTPodcastState now]];
+    [self savePodcastState:YES];
+    [self refresh];
+}
+
+- (void)openPodcastEpisodePage:(id)sender
+{
+    NSString *link = self.episodeInfo[@"link"];
+    if (link) [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:link]];
+}
+
+- (void)openPodcastLink:(NSMenuItem *)sender
+{
+    NSURL *url = [sender.representedObject isKindOfClass:[NSString class]] ? [NSURL URLWithString:sender.representedObject] : nil;
+    if (url) [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)openPodcastsSite:(id)sender
+{
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:RTPodcastSiteURL]];
 }
 
 /// Voce "Segui questo programma", "Palinsesto di oggi" e "Programmi seguiti".

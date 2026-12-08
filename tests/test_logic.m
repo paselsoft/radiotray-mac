@@ -27,6 +27,7 @@
 #import "../src/RTSkin.h"
 #import "../src/RTBookmarksSync.h"
 #import "../src/RTPodcasts.h"
+#import "../src/RTPodcastLibrary.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -907,6 +908,76 @@ static void testRemote(void)
     CHECK(([RTBackup exportableSettings:@{ @"sync-enabled": @YES, @"sync-gist-id": @"x" }].count == 0));
 }
 
+static void testPodcastLibrary(void)
+{
+    NSString *json = @"{\"podcasts\":[{\"id\":\"p1\",\"title\":\"Digitalia\",\"image\":\"https://d/i.jpg\",\"episodes\":["
+        "{\"id\":\"e1\",\"title\":\"Vecchia\",\"date\":\"2026-11-30T10:00:00Z\",\"duration\":3600,\"url\":\"https://d/1.mp3\"},"
+        "{\"id\":\"e2\",\"title\":\"Nuova\",\"date\":\"2026-12-07T10:00:00Z\",\"url\":\"https://d/2.mp3\",\"link\":\"https://d/2\"},"
+        "{\"id\":\"\",\"title\":\"Senza id\",\"url\":\"https://d/3.mp3\"}]},{\"title\":\"Senza id\"},"
+        "{\"id\":\"p2\",\"title\":\"EasyApple\",\"episodes\":[{\"id\":\"e5\",\"title\":\"Mezzo\",\"date\":\"2026-12-05T10:00:00Z\",\"url\":\"https://e/5.mp3\"}]}]}";
+    NSArray *shows = [RTPodcastLibrary showsFromData:[json dataUsingEncoding:NSUTF8StringEncoding]];
+    CHECK(shows.count == 2);
+    NSArray *eps = shows[0][@"episodes"];
+    CHECK(eps.count == 2);
+    CHECK_EQ(eps[0][@"id"], @"e2");
+    CHECK_EQ(eps[0][@"podcast"], @"Digitalia");
+    CHECK_EQ(eps[0][@"podcastImage"], @"https://d/i.jpg");
+    CHECK_EQ(eps[0][@"link"], @"https://d/2");
+    CHECK([eps[1][@"duration"] doubleValue] == 3600);
+    CHECK([RTPodcastLibrary showsFromData:[@"<html>" dataUsingEncoding:NSUTF8StringEncoding]] == nil);
+    CHECK_EQ([RTPodcastLibrary episodeWithId:@"e5" in:shows][@"title"], @"Mezzo");
+
+    RTPodcastState *st = [RTPodcastState new];
+    NSDate *now = [NSDate dateWithTimeIntervalSince1970:1796731200];   // 2026-12-08 12:00 UTC
+    NSArray *latest = [RTPodcastLibrary latestIn:shows state:st max:2];
+    CHECK(latest.count == 2 && [latest[0][@"id"] isEqualToString:@"e2"] && [latest[1][@"id"] isEqualToString:@"e5"]);
+    CHECK([RTPodcastLibrary isNew:eps[0] state:st now:now]);
+    CHECK(![RTPodcastLibrary isNew:eps[1] state:st now:now]);
+    [st setPosition:750 duration:0 of:@"e5" now:1000];
+    CHECK([st positionOf:@"e5"] == 750);
+    NSTimeZone *rome = [NSTimeZone timeZoneWithName:@"Europe/Rome"];
+    NSDictionary *e5 = [RTPodcastLibrary episodeWithId:@"e5" in:shows];
+    CHECK([[RTPodcastLibrary labelFor:e5 state:st now:now withPodcast:YES timeZone:rome] hasPrefix:@"EasyApple · "]);
+    CHECK([[RTPodcastLibrary labelFor:e5 state:st now:now withPodcast:NO timeZone:rome] hasSuffix:@"(riprendi da 12:30)"]);
+    [st setPosition:3 duration:0 of:@"e5" now:1100];
+    CHECK([st positionOf:@"e5"] == 750);
+    [st toggleQueue:@"e1" now:2000];
+    [st toggleQueue:@"e2" now:2001];
+    CHECK_EQ([st nextInQueueAfter:@"e1"], @"e2");
+    CHECK_EQ([st nextInQueueAfter:@"zz"], @"e1");
+    CHECK([st nextInQueueAfter:@"e2"] == nil);
+    [st setPosition:3590 duration:3600 of:@"e1" now:3000];
+    CHECK([st isDone:@"e1"] && ![st inQueue:@"e1"] && [st positionOf:@"e1"] == 0);
+    CHECK([[RTPodcastLibrary labelFor:eps[1] state:st now:now withPodcast:NO timeZone:rome] hasPrefix:@"✓ "]);
+
+    NSString *site = @"{\"pos\":{\"e9\":{\"s\":100,\"t\":5000,\"d\":1800}},\"done\":{\"e8\":4000},\"queue\":[\"e9\",\"e9\"],\"queueAt\":4500,"
+                      "\"added\":[{\"key\":\"apple:1\",\"title\":\"AppStories\"}],\"addedAt\":42}";
+    RTPodcastState *remote = [RTPodcastState stateFromData:[site dataUsingEncoding:NSUTF8StringEncoding]];
+    CHECK([remote positionOf:@"e9"] == 100);
+    CHECK_EQ(remote.queue, (@[@"e9"]));
+    RTPodcastState *again = [RTPodcastState stateFromData:[remote dataRepresentation]];
+    CHECK([again isSameAs:remote]);
+    CHECK([[[NSString alloc] initWithData:[again dataRepresentation] encoding:NSUTF8StringEncoding] containsString:@"AppStories"]);
+    CHECK([RTPodcastState stateFromData:[@"non json" dataUsingEncoding:NSUTF8StringEncoding]].positions.count == 0);
+
+    RTPodcastState *local = [RTPodcastState new];
+    [local setPosition:200 duration:1800 of:@"e9" now:6000];
+    [local setPosition:50 duration:0 of:@"e8" now:4500];
+    local.done[@"e7"] = @100;
+    local.queue = [@[@"e7"] mutableCopy];
+    local.queueAt = 1000;
+    RTPodcastState *m = [RTPodcastState merge:local with:remote];
+    CHECK([m positionOf:@"e9"] == 200);
+    CHECK(![m isDone:@"e8"] && [m positionOf:@"e8"] == 50);
+    CHECK([m isDone:@"e7"]);
+    CHECK_EQ(m.queue, (@[@"e9"]));
+    CHECK(m.addedAt == 42);
+    RTPodcastState *older = [RTPodcastState new];
+    [older setPosition:60 duration:0 of:@"e1" now:10];
+    older.done[@"e1"] = @20;
+    CHECK([[RTPodcastState merge:older with:[RTPodcastState new]] isDone:@"e1"]);
+}
+
 static void testSkins(void)
 {
     NSArray<RTSkin *> *all = [RTSkin allSkins];
@@ -1125,6 +1196,7 @@ int main(int argc, const char *argv[])
         testBackup();
         testRemote();
         testSkins();
+        testPodcastLibrary();
         // 1.4.1: formato "Titolo * Artista * codice" e scambio
         {
             RTTrackInfo *t = [RTTrackInfo infoWithStreamTitle:@"Tusa * Karol G, Nicki Minaj * 11712" split:YES];

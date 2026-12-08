@@ -316,6 +316,17 @@ qualità, stazione, artista e, se stretta, la copertina.
   `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
   ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
 
+### 0.26.0: podcast nel menu, stato condiviso con il sito dei podcast
+- `PodcastLibrary.Parse` legge `podcast/episodi.json` del sito (id delle puntate = quelli del sito, sha1 del guid),
+  `Latest`, `IsNew`, `Find`, `Label`. `PodcastState`: lo stesso JSON del sito (`pos` {id: {s, t ms, d}}, `done` {id: ms},
+  `queue` + `queueAt`, `added` + `addedAt` conservati così come sono), `SetPosition` (ultimi 30 s = ascoltata, primi 5 s
+  ignorati), `MarkDone` (toglie dalla coda), `ToggleQueue`, `NextInQueue`, `Merge` uguale a `merge()` di podcast.js.
+- `StationSync.RunAsync`: terzo file del Gist `radiotray-podcast.json`, unito e caricato se diverso; il risultato
+  (`PodcastJson`) torna all'app, che lo unisce allo stato in memoria e lo salva (`podcast-stato.json`).
+- `TrayApp`: menu 🎧 Podcast (caricato all'avvio e al massimo ogni ora), `PlayPodcastEpisode` (riusa le puntate del
+  riascolta: `_episode` con `Id`), posizioni nello stato condiviso; a fine puntata ascoltata e via con la successiva
+  della coda. Mac: `RTPodcastLibrary` / `RTPodcastState`, stessa logica; `RTBookmarksSync` con il terzo file.
+
 ### 0.25.0: versione e pulsante "Aggiorna" nella finestra In riproduzione
 - `NowPlayingWindow.SetVersion(version, newVersion, installing)`: in basso a destra, sulla riga di "Sempre in primo piano",
   "RadioTray 0.25.0" oppure il pulsante "⬆ Aggiorna a X.Y.Z" (evento `UpdateClicked`); se non c'è posto non compare.
