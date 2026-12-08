@@ -79,7 +79,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **47. Brani preferiti condivisi tra app e sito**, nello stesso Gist della sincronizzazione delle stazioni (1.36)
 - [x] **32b. Riascolta, secondo passo**: pausa vera, ±30 secondi, "riprendi da dove eri", puntate di RaiPlay Sound; orario del programma in onda nell'app (1.37)
 - [x] **48. Sito dei podcast** (`sito/podcast/`): i podcast seguiti (da Castamatic), nuove puntate lette dai feed ogni ora, coda, ricerca, lettore con −15/+30, velocità, timer e riprendi da dove eri; posizioni, ascoltate e coda sincronizzate nel Gist
-- [ ] 🚧 **49. Sito dei podcast: Scopri**: ricerca di nuovi podcast su Apple Podcasts e Spreaker, "+ Aggiungi" (puntate lette dal browser con il lookup di Apple o il servizio di Spreaker), sincronizzati nel Gist
+- [x] **49. Sito dei podcast: Scopri**: ricerca di nuovi podcast su Apple Podcasts e Spreaker, "+ Aggiungi" (puntate lette dal browser con il lookup di Apple o il servizio di Spreaker), sincronizzati nel Gist
 
 ## Da fare
 
