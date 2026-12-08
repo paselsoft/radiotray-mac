@@ -81,6 +81,7 @@ body.with-player { padding-bottom: 96px; }
 .trpair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 6px; }
 .trpair > * { margin: 0; }
 .trpair > p { white-space: pre-line; }
+.trpair .trit a { color: var(--accent); }
 .trpair .trorig { color: var(--muted); }
 .trpair .trit { border-left: 3px solid var(--accent); padding-left: 12px; }
 @media (max-width: 760px) { .trpair { grid-template-columns: 1fr; } }

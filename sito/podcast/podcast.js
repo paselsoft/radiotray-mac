@@ -189,6 +189,20 @@ function trCachePut(text, italian) {
     localStorage.setItem(TR_CACHE, JSON.stringify(c));
   } catch (e) { /* spazio pieno o non disponibile: pazienza */ }
 }
+// le parti da tradurre: le righe di testo (fuori dai pulsanti dei capitoli) con almeno tre parole; i nomi brevi, i link
+// di una o due parole e l'impaginazione restano come sono, così la traduzione ha la stessa forma dell'originale
+function trUnits(root) {
+  const units = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement.closest(".chap")) continue;
+    node.textContent.split("\n").forEach((line, i) => {
+      const core = line.replace(/\s+/g, " ").trim();
+      if (/[A-Za-z]{2}/.test(core) && core.split(" ").length >= 3) units.push({ node, i, core });
+    });
+  }
+  return units;
+}
 async function translateIn(btn) {
   const next = btn.nextElementSibling;
   if (next && next.classList.contains("trpair")) {   // di nuovo: torna al solo originale
@@ -197,7 +211,10 @@ async function translateIn(btn) {
   }
   const el = next;
   if (!el || !el.classList.contains("trtext")) return;
-  const text = (el.innerText || el.textContent).trim();
+  const copy = el.cloneNode(true);
+  const units = trUnits(copy);
+  if (!units.length) return;
+  const text = units.map(u => u.core).join("\n");
   btn.disabled = true;
   btn.textContent = "Traduzione…";
   let italian = trCacheGet(text);
@@ -210,9 +227,7 @@ async function translateIn(btn) {
           m.addEventListener("downloadprogress", e => { btn.textContent = `Scarico il traduttore: ${Math.round(e.loaded * 100)}%`; });
         } });
         btn.textContent = "Traduzione…";
-        const parts = [];
-        for (const para of text.split(/\n/)) parts.push(para.trim() ? await tr.translate(para) : para);
-        italian = parts.join("\n");
+        italian = (await Promise.all(units.map(u => tr.translate(u.core)))).join("\n");
       }
     } catch (e) { italian = null; }
   }
@@ -224,20 +239,31 @@ async function translateIn(btn) {
     } catch (e) { italian = null; }
   }
   btn.disabled = false;
+  const lines = italian === null ? null : italian.split("\n");
+  if (lines && lines.length !== units.length) italian = null;   // risposta che non corrisponde riga per riga
   if (italian !== null) trCachePut(text, italian);
   if (italian === null) {   // nessun traduttore: un collegamento (una finestra aperta da sola verrebbe bloccata)
     btn.outerHTML = `<a class="trbtn" href="https://translate.google.com/?sl=en&tl=it&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}"
       target="_blank" rel="noopener">🌐 Apri la traduzione in Google Traduttore</a>`;
     return;
   }
+  // ogni riga tradotta torna al suo posto nella copia: stessi paragrafi, elenchi, link e capitoli dell'originale
+  const byNode = new Map();
+  units.forEach((u, k) => { if (!byNode.has(u.node)) byNode.set(u.node, new Map()); byNode.get(u.node).set(u.i, lines[k]); });
+  for (const [node, map] of byNode) {
+    node.textContent = node.textContent.split("\n").map((line, i) => {
+      if (!map.has(i)) return line;
+      const lead = /^\s*/.exec(line)[0], trail = /\s*$/.exec(line)[0];
+      return lead + map.get(i) + trail;
+    }).join("\n");
+  }
   const wrap = document.createElement("div");
   wrap.className = "trpair";
   el.replaceWith(wrap);
   el.classList.add("trorig");
-  const it = document.createElement("p");
-  it.className = (el.className.replace("trtext", "").replace("trorig", "") + " trit").trim();
-  it.textContent = italian;
-  wrap.append(el, it);
+  copy.classList.remove("trtext");
+  copy.classList.add("trit");
+  wrap.append(el, copy);
   btn.textContent = "↩ Solo il testo originale";
 }
 
