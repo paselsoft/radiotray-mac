@@ -29,6 +29,7 @@ namespace RadioTray
             public string Changes;     // modifiche arrivate su questo computer, oppure null
             public bool Uploaded, Created;
             public string TracksChanges;   // brani preferiti arrivati o tolti altrove, oppure null
+            public string PodcastJson;     // stato dei podcast unito a quello del Gist (lo salva l'app, che lo tiene in memoria)
         }
 
         private sealed class GitHubException : Exception
@@ -118,6 +119,12 @@ namespace RadioTray
 
         private static FavoriteTracks LocalTracks() => FavoriteTracks.FromFile(AppPaths.Favorites, out _) ?? new FavoriteTracks();
 
+        private static PodcastState LocalPodcasts()
+        {
+            try { return File.Exists(AppPaths.Podcasts) ? PodcastState.Parse(File.ReadAllText(AppPaths.Podcasts, Encoding.UTF8)) : new PodcastState(); }
+            catch (IOException) { return new PodcastState(); }
+        }
+
         /// <summary>Una sincronizzazione completa (in un thread a parte). Errore → eccezione con un messaggio chiaro.</summary>
         public static async Task<Result> RunAsync(string token, string gistId)
         {
@@ -135,7 +142,8 @@ namespace RadioTray
                 // primo computer: si crea il Gist segreto con le stazioni di qui
                 string content = Json.Write(BookmarksSync.Shared(local));
                 string tracks = LocalTracks().ToJson();
-                gist = BookmarksSync.ParseGist(await Send(token, HttpMethod.Post, BookmarksSync.ApiGists, BookmarksSync.GistBody(content, tracks, true)).ConfigureAwait(false));
+                gist = BookmarksSync.ParseGist(await Send(token, HttpMethod.Post, BookmarksSync.ApiGists,
+                                                          BookmarksSync.GistBody(content, tracks, LocalPodcasts().ToJson(), true)).ConfigureAwait(false));
                 if (gist == null) throw new NetException("GitHub non ha creato l'elenco");
                 Ui.WriteText(BasePath, content);
                 Ui.WriteText(TracksBasePath, tracks);
@@ -177,10 +185,20 @@ namespace RadioTray
             bool uploadTracks = remoteTracksText == null || !mergedTracks.SameTracks(remoteTracks);
 
             bool uploadStations = remoteText == null || BookmarksSync.Canonical(merged) != BookmarksSync.Canonical(BookmarksSync.Shared(remote));
-            if (uploadStations || uploadTracks)
+            // podcast: posizioni, ascoltate e coda unite con quelle del sito e degli altri computer
+            string remotePodcastText = gist.PodcastContent;
+            if (remotePodcastText != null && gist.PodcastTruncated && gist.PodcastRawUrl != null)
+                remotePodcastText = await Send(token, HttpMethod.Get, gist.PodcastRawUrl, null).ConfigureAwait(false);
+            var remotePodcasts = PodcastState.Parse(remotePodcastText);
+            var mergedPodcasts = PodcastState.Merge(LocalPodcasts(), remotePodcasts);
+            bool uploadPodcasts = remotePodcastText == null ? mergedPodcasts.Positions.Count + mergedPodcasts.Done.Count + mergedPodcasts.Queue.Count > 0
+                                                            : !mergedPodcasts.Same(remotePodcasts);
+            result.PodcastJson = mergedPodcasts.ToJson();
+            if (uploadStations || uploadTracks || uploadPodcasts)
             {
                 await Send(token, new HttpMethod("PATCH"), BookmarksSync.ApiGists + "/" + Uri.EscapeDataString(gist.Id),
-                           BookmarksSync.GistBody(uploadStations ? mergedText : null, uploadTracks ? mergedTracks.ToJson() : null, false)).ConfigureAwait(false);
+                           BookmarksSync.GistBody(uploadStations ? mergedText : null, uploadTracks ? mergedTracks.ToJson() : null,
+                                                  uploadPodcasts ? mergedPodcasts.ToJson() : null, false)).ConfigureAwait(false);
                 result.Uploaded = true;
             }
             if (!mergedTracks.SameTracks(localTracks))

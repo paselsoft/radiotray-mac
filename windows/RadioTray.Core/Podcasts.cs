@@ -15,6 +15,8 @@ namespace RadioTray
         public string Image;
         public DateTime? Date;   // UTC
         public double Duration;  // secondi, 0 se non si sa
+        // podcast del sito (PodcastLibrary): id della puntata (lo stesso del sito), pagina, podcast e la sua copertina
+        public string Id, Link, Podcast, PodcastImage;
     }
 
     /// <summary>

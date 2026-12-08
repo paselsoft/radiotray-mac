@@ -37,6 +37,11 @@ namespace RadioTray
         private DateTime _lastPositionSave;
         private string _raiProgramPath;   // pagina RaiPlay Sound del programma Rai in onda (per Riascolta)
         private static string EpisodePositionsPath => Path.Combine(AppPaths.Folder, "posizioni-puntate.json");
+        // podcast del sito dei podcast: elenco (ogni ora dal sito) e stato condiviso con il sito (posizioni, ascoltate, coda)
+        private PodcastState _podcastState = PodcastState.Parse(ReadText(AppPaths.Podcasts));
+        private List<PodcastShow> _podcastShows;
+        private DateTime _podcastsLoadedAt;
+        private Task _podcastsLoading;
         private static string ReadText(string path) { try { return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null; } catch (Exception) { return null; } }
         private readonly Dictionary<string, (DateTime at, List<Episode> list)> _episodes = new Dictionary<string, (DateTime, List<Episode>)>();
         private bool _openedUrl;   // aperta con "Apri indirizzo…", non è nell'elenco
@@ -99,6 +104,7 @@ namespace RadioTray
             _player.Notice += message => Notify(_station ?? "RadioTray", message, ToolTipIcon.Info);
             _player.Finished += () =>
             {
+                if (_episode != null && _episode.Id != null) { PodcastEpisodeFinished(); return; }
                 if (_episode != null) { _episodePositions.Set(_episode.Url, 0, 0); _episodeStart = 0; SaveEpisodePosition(true); }
                 Notify("Puntata finita", _station ?? "", ToolTipIcon.Info);
             };
@@ -141,7 +147,7 @@ namespace RadioTray
             Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
             // avviso di nuova versione: un minuto dopo l'avvio, poi una volta al giorno (dal timer)
             var firstCheck = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
-            firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); };
+            firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); LoadPodcasts(); };
             firstCheck.Start();
             if (Program.JustUpdated)
             {
@@ -319,6 +325,13 @@ namespace RadioTray
             if (_episode == null || (!force && (DateTime.UtcNow - _lastPositionSave).TotalSeconds < 10)) return;
             _lastPositionSave = DateTime.UtcNow;
             double pos = _player.State == PlayerState.Playing ? _player.Position : _episodeStart;
+            if (_episode.Id != null)
+            {
+                // podcast: la posizione va nello stato condiviso con il sito
+                _podcastState.SetPosition(_episode.Id, pos, _player.Duration > 0 ? _player.Duration : _episode.Duration, PodcastState.Now());
+                SavePodcastState(false);
+                return;
+            }
             _episodePositions.Set(_episode.Url, pos, _player.Duration > 0 ? _player.Duration : _episode.Duration);
             try { Ui.WriteText(EpisodePositionsPath, _episodePositions.ToJson()); }
             catch (Exception e) { Log.Write("Posizione della puntata non salvata: " + e.Message); }
@@ -567,6 +580,13 @@ namespace RadioTray
                 _menu.Items.Add(toggle);
                 _menu.Items.Add(Item("⏪ Indietro di 30 secondi", () => SeekEpisode(-30)));
                 _menu.Items.Add(Item("⏩ Avanti di 30 secondi", () => SeekEpisode(+30)));
+                if (_episode.Id != null)
+                {
+                    string id = _episode.Id;
+                    _menu.Items.Add(Item(_podcastState.InQueue(id) ? "✓ In coda (clic: togli)" : "+ Aggiungi alla coda", () => { _podcastState.ToggleQueue(id, PodcastState.Now()); SavePodcastState(true); }));
+                    _menu.Items.Add(Item("✓ Segna come ascoltata", () => { _podcastState.MarkDone(id, PodcastState.Now()); SavePodcastState(true); }));
+                    if (_episode.Link != null) { string link = _episode.Link; _menu.Items.Add(Item("Pagina della puntata", () => Ui.OpenInBrowser(link))); }
+                }
                 _menu.Items.Add(Item("Chiudi la puntata", () => { SaveEpisodePosition(true); Stop(); _episode = null; _episodeStart = 0; UpdateTooltip(); UpdateNowPlaying(); }));
             }
             else
@@ -632,6 +652,7 @@ namespace RadioTray
             _menu.Items.Add(Item("Stazione successiva", () => Step(+1), _bookmarks.StationCount > 0));
             _menu.Items.Add(HistoryMenu());
             _menu.Items.Add(Item("Brani preferiti…", ShowFavorites));
+            _menu.Items.Add(PodcastsMenu());
             var np = Item("Finestra In riproduzione", ToggleNowPlaying);
             np.Checked = _nowPlaying != null && !_nowPlaying.IsDisposed && _nowPlaying.Visible;
             _menu.Items.Add(np);
@@ -1695,6 +1716,12 @@ namespace RadioTray
                 _settings.SyncLast = FavoriteTracks.FormatDate(DateTime.UtcNow);
                 _settings.SyncError = null;
                 _settings.Save();
+                if (res.PodcastJson != null)
+                {
+                    // posizioni, ascoltate e coda dei podcast arrivate dal sito o dagli altri computer
+                    var merged = PodcastState.Merge(_podcastState, PodcastState.Parse(res.PodcastJson));
+                    if (!merged.Same(_podcastState)) { _podcastState = merged; SavePodcastState(false); }
+                }
                 if (res.TracksChanges != null)
                 {
                     // brani preferiti arrivati dal sito o dagli altri computer
@@ -2070,6 +2097,129 @@ namespace RadioTray
             Log.Write($"Riascolto «{episode.Title}»");
             Play();
         }
+
+        #region Podcast (dal sito dei podcast)
+
+        private void SavePodcastState(bool important)
+        {
+            try { Ui.WriteText(AppPaths.Podcasts, _podcastState.ToJson()); }
+            catch (Exception e) { Log.Write("Stato dei podcast non salvato: " + e.Message); }
+            // coda e ascoltate arrivano presto sul sito; le posizioni con la sincronizzazione normale (ogni 5 minuti)
+            if (important && SyncEnabled && _nextSync > DateTime.Now.AddSeconds(15)) _nextSync = DateTime.Now.AddSeconds(15);
+        }
+
+        /// <summary>Scarica l'elenco delle puntate dal sito (al massimo una volta ogni ora).</summary>
+        private Task LoadPodcasts(bool force = false)
+        {
+            if (!force && _podcastShows != null && DateTime.UtcNow - _podcastsLoadedAt < TimeSpan.FromHours(1)) return Task.CompletedTask;
+            if (_podcastsLoading != null) return _podcastsLoading;
+            _podcastsLoading = Task.Run(async () =>
+            {
+                using (var r = await Net.GetHeadersAsync(new Uri(PodcastLibrary.EpisodesUrl), false, TimeSpan.FromSeconds(30), CancellationToken.None).ConfigureAwait(false))
+                {
+                    if (!r.IsSuccessStatusCode) throw new NetException($"il sito risponde HTTP {(int)r.StatusCode}");
+                    return PodcastLibrary.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
+                }
+            }).ContinueWith(t =>
+            {
+                _podcastsLoading = null;
+                if (t.IsFaulted || t.Result == null) { Log.Write("Elenco dei podcast non scaricato: " + (t.Exception?.GetBaseException().Message ?? "file non leggibile")); return; }
+                _podcastShows = t.Result;
+                _podcastsLoadedAt = DateTime.UtcNow;
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+            return _podcastsLoading;
+        }
+
+        /// <summary>🎧 Podcast: da ascoltare (la coda), nuove puntate, un sottomenu per podcast; tutto dal sito dei podcast.</summary>
+        private ToolStripMenuItem PodcastsMenu()
+        {
+            var menu = new ToolStripMenuItem("🎧 Podcast");
+            menu.DropDownItems.Add(Item("Caricamento…", null, false));
+            menu.DropDownOpening += async (s, e) =>
+            {
+                if (_podcastShows == null || DateTime.UtcNow - _podcastsLoadedAt > TimeSpan.FromHours(1)) await LoadPodcasts();
+                FillPodcastsMenu(menu);
+            };
+            return menu;
+        }
+
+        private void FillPodcastsMenu(ToolStripMenuItem menu)
+        {
+            menu.DropDownItems.Clear();
+            var now = DateTime.UtcNow;
+            if (_podcastShows == null)
+            {
+                menu.DropDownItems.Add(Item("Elenco non scaricato (riprova tra poco)", null, false));
+                menu.DropDownItems.Add(Item("Apri il sito dei podcast", () => Ui.OpenInBrowser(PodcastLibrary.SiteUrl)));
+                return;
+            }
+            var queue = _podcastState.Queue.Select(id => PodcastLibrary.Find(_podcastShows, id)).Where(x => x != null).ToList();
+            if (queue.Count > 0)
+            {
+                menu.DropDownItems.Add(Item($"Da ascoltare ({queue.Count})", null, false));
+                foreach (var ep in queue) menu.DropDownItems.Add(PodcastEpisodeItem(ep, true, now));
+                menu.DropDownItems.Add(new ToolStripSeparator());
+            }
+            menu.DropDownItems.Add(Item("Nuove puntate", null, false));
+            foreach (var ep in PodcastLibrary.Latest(_podcastShows, _podcastState, 12).Where(x => !_podcastState.InQueue(x.Id)))
+                menu.DropDownItems.Add(PodcastEpisodeItem(ep, true, now));
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var show in _podcastShows.Where(x => x.Episodes.Count > 0))
+            {
+                int fresh = show.Episodes.Count(x => PodcastLibrary.IsNew(x, _podcastState, now));
+                var sub = new ToolStripMenuItem(Escape(show.Title) + (fresh > 0 ? $"  ● {fresh}" : ""));
+                foreach (var ep in show.Episodes.Take(15)) sub.DropDownItems.Add(PodcastEpisodeItem(ep, false, now));
+                if (show.Site != null) { string site = show.Site; sub.DropDownItems.Add(new ToolStripSeparator()); sub.DropDownItems.Add(Item("Sito del podcast", () => Ui.OpenInBrowser(site))); }
+                menu.DropDownItems.Add(sub);
+            }
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            var site2 = Item("Apri il sito dei podcast", () => Ui.OpenInBrowser(PodcastLibrary.SiteUrl));
+            site2.ToolTipText = "Note delle puntate, traduzione, ricerca e nuovi podcast, nel browser";
+            menu.DropDownItems.Add(site2);
+        }
+
+        private ToolStripMenuItem PodcastEpisodeItem(Episode ep, bool withPodcast, DateTime now)
+        {
+            var it = Item(Escape(TrackInfo.Truncate(PodcastLibrary.Label(ep, _podcastState, now, withPodcast), 90)), () => PlayPodcastEpisode(ep));
+            it.Checked = _episode != null && _episode.Id == ep.Id;
+            it.ToolTipText = ep.Duration > 0 ? "Durata " + Podcasts.Clock(ep.Duration) : null;
+            return it;
+        }
+
+        /// <summary>Ascolta una puntata di un podcast (da dove eri arrivato, anche sul sito).</summary>
+        private void PlayPodcastEpisode(Episode ep)
+        {
+            if (_episode != null) SaveEpisodePosition(true);
+            _group = null;
+            _station = ep.Podcast + (ep.Date != null ? " · " + ep.Date.Value.ToLocalTime().ToString("d MMM", new System.Globalization.CultureInfo("it-IT")).Replace(".", "") : "");
+            _url = ep.Url;
+            _direct = true;
+            _episodeStart = _podcastState.Position(ep.Id);
+            _notifications = false;
+            _mirrors = new List<string>();
+            _image = ep.Image ?? ep.PodcastImage;
+            _openedUrl = true;
+            _episode = ep;
+            if (_podcastState.IsDone(ep.Id)) { _podcastState.MarkNotDone(ep.Id, PodcastState.Now()); _episodeStart = 0; }
+            Log.Write($"Podcast: «{ep.Podcast}» – «{ep.Title}»" + (_episodeStart > 0 ? " da " + Podcasts.Clock(_episodeStart) : ""));
+            Play();
+        }
+
+        /// <summary>Fine della puntata: ascoltata; parte la successiva della coda, se c'è.</summary>
+        private void PodcastEpisodeFinished()
+        {
+            string id = _episode.Id;
+            string nextId = _podcastState.NextInQueue(id);
+            _podcastState.MarkDone(id, PodcastState.Now());
+            _episodeStart = 0;
+            SavePodcastState(true);
+            var next = nextId != null ? PodcastLibrary.Find(_podcastShows, nextId) : null;
+            if (next == null) { Notify("Puntata finita", _station ?? "", ToolTipIcon.Info); return; }
+            Notify("Prossima puntata della coda", next.Podcast + " · " + next.Title, ToolTipIcon.Info);
+            PlayPodcastEpisode(next);
+        }
+
+        #endregion
 
         /// <summary>"Programmi seguiti": un clic smette di seguire.</summary>
         private ToolStripMenuItem FollowedMenu()

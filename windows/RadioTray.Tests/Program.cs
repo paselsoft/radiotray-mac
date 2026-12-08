@@ -348,6 +348,73 @@ static class Program
         Eq(AudioFormat.Mp3Bitrate(new byte[100], 100), 0);
     }
 
+    static void TestPodcastLibrary()
+    {
+        string json = "{\"generated\":\"x\",\"podcasts\":[{\"id\":\"p1\",\"title\":\"Digitalia\",\"image\":\"https://d/i.jpg\",\"episodes\":[" +
+            "{\"id\":\"e1\",\"title\":\"Vecchia\",\"date\":\"2026-11-30T10:00:00Z\",\"duration\":3600,\"url\":\"https://d/1.mp3\"}," +
+            "{\"id\":\"e2\",\"title\":\"Nuova\",\"date\":\"2026-12-07T10:00:00Z\",\"duration\":0,\"url\":\"https://d/2.mp3\",\"link\":\"https://d/2\"}," +
+            "{\"id\":\"\",\"title\":\"Senza id\",\"url\":\"https://d/3.mp3\"},{\"id\":\"e4\",\"title\":\"Senza audio\",\"url\":\"\"}]}," +
+            "{\"title\":\"Senza id\"},{\"id\":\"p2\",\"title\":\"EasyApple\",\"episodes\":[{\"id\":\"e5\",\"title\":\"Mezzo\",\"date\":\"2026-12-05T10:00:00Z\",\"url\":\"https://e/5.mp3\"}]}]}";
+        var shows = PodcastLibrary.Parse(json);
+        Eq(shows.Count, 2);
+        EqList(shows[0].Episodes.Select(e => e.Id), new[] { "e2", "e1" });
+        Eq(shows[0].Episodes[1].Duration, 3600.0);
+        Eq(shows[0].Episodes[0].Podcast, "Digitalia");
+        Eq(shows[0].Episodes[0].PodcastImage, "https://d/i.jpg");
+        Eq(shows[0].Episodes[0].Link, "https://d/2");
+        Check(PodcastLibrary.Parse("<html>") == null);
+        Check(PodcastLibrary.Find(shows, "e5").Title == "Mezzo");
+
+        var st = new PodcastState();
+        var now = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+        EqList(PodcastLibrary.Latest(shows, st, 2).Select(e => e.Id), new[] { "e2", "e5" });
+        Check(PodcastLibrary.IsNew(shows[0].Episodes[0], st, now));
+        Check(!PodcastLibrary.IsNew(shows[0].Episodes[1], st, now));
+        st.SetPosition("e5", 750, 0, 1000);
+        Eq(st.Position("e5"), 750.0);
+        Check(PodcastLibrary.Label(PodcastLibrary.Find(shows, "e5"), st, now, true).StartsWith("EasyApple · "));
+        Check(PodcastLibrary.Label(PodcastLibrary.Find(shows, "e5"), st, now, false).EndsWith("(riprendi da 12:30)"));
+        st.SetPosition("e5", 3, 0, 1100);                 // primi secondi: non cambia niente
+        Eq(st.Position("e5"), 750.0);
+        st.ToggleQueue("e1", 2000);
+        st.ToggleQueue("e2", 2001);
+        Eq(st.NextInQueue("e1"), "e2");
+        Eq(st.NextInQueue("zz"), "e1");
+        Check(st.NextInQueue("e2") == null);
+        st.SetPosition("e1", 3590, 3600, 3000);           // quasi finita: ascoltata e fuori dalla coda
+        Check(st.IsDone("e1") && !st.InQueue("e1") && st.Position("e1") == 0);
+        EqList(PodcastLibrary.Latest(shows, st, 5).Select(e => e.Id), new[] { "e2", "e5" });
+        Check(PodcastLibrary.Label(shows[0].Episodes[1], st, now, false).StartsWith("✓ "));
+
+        // stesso formato del sito, andata e ritorno (i podcast aggiunti dal sito restano com'erano)
+        string site = "{\"pos\":{\"e9\":{\"s\":100,\"t\":5000,\"d\":1800}},\"done\":{\"e8\":4000},\"queue\":[\"e9\",\"e9\"],\"queueAt\":4500," +
+                      "\"added\":[{\"key\":\"apple:1\",\"title\":\"AppStories\"}],\"addedAt\":42}";
+        var remote = PodcastState.Parse(site);
+        Eq(remote.Position("e9"), 100.0);
+        EqList(remote.Queue, new[] { "e9" });
+        var again = PodcastState.Parse(remote.ToJson());
+        Check(again.Same(remote));
+        Check(again.ToJson().Contains("AppStories"));
+        Check(PodcastState.Parse("non json").Positions.Count == 0);
+
+        // unione: posizione più recente, ascoltate sommate, coda modificata per ultima
+        var local = new PodcastState();
+        local.SetPosition("e9", 200, 1800, 6000);         // più recente di quella del Gist
+        local.SetPosition("e8", 50, 0, 4500);             // ripresa dopo essere stata ascoltata (4000): torna da ascoltare
+        local.Done["e7"] = 100;
+        local.Queue = new List<string> { "e7" }; local.QueueAt = 1000;
+        var m = PodcastState.Merge(local, remote);
+        Eq(m.Position("e9"), 200.0);
+        Check(!m.IsDone("e8") && m.Position("e8") == 50);
+        Check(m.IsDone("e7"));
+        EqList(m.Queue, new[] { "e9" });
+        Eq(m.AddedAt, 42L);
+        var m2 = PodcastState.Merge(remote, local);
+        Check(m2.Positions.Count == m.Positions.Count && m2.Done.Count == m.Done.Count && m2.Position("e9") == 200);
+        var older = new PodcastState(); older.SetPosition("e1", 60, 0, 10); older.Done["e1"] = 20;
+        Check(PodcastState.Merge(older, new PodcastState()).IsDone("e1"));   // ascoltata dopo l'ultima posizione: vince ascoltata
+    }
+
     static void TestShowTimes()
     {
         var show = new Show { Name = "Effetto notte", Days = 31, Slots = "21:00-22:00", BuiltIn = true, Station = "Radio 24" };
@@ -1532,6 +1599,7 @@ static class Program
         TestTracksSync();
         TestEpisodePlayback();
         TestShowTimes();
+        TestPodcastLibrary();
         TestTrackInfo();
         TestIcy();
         TestStationName();
