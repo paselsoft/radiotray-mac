@@ -23,9 +23,11 @@ const state = {
   added: load("pc-added", []),          // podcast aggiunti da Scopri: {key, source, id, title, author, image, feed}
   addedAt: load("pc-added-at", 0),
 };
-function saveState() {
+// importante: coda, ascoltate, podcast aggiunti → sincronizzazione dopo pochi secondi;
+// la posizione durante l'ascolto → al massimo ogni 2 minuti (GitHub limita gli aggiornamenti troppo fitti)
+function saveState(important = true) {
   saveLocalOnly();
-  scheduleSync();
+  scheduleSync(important ? 4000 : 120000);
 }
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -222,7 +224,7 @@ function savePosition(force) {
   const d = a.duration || 0;
   if (d && a.currentTime > d - 30) { delete state.pos[player.id]; state.done[player.id] = Date.now(); }   // quasi finita: ascoltata
   else if (a.currentTime > 5) state.pos[player.id] = { s: Math.floor(a.currentTime), t: Date.now(), d: Math.floor(d) || undefined };
-  saveState();
+  saveState(false);
 }
 
 function updatePlayer() {
@@ -306,6 +308,7 @@ function setupPlayer() {
   document.getElementById("pSeek").addEventListener("change", () => savePosition(true));
   a.addEventListener("timeupdate", () => { updateTime(); savePosition(false); });
   for (const ev of ["play", "pause"]) a.addEventListener(ev, () => { updatePlayer(); savePosition(true); renderAll(); });
+  a.addEventListener("pause", () => scheduleSync(4000));   // in pausa: la posizione arriva presto sugli altri dispositivi
   a.addEventListener("ended", () => {
     const id = player.id;
     delete state.pos[id]; state.done[id] = Date.now();
@@ -347,13 +350,24 @@ async function gh(method, path, body) {
     headers: { Authorization: "Bearer " + ghToken(), Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined });
   if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
+  if (res.status === 403 || res.status === 429) {
+    // troppe richieste: GitHub chiede di aspettare (di solito qualche minuto)
+    const wait = Number(res.headers.get("retry-after")) || 0;
+    const reset = Number(res.headers.get("x-ratelimit-reset")) || 0;
+    sync.pauseUntil = Math.max(Date.now() + 15 * 60000, wait ? Date.now() + wait * 1000 : 0, reset ? reset * 1000 : 0);
+    throw new Error("GitHub chiede una pausa, riprovo alle " + new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" }).format(new Date(sync.pauseUntil)));
+  }
   if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
   return res.json();
 }
-function scheduleSync() {
+// al massimo una sincronizzazione ogni 30 secondi; i cambi di posizione aspettano di più (vedi saveState)
+function scheduleSync(delay = 4000) {
   if (!ghToken()) return;
+  const due = Math.max(Date.now() + delay, (sync.last || 0) + 30000, sync.pauseUntil || 0);
+  if (sync.timer && sync.due && sync.due <= due) return;   // ce n'è già una prima
   clearTimeout(sync.timer);
-  sync.timer = setTimeout(syncNow, 4000);
+  sync.due = due;
+  sync.timer = setTimeout(() => { sync.timer = null; sync.due = 0; syncNow(); }, due - Date.now());
 }
 // unione: per ogni puntata vince la posizione più recente; ascoltate: tutte; coda: quella modificata per ultima
 function merge(remote) {
@@ -369,7 +383,8 @@ function merge(remote) {
 }
 async function syncNow() {
   if (!ghToken() || sync.busy) return;
-  sync.busy = true; sync.error = ""; renderSync();
+  if (sync.pauseUntil && Date.now() < sync.pauseUntil) { scheduleSync(sync.pauseUntil - Date.now()); return; }
+  sync.busy = true; sync.error = ""; sync.last = Date.now(); renderSync();
   try {
     let id = load("gh-gist", ""), gist = null;
     if (id) { try { gist = await gh("GET", "/gists/" + id); } catch (e) { if (/chiave/.test(e.message)) throw e; } }
@@ -469,7 +484,7 @@ async function start() {
   if (state.added.length) loadAdded();
   select(load("pc-view", "nuove"));
   syncNow();
-  document.addEventListener("visibilitychange", () => { if (document.hidden) savePosition(true); else syncNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePosition(true); scheduleSync(0); } else scheduleSync(0); });
 }
 
 start().catch(err => {
