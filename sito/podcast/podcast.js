@@ -20,9 +20,11 @@ const state = {
   done: load("pc-done", {}),
   queue: load("pc-queue", []),
   queueAt: load("pc-queue-at", 0),
+  added: load("pc-added", []),          // podcast aggiunti da Scopri: {key, source, id, title, author, image, feed}
+  addedAt: load("pc-added-at", 0),
 };
 function saveState() {
-  save("pc-pos", state.pos); save("pc-done", state.done); save("pc-queue", state.queue); save("pc-queue-at", state.queueAt);
+  saveLocalOnly();
   scheduleSync();
 }
 
@@ -88,14 +90,15 @@ function renderShows() {
       <div class="showhead">${pod.image ? `<img src="${esc(pod.image)}" alt="" referrerpolicy="no-referrer">` : ""}
         <div><h2>${esc(pod.title)}</h2>${pod.author ? `<p>${esc(pod.author)}</p>` : ""}<p>${esc(pod.description)}</p>
         ${pod.site ? `<a href="${esc(pod.site)}" target="_blank" rel="noopener">Sito del podcast</a>` : ""}
-        ${pod.error ? `<p class="syncerr">Feed non letto: ${esc(pod.error)}</p>` : ""}</div></div>
+        ${pod.error ? `<p class="syncerr">Feed non letto: ${esc(pod.error)}</p>` : ""}
+        ${pod.added ? `<p><button class="back" data-remove="${esc(pod.id)}">✕ Togli dai miei podcast</button></p>` : ""}</div></div>
       <div class="eps">${pod.episodes.map(e => episodeHtml(e.id, false)).join("")}</div>`;
     return;
   }
   document.getElementById("shows").innerHTML = podcasts.map(p => {
     const unheard = p.episodes.filter(e => !state.done[e.id] && !state.pos[e.id]).length;
     return `<button class="showcard" data-show="${p.id}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg">🎧</div>`}
-      <b>${esc(p.title)}</b><small>${p.episodes[0] ? "ultima: " + esc(when(p.episodes[0].date)) : "nessuna puntata"}${unheard ? ` · ${unheard} da ascoltare` : ""}</small></button>`;
+      <b>${esc(p.title)}</b>${p.added ? `<span class="tag">aggiunto da Scopri</span><br>` : ""}<small>${p.episodes[0] ? "ultima: " + esc(when(p.episodes[0].date)) : "nessuna puntata"}${unheard ? ` · ${unheard} da ascoltare` : ""}</small></button>`;
   }).join("");
 }
 
@@ -120,6 +123,73 @@ function renderAll() {
   if (!document.getElementById("podcast").hidden) renderShows();
   if (!document.getElementById("coda").hidden) renderQueue();
   if (!document.getElementById("cerca").hidden) renderSearch();
+}
+
+// --- Scopri: ricerca di nuovi podcast (Apple Podcasts e Spreaker, entrambi leggibili dal browser) ---
+const norm = s => (s || "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+let fixedFeeds = new Set();
+let lastFound = [];
+async function discover() {
+  const q = document.getElementById("dq").value.trim();
+  const el = document.getElementById("found");
+  if (q.length < 2) { el.innerHTML = ""; return; }
+  el.innerHTML = `<p class="hint">Ricerca…</p>`;
+  const [apple, spreaker] = await Promise.all([
+    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=podcast&entity=podcast&country=it&limit=15`).then(r => r.json())
+      .then(j => (j.results || []).filter(r => r.feedUrl).map(r => ({ key: "a" + r.collectionId, source: "apple", id: r.collectionId, title: r.collectionName,
+        author: r.artistName || "", image: r.artworkUrl600 || r.artworkUrl100 || null, feed: r.feedUrl }))).catch(() => []),
+    fetch(`https://api.spreaker.com/v2/search?type=shows&q=${encodeURIComponent(q)}&limit=10`).then(r => r.json())
+      .then(j => ((j.response || {}).items || []).map(s => ({ key: "s" + s.show_id, source: "spreaker", id: s.show_id, title: s.title,
+        author: "Spreaker", image: s.image_original_url || s.image_url || null, feed: `https://www.spreaker.com/show/${s.show_id}/episodes/feed` }))).catch(() => []),
+  ]);
+  if (document.getElementById("dq").value.trim() !== q) return;   // nel frattempo si è scritto altro
+  lastFound = [...apple, ...spreaker];
+  const row = h => {
+    const fixed = fixedFeeds.has(norm(h.feed)), added = state.added.some(a => a.key === h.key || norm(a.feed) === norm(h.feed));
+    return `<div class="hit">${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div></div>`}
+      <div><div class="ht">${esc(h.title)}</div><div class="ha">${esc(h.author)}</div></div>
+      ${fixed ? `<button disabled>Già fra i tuoi</button>` : `<button data-add="${esc(h.key)}" class="${added ? "on" : ""}">${added ? "✓ Aggiunto" : "+ Aggiungi"}</button>`}</div>`;
+  };
+  el.innerHTML = (apple.length ? `<h3>Apple Podcasts</h3>` + apple.map(row).join("") : "") +
+                 (spreaker.length ? `<h3>Spreaker</h3>` + spreaker.map(row).join("") : "") ||
+                 `<p class="empty-note">Nessun podcast trovato.</p>`;
+}
+
+function toggleAdded(key) {
+  const i = state.added.findIndex(a => a.key === key);
+  if (i >= 0) state.added.splice(i, 1);
+  else { const h = lastFound.find(x => x.key === key); if (!h) return; state.added.push(h); }
+  state.addedAt = Date.now();
+  saveState();
+  loadAdded();
+  discover();
+}
+
+// puntate dei podcast aggiunti, lette dal browser: Apple (lookup con le puntate) o Spreaker
+async function addedEpisodes(a) {
+  if (a.source === "apple") {
+    const j = await (await fetch(`https://itunes.apple.com/lookup?id=${a.id}&entity=podcastEpisode&limit=30&country=it`)).json();
+    return (j.results || []).filter(r => r.wrapperType === "podcastEpisode" && r.episodeUrl).map(r => ({
+      id: "a" + r.trackId, title: r.trackName || "Puntata", date: r.releaseDate || null, duration: Math.round((r.trackTimeMillis || 0) / 1000),
+      url: r.episodeUrl, image: r.artworkUrl600 || null, link: r.trackViewUrl || null, notes: (r.description || "").trim() }));
+  }
+  const j = await (await fetch(`https://api.spreaker.com/v2/shows/${a.id}/episodes?limit=30`)).json();
+  return ((j.response || {}).items || []).map(e => ({
+    id: "s" + e.episode_id, title: e.title, date: e.published_at ? e.published_at.replace(" ", "T") + "Z" : null,
+    duration: Math.round((e.duration || 0) / 1000), url: e.playback_url, image: e.image_original_url || e.image_url || null, link: e.site_url || null, notes: "" }));
+}
+let fixedPodcasts = [];
+async function loadAdded() {
+  const extra = await Promise.all(state.added.map(async a => {
+    let episodes = [], error;
+    try { episodes = (await addedEpisodes(a)).sort((x, y) => (y.date || "").localeCompare(x.date || "")); } catch (e) { error = "puntate non lette"; }
+    return { id: a.key, title: a.title, author: a.author, image: a.image, site: "", description: "Aggiunto da Scopri (" + (a.source === "apple" ? "Apple Podcasts" : "Spreaker") + ")",
+             feed: a.feed, episodes, added: true, error };
+  }));
+  podcasts = [...fixedPodcasts, ...extra];
+  byId.clear();
+  for (const pod of podcasts) for (const ep of pod.episodes) byId.set(ep.id, { ep, pod });
+  renderAll();
 }
 
 // --- lettore ---
@@ -292,6 +362,8 @@ function merge(remote) {
   for (const [id, t] of Object.entries(remote.done || {})) if (!out.done[id] || t > out.done[id]) out.done[id] = t;
   for (const id of Object.keys(out.done)) if (out.pos[id] && out.pos[id].t > out.done[id]) delete out.done[id]; else if (out.pos[id]) delete out.pos[id];
   if ((remote.queueAt || 0) > (state.queueAt || 0)) { out.queue = remote.queue || []; out.queueAt = remote.queueAt; }
+  out.added = state.added; out.addedAt = state.addedAt;
+  if ((remote.addedAt || 0) > (state.addedAt || 0)) { out.added = remote.added || []; out.addedAt = remote.addedAt; }
   // si tengono solo le puntate degli ultimi mesi (gli id che non sono più nei feed si perdono dopo un po')
   return out;
 }
@@ -306,7 +378,7 @@ async function syncNow() {
       const found = list.find(g => g.files && g.files[GIST_STATIONS]) || list.find(g => g.files && (g.files[GIST_TRACKS] || g.files[GIST_FILE]));
       if (found) gist = await gh("GET", "/gists/" + found.id);
     }
-    const body = () => JSON.stringify({ pos: state.pos, done: state.done, queue: state.queue, queueAt: state.queueAt });
+    const body = () => JSON.stringify({ pos: state.pos, done: state.done, queue: state.queue, queueAt: state.queueAt, added: state.added, addedAt: state.addedAt });
     if (!gist) {
       gist = await gh("POST", "/gists", { description: "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)", public: false,
                                           files: { [GIST_FILE]: { content: body() } } });
@@ -320,12 +392,14 @@ async function syncNow() {
         if (file.truncated && file.raw_url) t = await (await fetch(file.raw_url)).text();
         try { remote = JSON.parse(t || "{}"); } catch (e) { remote = {}; }
       }
-      const before = body();
+      const before = body(), addedBefore = JSON.stringify(state.added);
       Object.assign(state, merge(remote));
       saveLocalOnly();
-      if (!file || body() !== JSON.stringify({ pos: remote.pos || {}, done: remote.done || {}, queue: remote.queue || [], queueAt: remote.queueAt || 0 }))
+      if (!file || body() !== JSON.stringify({ pos: remote.pos || {}, done: remote.done || {}, queue: remote.queue || [], queueAt: remote.queueAt || 0,
+                                               added: remote.added || [], addedAt: remote.addedAt || 0 }))
         await gh("PATCH", "/gists/" + gist.id, { files: { [GIST_FILE]: { content: body() } } });
-      if (before !== body()) renderAll();
+      if (JSON.stringify(state.added) !== addedBefore) loadAdded();
+      else if (before !== body()) renderAll();
     }
     const fmt = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
     sync.status = "Sincronizzato alle " + fmt.format(new Date());
@@ -335,7 +409,10 @@ async function syncNow() {
     sync.busy = false; renderSync();
   }
 }
-function saveLocalOnly() { save("pc-pos", state.pos); save("pc-done", state.done); save("pc-queue", state.queue); save("pc-queue-at", state.queueAt); }
+function saveLocalOnly() {
+  save("pc-pos", state.pos); save("pc-done", state.done); save("pc-queue", state.queue); save("pc-queue-at", state.queueAt);
+  save("pc-added", state.added); save("pc-added-at", state.addedAt);
+}
 function renderSync() {
   const el = document.getElementById("sync");
   if (!ghToken()) {
@@ -355,8 +432,12 @@ function select(view) {
 
 async function start() {
   const data = await (await fetch("episodi.json", { cache: "no-cache" })).json();
-  podcasts = data.podcasts || [];
+  fixedPodcasts = data.podcasts || [];
+  fixedFeeds = new Set(fixedPodcasts.map(p => norm(p.feed)));
+  podcasts = [...fixedPodcasts];
   for (const pod of podcasts) for (const ep of pod.episodes) byId.set(ep.id, { ep, pod });
+  let dt = null;
+  document.getElementById("dq").addEventListener("input", () => { clearTimeout(dt); dt = setTimeout(discover, 400); });
   if (data.generated) document.getElementById("generated").textContent = `Aggiornato: ${data.generated.replace("T", " ").replace("Z", " UTC")}.`;
   document.getElementById("hideDone").checked = load("pc-hide", false);
   document.getElementById("hideDone").addEventListener("change", e => { save("pc-hide", e.target.checked); renderNew(); });
@@ -366,6 +447,10 @@ async function start() {
     const show = e.target.closest("[data-show]");
     if (show) { save("pc-show", show.dataset.show); renderShows(); window.scrollTo(0, 0); return; }
     if (e.target.closest("[data-back]")) { save("pc-show", ""); renderShows(); return; }
+    const add = e.target.closest("[data-add]");
+    if (add) { toggleAdded(add.dataset.add); return; }
+    const rm = e.target.closest("[data-remove]");
+    if (rm) { toggleAdded(rm.dataset.remove); save("pc-show", ""); renderShows(); return; }
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
     const id = btn.closest("[data-id]").dataset.id;
@@ -381,6 +466,7 @@ async function start() {
   });
   setupPlayer();
   renderSync();
+  if (state.added.length) loadAdded();
   select(load("pc-view", "nuove"));
   syncNow();
   document.addEventListener("visibilitychange", () => { if (document.hidden) savePosition(true); else syncNow(); });

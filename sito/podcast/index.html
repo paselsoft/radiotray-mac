@@ -23,6 +23,7 @@
       <button role="tab" data-view="podcast">I miei podcast</button>
       <button role="tab" data-view="coda">Da ascoltare <span id="queueCount" class="count"></span></button>
       <button role="tab" data-view="cerca">Cerca</button>
+      <button role="tab" data-view="scopri">Scopri</button>
     </nav>
   </header>
 
@@ -45,6 +46,11 @@
     <section id="cerca" class="view" hidden aria-label="Cerca">
       <div class="toolbar"><input id="q" type="search" placeholder="Titolo o argomento della puntata" autocomplete="off"></div>
       <div id="results" class="eps"></div>
+    </section>
+    <section id="scopri" class="view" hidden aria-label="Scopri nuovi podcast">
+      <div class="toolbar"><input id="dq" type="search" placeholder="Cerca un podcast per nome o argomento (Apple Podcasts e Spreaker)" autocomplete="off"></div>
+      <p class="hint">I podcast aggiunti da qui compaiono subito fra i tuoi, in questo browser (e negli altri dispositivi con la sincronizzazione).</p>
+      <div id="found" class="found"></div>
     </section>
   </main>
 

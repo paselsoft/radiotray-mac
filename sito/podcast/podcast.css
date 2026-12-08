@@ -50,3 +50,15 @@ body.with-player { padding-bottom: 96px; }
 }
 .toolbar label input[type="checkbox"] { width: auto; margin: 0 6px 0 0; vertical-align: middle; }
 .toolbar label { display: inline-flex; align-items: center; }
+
+/* Scopri */
+.found { display: grid; gap: 10px; }
+.found h3 { margin: 8px 0 0; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.hit { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.hit img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--block); }
+.hit .ht { font-weight: 650; }
+.hit .ha { font-size: 13px; color: var(--muted); }
+.hit button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); background: transparent; cursor: pointer; white-space: nowrap; }
+.hit button.on { background: var(--accent-soft); }
+.hit button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+.showcard .tag, .showhead .tag { font-size: 11px; color: var(--accent); }
