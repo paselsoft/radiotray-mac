@@ -20,6 +20,7 @@
       <a class="other" href="../podcast/">🎧 Podcast</a>
     </div>
     <nav class="tabs" role="tablist" aria-label="Viste">
+      <button role="tab" data-view="mie">Le mie serie</button>
       <button role="tab" data-view="serie" aria-selected="true">Serie italiane</button>
       <button role="tab" data-view="programmi">Programmi</button>
       <button role="tab" data-view="cerca">Cerca</button>
@@ -27,6 +28,10 @@
   </header>
 
   <main>
+    <section id="mie" class="view" hidden aria-label="Le mie serie">
+      <div class="toolbar"><span class="hint">Il prossimo episodio di ogni serie che segui e quelli usciti da poco</span><span id="sync" class="syncline"></span></div>
+      <div id="mineList"></div>
+    </section>
     <section id="serie" class="view" aria-label="Serie italiane">
       <div class="toolbar"><label class="hint">Genere <select id="genreSerie"></select></label></div>
       <div id="serieList"></div>
@@ -45,6 +50,8 @@
   <footer>
     <p>Catalogo letto da RaiPlay una volta al giorno; stagioni ed episodi letti da RaiPlay quando apri una scheda.
       Gli episodi si guardano su RaiPlay (spesso serve l'accesso con il proprio account, e solo dall'Italia).
+      Serie seguite ed episodi visti restano in questo browser e, con la chiave di GitHub del sito dei palinsesti,
+      si sincronizzano fra i dispositivi.
       <span id="generated"></span></p>
   </footer>
   <script src="serie.js"></script>

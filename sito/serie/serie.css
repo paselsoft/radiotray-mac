@@ -40,3 +40,26 @@
   .ep img { width: 120px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* fase 2: segui, visto, le mie serie */
+.headact { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.headact .raiplay { margin-top: 0; }
+.follow { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+.follow.on { background: var(--accent-soft); color: var(--accent); }
+.eact { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.eact .watch { margin-top: 0; }
+.seenbtn { font: inherit; font-size: 13px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.seenbtn.on { background: var(--accent-soft); border-color: var(--accent); }
+.ep.seen { opacity: .6; }
+.ep .new { color: var(--accent); font-weight: 600; }
+.ep .eshow { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; }
+.setact { margin-bottom: 2px; }
+h2.sub { font-size: 16px; margin: 6px 0 10px; }
+.mine { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+.minehead { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--text); margin-bottom: 8px; }
+.minehead img { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+.minehead b { display: block; font-size: 16px; }
+.minehead small { color: var(--muted); }
+.minenext .ep { border: 0; padding: 0; margin-top: 4px; background: transparent; }
+.syncline { margin-left: auto; }
+.syncerr { color: #b91c1c; }

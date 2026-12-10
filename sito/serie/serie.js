@@ -12,6 +12,53 @@ const img = (path, width = 400) => path ? `${RAI}/resizegd/${width}x-${path}` : 
 function load(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* niente */ } }
 
+// --- stato: serie seguite ed episodi visti ({id: {on, t}}: per ogni voce vince la modifica più recente) ---
+const state = { follow: load("tv-follow", {}), seen: load("tv-seen", {}) };
+const known = load("tv-known", {});       // id dell'episodio → quando è comparso la prima volta (0 = c'era già)
+const checked = load("tv-checked", {});   // serie seguite già controllate almeno una volta su questo dispositivo
+const following = id => !!(state.follow[id] && state.follow[id].on);
+const isSeen = epId => !!(state.seen[epId] && state.seen[epId].on);
+function setFlag(map, key, on) { map[key] = { on, t: Date.now() }; saveState(); }
+function saveState() {
+  save("tv-follow", state.follow); save("tv-seen", state.seen);
+  scheduleSync(4000);
+}
+const epId = e => String(e.id || e.path_id || "").replace(/^ContentItem-/, "");
+
+// episodi di una stagione: da RaiPlay, tenuti un'ora in questo browser (solo i campi che servono)
+const setCache = new Map();
+async function episodesOf(path) {
+  const hit = setCache.get(path) || load("tv-set:" + path, null);
+  if (hit && Date.now() - hit.t < 3600000) { setCache.set(path, hit); return hit.items; }
+  const res = await fetch(RAI + path);
+  if (!res.ok) throw new Error("RaiPlay ha risposto " + res.status);
+  const items = ((await res.json()).items || []).map(e => ({
+    id: epId(e), season: e.season || "", episode: e.episode || "", episode_title: e.episode_title || "", name: e.name || e.toptitle || "",
+    duration_in_minutes: e.duration_in_minutes || "", forma: e.forma || "", description: String(e.description || "").slice(0, 400),
+    weblink: e.weblink || e.path_id || "", image: (e.images && (e.images.landscape || e.images.landscape43)) || "",
+    login_required: e.login_required === true || e.login_required === "True" }));
+  const entry = { t: Date.now(), items };
+  setCache.set(path, entry);
+  save("tv-set:" + path, entry);
+  return items;
+}
+
+// gli episodi da seguire di un titolo: per le serie tutte le stagioni (in ordine), per i programmi le puntate più recenti
+async function followedEpisodes(id) {
+  const t = catalog.titles[id];
+  if (!t || !t.blocks.length) return [];
+  const [bi] = defaultSet(t);
+  const sets = t.kind === "serie" ? t.blocks[bi].sets : t.blocks[bi].sets.slice(0, 1);
+  const lists = await Promise.all(sets.map(s => episodesOf(s.path).catch(() => [])));
+  const items = lists.flat().map(e => ({ ...e, title: id }));
+  // episodi mai visti prima su questo dispositivo: "nuovi" se arrivati dopo il primo controllo della serie
+  const now = Date.now();
+  for (const e of items) if (!(e.id in known)) known[e.id] = checked[id] ? now : 0;
+  checked[id] = true;
+  save("tv-known", known); save("tv-checked", checked);
+  return items;
+}
+
 // --- elenchi ---
 function card(id) {
   const t = catalog.titles[id];
@@ -98,7 +145,8 @@ function renderTitle(id, bi, si) {
         ${t.vanity ? `<p class="vanity">${esc(t.vanity)}</p>` : ""}
         ${t.description ? `<p>${esc(t.description)}</p>` : ""}
         ${credits.map(c => `<p class="credits">${esc(c)}</p>`).join("")}
-        <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay ↗</a></div>
+        <div class="headact"><button type="button" class="follow${following(id) ? " on" : ""}" data-follow="${esc(id)}">${following(id) ? "✓ La segui" : "+ Segui"}</button>
+        <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay ↗</a></div></div>
     </div>
     ${t.blocks.length ? `<div class="blocks">${t.blocks.length > 1 ? `<select id="blockSel" aria-label="Sezione">${t.blocks.map((b, i) =>
         `<option value="${i}"${i === bi ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select>` : `<b>${esc(block.name)}</b>`}
@@ -107,6 +155,7 @@ function renderTitle(id, bi, si) {
     : `<p class="hint">Nessun episodio su RaiPlay.</p>`}`;
   box.dataset.id = id;
   box.dataset.block = bi;
+  box.dataset.set = si;
   const sel = document.getElementById("blockSel");
   if (sel) sel.addEventListener("change", () => renderTitle(id, Number(sel.value), defaultSetIn(t, Number(sel.value))));
   if (set) loadSet(set.path);
@@ -118,31 +167,172 @@ async function loadSet(path) {
   const token = ++setToken, out = document.getElementById("eps");
   let items;
   try {
-    const res = await fetch(RAI + path);
-    if (!res.ok) throw new Error("RaiPlay ha risposto " + res.status);
-    items = (await res.json()).items || [];
+    items = await episodesOf(path);
   } catch (e) {
     if (token === setToken) out.innerHTML = `<p class="hint">Episodi non letti (${esc(e.message)}). <a href="${RAI}${esc(path.replace(/\.json$/, ""))}" target="_blank" rel="noopener">Apri su RaiPlay</a></p>`;
     return;
   }
   if (token !== setToken) return;
   if (!items.length) { out.innerHTML = `<p class="hint">Nessun episodio in questa sezione.</p>`; return; }
-  out.innerHTML = items.map(episodeHtml).join("");
+  const id = document.getElementById("scheda").dataset.id;
+  const allSeen = items.every(e => isSeen(e.id));
+  out.innerHTML = `<div class="setact"><button type="button" class="seenbtn" data-seenall="${allSeen ? "0" : "1"}">${allSeen ? "↺ Segna tutta la sezione da vedere" : "✓ Segna tutta la sezione come vista"}</button></div>`
+    + items.map(e => episodeHtml({ ...e, title: id })).join("");
+  out.dataset.path = path;
 }
 
-function episodeHtml(e) {
+function epTitle(e) {
   const se = e.season && e.episode ? `S${e.season} E${e.episode} · ` : "";
-  const title = e.episode_title && se ? se + e.episode_title : e.name || e.toptitle || "Episodio";
-  const link = RAI + String(e.weblink || e.path_id || "").replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
+  return e.episode_title && se ? se + e.episode_title : e.name || "Episodio";
+}
+const epLink = e => RAI + String(e.weblink || "").replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
+
+/** withTitle: il nome della serie sopra l'episodio (nelle liste di "Le mie serie") */
+function episodeHtml(e, withTitle = false) {
   const meta = [e.duration_in_minutes, e.forma && e.forma !== "Integrale" ? e.forma : ""].filter(Boolean).join(" · ");
-  const pic = e.images && (e.images.landscape || e.images.landscape43);
-  return `<article class="ep">
-    ${pic ? `<img src="${esc(img(pic, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span></span>`}
-    <div><div class="etitle">${esc(title)}</div>
-      <div class="emeta">${esc(meta)}</div>
+  const seen = isSeen(e.id), t = catalog.titles[e.title];
+  const fresh = !seen && known[e.id] > 0 && Date.now() - known[e.id] < 30 * 86400000;
+  return `<article class="ep${seen ? " seen" : ""}" data-ep="${esc(e.id)}">
+    ${e.image ? `<img src="${esc(img(e.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span></span>`}
+    <div>${withTitle && t ? `<a class="eshow" href="#t=${encodeURIComponent(e.title)}">${esc(t.title)}</a>` : ""}
+      <div class="etitle">${fresh ? `<span class="new">● nuovo</span> ` : ""}${esc(epTitle(e))}</div>
+      <div class="emeta">${esc(meta)}${seen ? " · ✓ visto" : ""}</div>
       ${e.description ? `<p class="edesc">${esc(e.description)}</p>` : ""}
-      <a class="watch" href="${esc(link)}" target="_blank" rel="noopener">▶ Guarda su RaiPlay</a>${e.login_required === true || e.login_required === "True"
-        ? `<span class="lock" title="RaiPlay chiede l'accesso con il tuo account">🔒 con accesso</span>` : ""}</div></article>`;
+      <div class="eact"><a class="watch" href="${esc(epLink(e))}" target="_blank" rel="noopener">▶ Guarda su RaiPlay</a>
+        <button type="button" class="seenbtn${seen ? " on" : ""}" data-seen="${esc(e.id)}">${seen ? "↺ Da vedere" : "✓ Visto"}</button>${e.login_required
+        ? `<span class="lock" title="RaiPlay chiede l'accesso con il tuo account">🔒 con accesso</span>` : ""}</div></div></article>`;
+}
+
+// --- Le mie serie: nuovi episodi e prossimo episodio di ogni serie seguita ---
+let mineToken = 0;
+async function renderMine() {
+  const box = document.getElementById("mineList"), token = ++mineToken;
+  const ids = Object.keys(state.follow).filter(id => following(id) && catalog.titles[id])
+    .sort((a, b) => state.follow[b].t - state.follow[a].t);
+  renderSync();
+  if (!ids.length) {
+    box.innerHTML = `<p class="hint">Non segui ancora niente: apri una serie o un programma e premi <b>+ Segui</b>.</p>`;
+    return;
+  }
+  if (!box.innerHTML.trim()) box.innerHTML = `<p class="hint">Controllo gli episodi su RaiPlay…</p>`;
+  const all = await Promise.all(ids.map(id => followedEpisodes(id).catch(() => [])));
+  if (token !== mineToken) return;
+  const now = Date.now();
+  const fresh = all.flat().filter(e => !isSeen(e.id) && known[e.id] > 0 && now - known[e.id] < 30 * 86400000)
+    .sort((a, b) => known[b.id] - known[a.id]);
+  const rows = ids.map((id, i) => {
+    const t = catalog.titles[id], eps = all[i];
+    const seenCount = eps.filter(e => isSeen(e.id)).length;
+    let next;
+    if (t.kind === "serie") {
+      // dopo l'ultimo visto; se non ne hai visto nessuno, il primo
+      let last = -1;
+      eps.forEach((e, k) => { if (isSeen(e.id)) last = k; });
+      next = eps.slice(last + 1).find(e => !isSeen(e.id)) || eps.find(e => !isSeen(e.id));
+    } else next = eps.find(e => !isSeen(e.id));   // programmi: la puntata più recente non vista
+    return `<section class="mine">
+      <a class="minehead" href="#t=${encodeURIComponent(id)}">${t.image ? `<img src="${esc(img(t.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <span><b>${esc(t.title)}</b><small>${eps.length ? `visti ${seenCount} di ${eps.length}` : "episodi non letti"}</small></span></a>
+      ${next ? `<div class="minenext"><div class="hint">${t.kind === "serie" ? "Prossimo episodio" : "Ultima puntata da vedere"}</div>${episodeHtml(next)}</div>`
+             : `<p class="hint">${eps.length ? "✓ Hai visto tutto quello che c'è su RaiPlay." : ""}</p>`}</section>`;
+  });
+  box.innerHTML = (fresh.length ? `<h2 class="sub">Nuovi episodi (${fresh.length})</h2><div class="eps">${fresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
+    + `<h2 class="sub">Le mie serie e i miei programmi (${ids.length})</h2>${rows.join("")}`;
+}
+
+// --- sincronizzazione nel Gist della chiave di GitHub (la stessa dei palinsesti e dei podcast) ---
+const GIST_FILE = "radiotray-serie.json", GIST_STATIONS = "radiotray-bookmarks.json";
+const sync = { busy: false, timer: null, due: 0, last: 0, status: "", error: "" };
+const ghToken = () => load("gh-token", "");
+async function gh(method, path, body) {
+  const res = await fetch("https://api.github.com" + path, { method, cache: "no-store",
+    headers: { Authorization: "Bearer " + ghToken(), Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
+  if (res.status === 403 || res.status === 429) {
+    let message = "";
+    try { message = (await res.json()).message || ""; } catch (e) { /* niente */ }
+    if (res.status === 429 || /rate limit/i.test(message) || res.headers.get("x-ratelimit-remaining") === "0") {
+      sync.pauseUntil = Date.now() + 5 * 60000;
+      throw new Error("GitHub chiede una pausa, riprovo tra 5 minuti");
+    }
+    throw new Error(`GitHub rifiuta la richiesta (403${message ? ": " + message : ""}). Controlla che la chiave abbia il permesso "gist"`);
+  }
+  if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
+  return res.json();
+}
+function scheduleSync(delay = 4000) {
+  if (!ghToken()) return;
+  const due = Math.max(Date.now() + delay, sync.last + 30000, sync.pauseUntil || 0);
+  if (sync.timer && sync.due && sync.due <= due) return;
+  clearTimeout(sync.timer);
+  sync.due = due;
+  sync.timer = setTimeout(() => { sync.timer = null; sync.due = 0; syncNow(); }, due - Date.now());
+}
+function mergeFlags(a, b) {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b || {})) if (v && (!out[k] || (v.t || 0) > (out[k].t || 0))) out[k] = v;
+  return out;
+}
+async function syncNow() {
+  if (!ghToken() || sync.busy) return;
+  if (sync.pauseUntil && Date.now() < sync.pauseUntil) { scheduleSync(sync.pauseUntil - Date.now()); return; }
+  sync.busy = true; sync.error = ""; sync.last = Date.now(); renderSync();
+  try {
+    let id = load("gh-gist", ""), gist = null;
+    if (id) { try { gist = await gh("GET", "/gists/" + id); } catch (e) { if (/chiave/.test(e.message)) throw e; } }
+    if (!gist) {
+      const list = await gh("GET", "/gists?per_page=100");
+      const found = list.find(g => g.files && g.files[GIST_STATIONS]) || list.find(g => g.files && Object.keys(g.files).some(f => f.startsWith("radiotray-")));
+      if (found) gist = await gh("GET", "/gists/" + found.id);
+    }
+    const body = () => JSON.stringify({ follow: state.follow, seen: state.seen });
+    if (!gist) {
+      gist = await gh("POST", "/gists", { description: "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)", public: false,
+                                          files: { [GIST_FILE]: { content: body() } } });
+    } else {
+      const file = gist.files[GIST_FILE];
+      let remote = {};
+      if (file) {
+        let text = file.content;
+        if (file.truncated && file.raw_url) text = await (await fetch(file.raw_url)).text();
+        try { remote = JSON.parse(text || "{}"); } catch (e) { remote = {}; }
+      }
+      const before = body();
+      state.follow = mergeFlags(state.follow, remote.follow);
+      state.seen = mergeFlags(state.seen, remote.seen);
+      save("tv-follow", state.follow); save("tv-seen", state.seen);
+      const remoteBody = JSON.stringify({ follow: mergeFlags({}, remote.follow), seen: mergeFlags({}, remote.seen) });
+      if (!file || body() !== remoteBody) await gh("PATCH", "/gists/" + gist.id, { files: { [GIST_FILE]: { content: body() } } });
+      if (before !== body()) refresh();
+    }
+    save("gh-gist", gist.id);
+    sync.status = "Sincronizzato alle " + new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+  } catch (e) {
+    sync.error = "Sincronizzazione non riuscita: " + e.message;
+  } finally {
+    sync.busy = false; renderSync();
+  }
+}
+function renderSync() {
+  const el = document.getElementById("sync");
+  if (!el) return;
+  if (!ghToken()) {
+    el.innerHTML = `<a class="hint" href="../#brani" title="Collega il sito con la chiave di GitHub in Palinsesti radio ▸ Brani ★">🔄 Sincronizza fra i dispositivi</a>`;
+    return;
+  }
+  el.innerHTML = `<span class="hint${sync.error ? " syncerr" : ""}">${esc(sync.busy ? "Sincronizzazione…" : sync.error || sync.status || "Sincronizzazione attiva")}</span>`;
+}
+
+// dopo un cambio (qui o da un altro dispositivo): si ridisegna quello che si vede
+function refresh() {
+  const box = document.getElementById("scheda");
+  if (!box.hidden && box.dataset.id) {
+    const id = box.dataset.id, follow = box.querySelector("[data-follow]"), eps = document.getElementById("eps");
+    if (follow) { follow.classList.toggle("on", following(id)); follow.textContent = following(id) ? "✓ La segui" : "+ Segui"; }
+    if (eps && eps.dataset.path) loadSet(eps.dataset.path);   // dalla memoria: si ridisegna senza scaricare di nuovo
+  }
+  if (!document.getElementById("mie").hidden) renderMine();
 }
 
 // --- viste e indirizzo (#t=marefuori apre la scheda) ---
@@ -151,6 +341,7 @@ function select(view) {
   for (const s of document.querySelectorAll(".view")) s.hidden = s.id !== view;
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.view === view));
   if (view === "cerca") { renderSearch(); document.getElementById("q").focus(); }
+  if (view === "mie") renderMine();
 }
 
 function route() {
@@ -172,7 +363,7 @@ async function start() {
   fillGenres();
   renderKind("serie");
   renderKind("programmi");
-  lastView = load("tv-view", "serie");
+  lastView = load("tv-view", Object.values(state.follow).some(f => f.on) ? "mie" : "serie");
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
     if (location.hash) history.pushState(null, "", location.pathname + location.search);
     select(b.dataset.view);
@@ -192,6 +383,29 @@ async function start() {
       else { history.pushState(null, "", location.pathname); select(lastView); }
       return;
     }
+    const follow = e.target.closest("[data-follow]");
+    if (follow) {
+      const id = follow.dataset.follow, on = !following(id);
+      setFlag(state.follow, id, on);
+      follow.classList.toggle("on", on);
+      follow.textContent = on ? "✓ La segui" : "+ Segui";
+      if (on) followedEpisodes(id).catch(() => {});   // gli episodi di adesso non contano come "nuovi"
+      return;
+    }
+    const seen = e.target.closest("[data-seen]");
+    if (seen) {
+      setFlag(state.seen, seen.dataset.seen, !isSeen(seen.dataset.seen));
+      refresh();
+      return;
+    }
+    const all = e.target.closest("[data-seenall]");
+    if (all) {
+      const on = all.dataset.seenall === "1", now = Date.now();
+      for (const el of document.querySelectorAll("#eps [data-ep]")) state.seen[el.dataset.ep] = { on, t: now };
+      saveState();
+      refresh();
+      return;
+    }
     const set = e.target.closest("[data-set]");
     if (set) {
       const box = document.getElementById("scheda");
@@ -199,6 +413,10 @@ async function start() {
     }
   });
   window.addEventListener("hashchange", () => { openedHere = /^#t=/.test(location.hash); route(); });
+  // sincronizzazione: all'apertura, tornando sulla pagina e ogni 2 minuti con la pagina visibile
+  syncNow();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); });
+  setInterval(() => { if (!document.hidden && !sync.timer) scheduleSync(0); }, 120000);
   route();
 }
 
