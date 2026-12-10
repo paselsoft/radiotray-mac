@@ -316,6 +316,15 @@ qualità, stazione, artista e, se stretta, la copertina.
   `pc-done`, `pc-queue`), sincronizzato nel Gist (file `radiotray-podcast.json`): vince la posizione più recente,
   ascoltate unite, coda modificata per ultima. Stessa chiave del sito dei palinsesti (stessa origine).
 
+### 0.29.0: serie TV nel menu
+- `SeriesLibrary.ParseCatalog` (serie/catalogo.json del sito: per ogni titolo le stagioni da seguire, tutte quelle del
+  blocco Episodi/Puntate per le serie, la più recente per i programmi), `ParseSet` (stagione di RaiPlay: id senza
+  "ContentItem-", "S6 E1 · titolo", pagina .html), `Next` (come "Le mie serie" del sito). `SeriesState`: {follow, seen}
+  con {on, t} per voce, unione per data. Quarto file del Gist `radiotray-serie.json` in `StationSync` (`SeriesJson`).
+- `TrayApp`: menu 📺 Serie TV, `LoadSeries` ogni mezz'ora (catalogo al massimo ogni 6 ore), episodi "nuovi" come sul
+  sito (comparsi dopo il primo controllo della serie: `serie-episodi-noti.json`), una notifica per i nuovi (clic: RaiPlay).
+  Mac: `RTSeriesLibrary` / `RTSeriesState`, stessa logica.
+
 ### 0.28.0: podcast di Scopri nell'app
 - `PodcastLibrary.AddedShows(state)`: il campo `added` dello stato condiviso (`key`, `source` apple/spreaker, `id`,
   `title`, `image`); `AddedEpisodesUrl` (lookup di Apple con `entity=podcastEpisode`, `api.spreaker.com/v2/shows/ID/episodes`),

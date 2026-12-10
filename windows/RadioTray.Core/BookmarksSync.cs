@@ -20,6 +20,8 @@ namespace RadioTray
         public const string TracksFileName = "radiotray-brani.json";
         /// <summary>Posizioni, ascoltate e coda dei podcast, condivise con il sito dei podcast.</summary>
         public const string PodcastFileName = "radiotray-podcast.json";
+        /// <summary>Serie seguite ed episodi visti, condivisi con il sito delle serie TV.</summary>
+        public const string SeriesFileName = "radiotray-serie.json";
         public const string GistDescription = "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)";
 
         /// <summary>Un'immagine che vale solo su questo computer: un percorso di file, non un indirizzo web.</summary>
@@ -303,6 +305,9 @@ namespace RadioTray
             /// <summary>Il file dei podcast (null se non c'è ancora).</summary>
             public string PodcastContent, PodcastRawUrl;
             public bool PodcastTruncated;
+            /// <summary>Il file delle serie TV (null se non c'è ancora).</summary>
+            public string SeriesContent, SeriesRawUrl;
+            public bool SeriesTruncated;
         }
 
         /// <summary>Un Gist come lo restituisce l'API; Content è null se il file delle stazioni non c'è.</summary>
@@ -331,6 +336,12 @@ namespace RadioTray
                     g.PodcastRawUrl = S(pod, "raw_url");
                     g.PodcastTruncated = pod.TryGetValue("truncated", out var t3) && t3 is bool tb3 && tb3;
                 }
+                if (files.TryGetValue(SeriesFileName, out var sv) && sv is Dictionary<string, object> ser)
+                {
+                    g.SeriesContent = S(ser, "content");
+                    g.SeriesRawUrl = S(ser, "raw_url");
+                    g.SeriesTruncated = ser.TryGetValue("truncated", out var t4) && t4 is bool tb4 && tb4;
+                }
             }
             return g.Id == null ? null : g;
         }
@@ -348,7 +359,7 @@ namespace RadioTray
                 if (!(o.TryGetValue("files", out var f) && f is Dictionary<string, object> files)) continue;
                 string id = o.TryGetValue("id", out var v) ? v as string : null;
                 if (files.ContainsKey(GistFileName)) return id;
-                if ((files.ContainsKey(TracksFileName) || files.ContainsKey(PodcastFileName)) && tracksOnly == null) tracksOnly = id;
+                if ((files.ContainsKey(TracksFileName) || files.ContainsKey(PodcastFileName) || files.ContainsKey(SeriesFileName)) && tracksOnly == null) tracksOnly = id;
             }
             return tracksOnly;
         }
@@ -360,12 +371,17 @@ namespace RadioTray
         public static string GistBody(string content, string tracksContent, bool create) => GistBody(content, tracksContent, null, create);
 
         /// <summary>Come sopra, con anche il file dei podcast (null: non si tocca).</summary>
-        public static string GistBody(string content, string tracksContent, string podcastContent, bool create)
+        public static string GistBody(string content, string tracksContent, string podcastContent, bool create) =>
+            GistBody(content, tracksContent, podcastContent, null, create);
+
+        /// <summary>Come sopra, con anche il file delle serie TV (null: non si tocca).</summary>
+        public static string GistBody(string content, string tracksContent, string podcastContent, string seriesContent, bool create)
         {
             var files = new Dictionary<string, object>();
             if (content != null) files[GistFileName] = new Dictionary<string, object> { ["content"] = content };
             if (tracksContent != null) files[TracksFileName] = new Dictionary<string, object> { ["content"] = tracksContent };
             if (podcastContent != null) files[PodcastFileName] = new Dictionary<string, object> { ["content"] = podcastContent };
+            if (seriesContent != null) files[SeriesFileName] = new Dictionary<string, object> { ["content"] = seriesContent };
             var d = new Dictionary<string, object> { ["files"] = files };
             if (create)
             {

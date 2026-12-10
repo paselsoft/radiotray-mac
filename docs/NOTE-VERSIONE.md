@@ -9,6 +9,14 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.42 (Mac e Windows 0.29.0)
+- **📺 Serie TV nel menu**: le serie e i programmi di RaiPlay che segui sul sito delle serie TV, con "Nuovi episodi"
+  e un sottomenu per ognuno: il **prossimo episodio da vedere**, "visti 14 di 72" e gli altri episodi della stagione
+- Su ogni episodio "▶ Guarda su RaiPlay" (si apre nel browser, dove si guarda con il proprio account) e
+  "✓ Segna come visto", condiviso con il sito e con gli altri computer
+- **Avvisi**: ogni mezz'ora RadioTray controlla RaiPlay e manda una notifica per gli episodi nuovi delle serie seguite
+  (anche con il sito chiuso); un clic apre l'episodio
+
 ### Novità della 1.41 (Mac e Windows 0.28.0)
 - **Podcast aggiunti dal sito con Scopri** anche nel menu 🎧 Podcast (per esempio AppStories), sotto "Aggiunti dal sito
   (Scopri)", con le loro puntate in "Nuove puntate"; le puntate arrivano da Apple Podcasts o da Spreaker, come sul sito,

@@ -28,6 +28,7 @@
 #import "../src/RTBookmarksSync.h"
 #import "../src/RTPodcasts.h"
 #import "../src/RTPodcastLibrary.h"
+#import "../src/RTSeriesLibrary.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -1004,6 +1005,48 @@ static void testPodcastLibrary(void)
     CHECK([[RTPodcastState merge:older with:[RTPodcastState new]] isDone:@"e1"]);
 }
 
+static void testSeriesLibrary(void)
+{
+    NSString *catalog = @"{\"titles\":{\"marefuori\":{\"kind\":\"serie\",\"title\":\"Mare fuori\",\"image\":\"/dl/img/m.jpg\",\"blocks\":["
+        "{\"name\":\"Episodi\",\"sets\":[{\"path\":\"/programmi/marefuori/ContentSet-1.json\"},{\"path\":\"/programmi/marefuori/ContentSet-2.json\"}]},"
+        "{\"name\":\"Extra\",\"sets\":[{\"path\":\"/programmi/marefuori/ContentSet-x.json\"}]}]},"
+        "\"report\":{\"kind\":\"programmi\",\"title\":\"Report\",\"blocks\":[{\"name\":\"Inchieste\",\"sets\":[{\"path\":\"/programmi/report/ContentSet-i.json\"}]},"
+        "{\"name\":\"Puntate\",\"sets\":[{\"path\":\"/programmi/report/ContentSet-p1.json\"},{\"path\":\"/programmi/report/ContentSet-p0.json\"}]}]},\"vuoto\":{\"title\":\"\"}}}";
+    NSDictionary *titles = [RTSeriesLibrary titlesFromCatalog:[catalog dataUsingEncoding:NSUTF8StringEncoding]];
+    CHECK(titles.count == 2);
+    CHECK_EQ(titles[@"marefuori"][@"sets"], (@[@"/programmi/marefuori/ContentSet-1.json", @"/programmi/marefuori/ContentSet-2.json"]));
+    CHECK_EQ(titles[@"report"][@"sets"], (@[@"/programmi/report/ContentSet-p1.json"]));
+    CHECK([RTSeriesLibrary titlesFromCatalog:[@"<html>" dataUsingEncoding:NSUTF8StringEncoding]] == nil);
+    NSString *set = @"{\"items\":[{\"id\":\"ContentItem-a1\",\"season\":\"6\",\"episode\":\"1\",\"episode_title\":\"La legge\",\"name\":\"Mare fuori - S6E1\","
+        "\"duration_in_minutes\":\"69 min\",\"weblink\":\"/video/2026/02/Mare-fuori-a1.html\",\"images\":{\"landscape\":\"/dl/img/a1.jpg\"}},"
+        "{\"id\":\"ContentItem-a2\",\"name\":\"Puntata del 6/12\",\"path_id\":\"/video/2026/12/Report-a2.json\"},{\"id\":\"ContentItem-a3\"}]}";
+    NSArray *eps = [RTSeriesLibrary episodesFromSet:[set dataUsingEncoding:NSUTF8StringEncoding] titleId:@"marefuori"];
+    CHECK(eps.count == 2);
+    CHECK_EQ(eps[0][@"id"], @"a1");
+    CHECK_EQ(eps[0][@"label"], @"S6 E1 · La legge");
+    CHECK_EQ(eps[0][@"url"], @"https://www.raiplay.it/video/2026/02/Mare-fuori-a1.html");
+    CHECK_EQ(eps[0][@"image"], @"https://www.raiplay.it/resizegd/400x-/dl/img/a1.jpg");
+    CHECK_EQ(eps[1][@"url"], @"https://www.raiplay.it/video/2026/12/Report-a2.html");
+    NSString *json = @"{\"follow\":{\"marefuori\":{\"on\":true,\"t\":10},\"report\":{\"on\":false,\"t\":5}},\"seen\":{\"a1\":{\"on\":true,\"t\":7}}}";
+    RTSeriesState *st = [RTSeriesState stateFromData:[json dataUsingEncoding:NSUTF8StringEncoding]];
+    CHECK([st isFollowing:@"marefuori"] && ![st isFollowing:@"report"]);
+    CHECK_EQ([st followed], (@[@"marefuori"]));
+    NSArray *list = @[@{ @"id": @"a1" }, @{ @"id": @"a2" }, @{ @"id": @"a3" }];
+    CHECK_EQ([RTSeriesLibrary nextIn:list title:titles[@"marefuori"] state:st][@"id"], @"a2");
+    [st setSeen:@"a3" on:YES now:20];
+    CHECK_EQ([RTSeriesLibrary nextIn:list title:titles[@"marefuori"] state:st][@"id"], @"a2");
+    CHECK_EQ([RTSeriesLibrary nextIn:list title:titles[@"report"] state:st][@"id"], @"a2");
+    [st setSeen:@"a2" on:YES now:21];
+    CHECK([RTSeriesLibrary nextIn:list title:titles[@"marefuori"] state:st] == nil);
+    CHECK([[RTSeriesState stateFromData:[st dataRepresentation]] isSameAs:st]);
+    CHECK([[[NSString alloc] initWithData:[st dataRepresentation] encoding:NSUTF8StringEncoding] containsString:@"\"on\":true"]);
+    RTSeriesState *other = [RTSeriesState stateFromData:[@"{\"follow\":{\"marefuori\":{\"on\":false,\"t\":30}},\"seen\":{\"a1\":{\"on\":false,\"t\":1}}}" dataUsingEncoding:NSUTF8StringEncoding]];
+    RTSeriesState *m = [RTSeriesState merge:st with:other];
+    CHECK(![m isFollowing:@"marefuori"]);
+    CHECK([m isSeen:@"a1"]);
+    CHECK([[RTSeriesState merge:other with:st] isSameAs:m]);
+}
+
 static void testSkins(void)
 {
     NSArray<RTSkin *> *all = [RTSkin allSkins];
@@ -1223,6 +1266,7 @@ int main(int argc, const char *argv[])
         testRemote();
         testSkins();
         testPodcastLibrary();
+        testSeriesLibrary();
         // 1.4.1: formato "Titolo * Artista * codice" e scambio
         {
             RTTrackInfo *t = [RTTrackInfo infoWithStreamTitle:@"Tusa * Karol G, Nicki Minaj * 11712" split:YES];

@@ -439,6 +439,52 @@ static class Program
         Check(PodcastState.Merge(older, new PodcastState()).IsDone("e1"));   // ascoltata dopo l'ultima posizione: vince ascoltata
     }
 
+    static void TestSeriesLibrary()
+    {
+        string catalog = "{\"titles\":{\"marefuori\":{\"kind\":\"serie\",\"title\":\"Mare fuori\",\"image\":\"/dl/img/m.jpg\",\"blocks\":[" +
+            "{\"name\":\"Episodi\",\"sets\":[{\"name\":\"Stagione 1\",\"path\":\"/programmi/marefuori/ContentSet-1.json\"},{\"name\":\"Stagione 2\",\"path\":\"/programmi/marefuori/ContentSet-2.json\"}]}," +
+            "{\"name\":\"Extra\",\"sets\":[{\"name\":\"X\",\"path\":\"/programmi/marefuori/ContentSet-x.json\"}]}]}," +
+            "\"report\":{\"kind\":\"programmi\",\"title\":\"Report\",\"blocks\":[{\"name\":\"Inchieste\",\"sets\":[{\"path\":\"/programmi/report/ContentSet-i.json\"}]}," +
+            "{\"name\":\"Puntate\",\"sets\":[{\"path\":\"/programmi/report/ContentSet-p1.json\"},{\"path\":\"/programmi/report/ContentSet-p0.json\"}]}]},\"vuoto\":{\"title\":\"\"}}}";
+        var titles = SeriesLibrary.ParseCatalog(catalog);
+        Eq(titles.Count, 2);
+        EqList(titles["marefuori"].SetPaths, new[] { "/programmi/marefuori/ContentSet-1.json", "/programmi/marefuori/ContentSet-2.json" });
+        EqList(titles["report"].SetPaths, new[] { "/programmi/report/ContentSet-p1.json" });
+        Check(titles["report"].Image == null);
+        Check(SeriesLibrary.ParseCatalog("<html>") == null);
+
+        string set = "{\"items\":[{\"id\":\"ContentItem-a1\",\"season\":\"6\",\"episode\":\"1\",\"episode_title\":\"La legge\",\"name\":\"Mare fuori - S6E1\"," +
+            "\"duration_in_minutes\":\"69 min\",\"weblink\":\"/video/2026/02/Mare-fuori-a1.html\",\"images\":{\"landscape\":\"/dl/img/a1.jpg\"}}," +
+            "{\"id\":\"ContentItem-a2\",\"name\":\"Puntata del 6/12\",\"path_id\":\"/video/2026/12/Report-a2.json\"},{\"id\":\"ContentItem-a3\"}]}";
+        var eps = SeriesLibrary.ParseSet(set, "marefuori");
+        Eq(eps.Count, 2);
+        Eq(eps[0].Id, "a1");
+        Eq(eps[0].Label, "S6 E1 · La legge");
+        Eq(eps[0].Url, "https://www.raiplay.it/video/2026/02/Mare-fuori-a1.html");
+        Eq(eps[0].Image, "https://www.raiplay.it/resizegd/400x-/dl/img/a1.jpg");
+        Eq(eps[1].Label, "Puntata del 6/12");
+        Eq(eps[1].Url, "https://www.raiplay.it/video/2026/12/Report-a2.html");
+
+        var st = SeriesState.Parse("{\"follow\":{\"marefuori\":{\"on\":true,\"t\":10},\"report\":{\"on\":false,\"t\":5}},\"seen\":{\"a1\":{\"on\":true,\"t\":7}}}");
+        Check(st.IsFollowing("marefuori") && !st.IsFollowing("report"));
+        EqList(st.Followed, new[] { "marefuori" });
+        Check(st.IsSeen("a1"));
+        var list = new List<SeriesEpisode> { new SeriesEpisode { Id = "a1" }, new SeriesEpisode { Id = "a2" }, new SeriesEpisode { Id = "a3" } };
+        Eq(SeriesLibrary.Next(titles["marefuori"], list, st).Id, "a2");
+        st.SetSeen("a3", true, 20);
+        Eq(SeriesLibrary.Next(titles["marefuori"], list, st).Id, "a2");   // dopo l'ultimo visto (a3) non c'è niente: il primo non visto
+        Eq(SeriesLibrary.Next(titles["report"], list, st).Id, "a2");
+        st.SetSeen("a2", true, 21);
+        Check(SeriesLibrary.Next(titles["marefuori"], list, st) == null);
+        Check(SeriesState.Parse(st.ToJson()).Same(st));
+
+        var other = SeriesState.Parse("{\"follow\":{\"marefuori\":{\"on\":false,\"t\":30}},\"seen\":{\"a1\":{\"on\":false,\"t\":1}}}");
+        var m = SeriesState.Merge(st, other);
+        Check(!m.IsFollowing("marefuori"));    // tolta dopo (30 > 10)
+        Check(m.IsSeen("a1"));                 // la modifica di "non visto" è più vecchia (1 < 7)
+        Check(SeriesState.Merge(other, st).Same(m));
+    }
+
     static void TestShowTimes()
     {
         var show = new Show { Name = "Effetto notte", Days = 31, Slots = "21:00-22:00", BuiltIn = true, Station = "Radio 24" };
@@ -1624,6 +1670,7 @@ static class Program
         TestEpisodePlayback();
         TestShowTimes();
         TestPodcastLibrary();
+        TestSeriesLibrary();
         TestTrackInfo();
         TestIcy();
         TestStationName();

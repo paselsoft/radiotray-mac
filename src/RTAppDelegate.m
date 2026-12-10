@@ -43,6 +43,7 @@
 #import "RTBookmarksSync.h"
 #import "RTPodcasts.h"
 #import "RTPodcastLibrary.h"
+#import "RTSeriesLibrary.h"
 
 static const NSUInteger RTMenuLineLength = 48;
 static const NSInteger RTMaxSleepMinutes = 24 * 60;
@@ -129,6 +130,13 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic) long long podcastsAddedAt;   // i podcast aggiunti dal sito (Scopri) com'erano all'ultimo caricamento
 @property (nonatomic, strong) NSMenu *podcastsMenu;
 @property (nonatomic, strong) NSMenuItem *podcastQueueItem, *podcastDoneItem, *podcastLinkItem;
+// serie TV del sito delle serie: catalogo, episodi delle serie seguite, stato condiviso (seguite, viste)
+@property (nonatomic, strong) RTSeriesState *seriesState;
+@property (nonatomic, copy, nullable) NSDictionary<NSString *, NSDictionary *> *seriesTitles;
+@property (nonatomic, strong, nullable) NSDate *seriesCatalogAt, *seriesCheckedAt;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSArray *> *seriesEpisodes;
+@property (nonatomic) BOOL seriesLoading;
+@property (nonatomic, strong) NSMenu *seriesMenu;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *episodesCache;   // podcast → {at, list}
 @property (nonatomic, strong) NSMenuItem *todayItem;       // "Palinsesto di oggi"
 @property (nonatomic, strong) NSMenuItem *followedItem;    // "Programmi seguiti"
@@ -696,6 +704,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     self.podcastsMenu.autoenablesItems = NO;
     self.podcastsMenu.delegate = self;
     podcasts.submenu = self.podcastsMenu;
+    NSMenuItem *series = [self addItem:@"📺 Serie TV" action:NULL to:self.menu];
+    self.seriesMenu = [[NSMenu alloc] initWithTitle:@"Serie TV"];
+    self.seriesMenu.autoenablesItems = NO;
+    self.seriesMenu.delegate = self;
+    series.submenu = self.seriesMenu;
     [self addItem:@"Statistiche…" action:@selector(openStats:) to:self.menu];
     self.watchItem = [self addItem:@"Avvisami quando passa…" action:@selector(configureWatch:) to:self.menu];
     self.watchItem.toolTip = @"Scrivi i tuoi artisti preferiti: quando uno passa su un'altra delle tue stazioni arriva un avviso";
@@ -858,6 +871,11 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 
 - (void)menuWillOpen:(NSMenu *)menu
 {
+    if (menu == self.seriesMenu) {
+        if (!self.seriesTitles || -[self.seriesCheckedAt timeIntervalSinceNow] > 1800) [self loadSeriesNotifying:NO];
+        [self fillSeriesMenu];
+        return;
+    }
     if (menu == self.podcastsMenu) {
         if (!self.podcastShows || -[self.podcastsLoadedAt timeIntervalSinceNow] > 3600) [self loadPodcasts];
         [self fillPodcastsMenu];
@@ -2360,6 +2378,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     if (!self.nextSchedulesCheck) self.nextSchedulesCheck = [NSDate dateWithTimeIntervalSinceNow:60];
     else if ([now compare:self.nextSchedulesCheck] != NSOrderedAscending) [self refreshSchedules];
 
+    // serie TV: i nuovi episodi delle serie seguite, ogni mezz'ora
+    if (!self.seriesCheckedAt || -[self.seriesCheckedAt timeIntervalSinceNow] > 1800) [self loadSeriesNotifying:YES];
+
     // sincronizzazione delle stazioni: poco dopo l'avvio, poi ogni 5 minuti
     if (self.settings.syncEnabled && (!self.nextSync || [now compare:self.nextSync] != NSOrderedAscending)) [self syncStations:NO];
 
@@ -2596,6 +2617,14 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             RTPodcastState *merged = [RTPodcastState merge:self.podcastState with:[RTPodcastState stateFromData:result[@"podcastJSON"]]];
             if (![merged isSameAs:self.podcastState]) { self.podcastState = merged; [self savePodcastState:NO]; }
             if (self.podcastShows && self.podcastState.addedAt != self.podcastsAddedAt) [self loadPodcasts];   // podcast aggiunto o tolto dal sito
+        }
+        if ([result[@"seriesJSON"] isKindOfClass:[NSData class]]) {
+            // serie seguite ed episodi visti arrivati dal sito delle serie TV o dagli altri computer
+            RTSeriesState *merged = [RTSeriesState merge:self.seriesState with:[RTSeriesState stateFromData:result[@"seriesJSON"]]];
+            BOOL newFollow = NO;
+            for (NSString *tid in [merged followed]) if (!self.seriesEpisodes[tid]) newFollow = YES;
+            if (![merged isSameAs:self.seriesState]) { self.seriesState = merged; [self saveSeriesState:NO]; }
+            if (newFollow && self.seriesTitles) [self loadSeriesNotifying:YES];
         }
         NSString *tracksChanges = result[@"tracksChanges"];
         if (tracksChanges) {
@@ -4029,6 +4058,217 @@ static NSString *const kEpisodePositionsKey = @"episode-positions";
     self.adhocNamed = YES;
     NSLog(@"RadioTray: riascolto «%@»", episode[@"title"]);
     [self playStation:station group:nil];
+}
+
+#pragma mark - Serie TV (dal sito delle serie TV e da RaiPlay)
+
+- (NSString *)seriesStatePath { return [RTBookmarksSync seriesStatePathFor:[self favoritesPath]]; }
+- (NSString *)seriesKnownPath { return [[[self favoritesPath] stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"serie-episodi-noti.json"]; }
+
+- (RTSeriesState *)seriesState
+{
+    if (!_seriesState) _seriesState = [RTSeriesState stateFromData:[NSData dataWithContentsOfFile:[self seriesStatePath]]];
+    return _seriesState;
+}
+
+- (NSMutableDictionary *)seriesEpisodes
+{
+    if (!_seriesEpisodes) _seriesEpisodes = [NSMutableDictionary dictionary];
+    return _seriesEpisodes;
+}
+
+- (void)saveSeriesState:(BOOL)important
+{
+    [[self.seriesState dataRepresentation] writeToFile:[self seriesStatePath] atomically:YES];
+    if (important && self.settings.syncEnabled) {
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(syncPodcastsSoon) object:nil];
+        [self performSelector:@selector(syncPodcastsSoon) withObject:nil afterDelay:10];
+    }
+}
+
+/// {"known": {episodio: quando comparso in ms (0 = c'era già)}, "checked": [serie], "notified": [episodi]}
+- (NSMutableDictionary *)seriesKnown
+{
+    NSData *data = [NSData dataWithContentsOfFile:[self seriesKnownPath]];
+    id d = data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:NULL] : nil;
+    NSMutableDictionary *k = [d isKindOfClass:[NSDictionary class]] ? d : [NSMutableDictionary dictionary];
+    if (![k[@"known"] isKindOfClass:[NSMutableDictionary class]]) k[@"known"] = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"checked", @"notified"]) if (![k[key] isKindOfClass:[NSMutableArray class]]) k[key] = [NSMutableArray array];
+    return k;
+}
+
+- (BOOL)seriesEpisodeIsNew:(NSDictionary *)e known:(NSDictionary *)known
+{
+    double t = [known[e[@"id"]] doubleValue];
+    return ![self.seriesState isSeen:e[@"id"]] && t > 0 && [NSDate date].timeIntervalSince1970 * 1000 - t < 30.0 * 86400000;
+}
+
+/// Catalogo (al massimo ogni 6 ore) ed episodi delle serie seguite da RaiPlay; con notify, una notifica per gli
+/// episodi comparsi dopo il controllo precedente.
+- (void)loadSeriesNotifying:(BOOL)notify
+{
+    if (self.seriesLoading) return;
+    NSArray *followed = [self.seriesState followed];
+    self.seriesCheckedAt = [NSDate date];
+    if (!followed.count && self.seriesTitles) return;
+    self.seriesLoading = YES;
+    BOOL needCatalog = !self.seriesTitles || -[self.seriesCatalogAt timeIntervalSinceNow] > 6 * 3600;
+    NSDictionary *titlesBefore = self.seriesTitles;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSData *(^get)(NSString *, NSTimeInterval) = ^NSData *(NSString *url, NSTimeInterval timeout) {
+            __block NSData *result = nil;
+            dispatch_semaphore_t done = dispatch_semaphore_create(0);
+            NSURLRequest *req = [NSURLRequest requestWithURL:[NSURL URLWithString:url] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:timeout];
+            [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+                if ([r isKindOfClass:[NSHTTPURLResponse class]] && ((NSHTTPURLResponse *)r).statusCode == 200) result = d;
+                dispatch_semaphore_signal(done);
+            }] resume];
+            dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)((timeout + 5) * NSEC_PER_SEC)));
+            return result;
+        };
+        NSDictionary *titles = needCatalog ? ([RTSeriesLibrary titlesFromCatalog:get(RTSeriesCatalogURL, 30)] ?: titlesBefore) : titlesBefore;
+        NSMutableDictionary *episodes = [NSMutableDictionary dictionary];
+        for (NSString *tid in followed) {
+            NSDictionary *t = titles[tid];
+            if (!t) continue;
+            NSMutableArray *list = [NSMutableArray array];
+            for (NSString *path in t[@"sets"]) {
+                NSArray *eps = [RTSeriesLibrary episodesFromSet:get([RTRaiPlayURL stringByAppendingString:path], 20) titleId:tid];
+                if (eps) [list addObjectsFromArray:eps];
+            }
+            if (list.count) episodes[tid] = list;
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.seriesLoading = NO;
+            if (titles && needCatalog) { self.seriesTitles = titles; self.seriesCatalogAt = [NSDate date]; }
+            if (!titles) NSLog(@"RadioTray: catalogo delle serie TV non scaricato");
+            NSMutableDictionary *data = [self seriesKnown];
+            NSMutableDictionary *known = data[@"known"];
+            NSMutableArray *checked = data[@"checked"], *notified = data[@"notified"];
+            double now = [NSDate date].timeIntervalSince1970 * 1000;
+            NSMutableArray *fresh = [NSMutableArray array];
+            for (NSString *tid in episodes) {
+                self.seriesEpisodes[tid] = episodes[tid];
+                BOOL firstTime = ![checked containsObject:tid];
+                for (NSDictionary *e in episodes[tid]) if (!known[e[@"id"]]) known[e[@"id"]] = @(firstTime ? 0 : now);
+                if (firstTime) [checked addObject:tid];
+                for (NSDictionary *e in episodes[tid])
+                    if ([self seriesEpisodeIsNew:e known:known] && ![notified containsObject:e[@"id"]]) [fresh addObject:e];
+            }
+            for (NSDictionary *e in fresh) [notified addObject:e[@"id"]];
+            if (notified.count > 500) [notified removeObjectsInRange:NSMakeRange(0, notified.count - 500)];
+            [[NSJSONSerialization dataWithJSONObject:data options:0 error:NULL] writeToFile:[self seriesKnownPath] atomically:YES];
+            [self fillSeriesMenu];
+            if (!notify || !fresh.count) return;
+            NSDictionary *first = fresh.firstObject;
+            NSString *name = self.seriesTitles[first[@"titleId"]][@"title"] ?: @"Serie TV";
+            if (fresh.count == 1) {
+                [[RTNotifier shared] notifyTitle:[@"Nuovo episodio: " stringByAppendingString:name]
+                                         message:[first[@"label"] stringByAppendingString:@" (clic: guardalo su RaiPlay)"]
+                                         openURL:[NSURL URLWithString:first[@"url"]]];
+            } else {
+                NSMutableArray *labels = [NSMutableArray array];
+                for (NSDictionary *e in [fresh subarrayWithRange:NSMakeRange(0, MIN(3, fresh.count))]) [labels addObject:e[@"label"]];
+                [[RTNotifier shared] notifyTitle:[NSString stringWithFormat:@"%lu episodi nuovi delle serie che segui", (unsigned long)fresh.count]
+                                         message:[labels componentsJoinedByString:@", "] openURL:[NSURL URLWithString:RTSeriesSiteURL]];
+            }
+        });
+    });
+}
+
+/// 📺 Serie TV: nuovi episodi e un sottomenu per ogni serie seguita (si seguono sul sito delle serie TV).
+- (void)fillSeriesMenu
+{
+    NSMenu *menu = self.seriesMenu;
+    if (!menu) return;
+    [menu removeAllItems];
+    NSMutableArray *followed = [NSMutableArray array];
+    for (NSString *tid in [self.seriesState followed]) if (self.seriesTitles[tid]) [followed addObject:tid];
+    NSDictionary *known = [self seriesKnown][@"known"];
+    if (!self.seriesTitles) {
+        [self addItem:self.seriesLoading ? @"Caricamento…" : @"Catalogo non scaricato (riprova tra poco)" action:NULL to:menu].enabled = NO;
+    } else if (!followed.count) {
+        [self addItem:@"Non segui ancora niente: premi «+ Segui» sul sito" action:NULL to:menu].enabled = NO;
+    } else {
+        NSMutableArray *fresh = [NSMutableArray array];
+        for (NSString *tid in followed) for (NSDictionary *e in self.seriesEpisodes[tid]) if ([self seriesEpisodeIsNew:e known:known]) [fresh addObject:e];
+        if (fresh.count) {
+            [self addItem:[NSString stringWithFormat:@"Nuovi episodi (%lu)", (unsigned long)fresh.count] action:NULL to:menu].enabled = NO;
+            for (NSDictionary *e in [fresh subarrayWithRange:NSMakeRange(0, MIN(15, fresh.count))]) [menu addItem:[self seriesEpisodeItem:e withTitle:YES known:known]];
+            [menu addItem:[NSMenuItem separatorItem]];
+        }
+        for (NSString *tid in followed) {
+            NSDictionary *t = self.seriesTitles[tid];
+            NSArray *eps = self.seriesEpisodes[tid] ?: @[];
+            NSUInteger seen = 0;
+            for (NSDictionary *e in eps) if ([self.seriesState isSeen:e[@"id"]]) seen++;
+            NSString *title = eps.count ? [NSString stringWithFormat:@"%@   (visti %lu di %lu)", t[@"title"], (unsigned long)seen, (unsigned long)eps.count] : t[@"title"];
+            NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:title action:NULL keyEquivalent:@""];
+            NSMenu *sub = [[NSMenu alloc] initWithTitle:t[@"title"]];
+            sub.autoenablesItems = NO;
+            NSDictionary *next = [RTSeriesLibrary nextIn:eps title:t state:self.seriesState];
+            if (!eps.count) {
+                [self addItem:self.seriesLoading ? @"Caricamento…" : @"Episodi non letti da RaiPlay" action:NULL to:sub].enabled = NO;
+            } else if (!next) {
+                [self addItem:@"✓ Hai visto tutto quello che c'è su RaiPlay" action:NULL to:sub].enabled = NO;
+            } else {
+                BOOL isSerie = [t[@"kind"] isEqualToString:@"serie"];
+                [self addItem:isSerie ? @"Prossimo episodio" : @"Ultima puntata da vedere" action:NULL to:sub].enabled = NO;
+                [sub addItem:[self seriesEpisodeItem:next withTitle:NO known:known]];
+                NSMutableArray *around = [NSMutableArray array];
+                for (NSDictionary *e in eps) if (!isSerie || [e[@"season"] isEqualToString:next[@"season"]]) [around addObject:e];
+                if (around.count > 1) {
+                    [sub addItem:[NSMenuItem separatorItem]];
+                    for (NSDictionary *e in [around subarrayWithRange:NSMakeRange(0, MIN(isSerie ? 30 : 15, around.count))])
+                        [sub addItem:[self seriesEpisodeItem:e withTitle:NO known:known]];
+                }
+            }
+            [sub addItem:[NSMenuItem separatorItem]];
+            NSMenuItem *page = [self addItem:@"Scheda sul sito delle serie TV" action:@selector(openSeriesLink:) to:sub];
+            page.representedObject = [NSString stringWithFormat:@"%@#t=%@", RTSeriesSiteURL,
+                                      [tid stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLFragmentAllowedCharacterSet]] ?: tid];
+            it.submenu = sub;
+            [menu addItem:it];
+        }
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSMenuItem *site = [self addItem:@"Apri il sito delle serie TV" action:@selector(openSeriesLink:) to:menu];
+    site.representedObject = RTSeriesSiteURL;
+    site.toolTip = @"Catalogo delle serie italiane e dei programmi di RaiPlay: «+ Segui» per averli qui";
+}
+
+/// Un episodio: sottomenu con "Guarda su RaiPlay" e "Segna come visto".
+- (NSMenuItem *)seriesEpisodeItem:(NSDictionary *)e withTitle:(BOOL)withTitle known:(NSDictionary *)known
+{
+    BOOL seen = [self.seriesState isSeen:e[@"id"]];
+    NSString *mark = seen ? @"✓ " : [self seriesEpisodeIsNew:e known:known] ? @"● " : @"";
+    NSString *name = withTitle && self.seriesTitles[e[@"titleId"]] ? [self.seriesTitles[e[@"titleId"]][@"title"] stringByAppendingString:@" · "] : @"";
+    NSString *label = RTTruncate([NSString stringWithFormat:@"%@%@%@", mark, name, e[@"label"]], 80);
+    if ([e[@"duration"] length]) label = [label stringByAppendingFormat:@"  (%@)", e[@"duration"]];
+    NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:label action:NULL keyEquivalent:@""];
+    NSMenu *sub = [[NSMenu alloc] initWithTitle:label];
+    sub.autoenablesItems = NO;
+    NSMenuItem *watch = [self addItem:@"▶ Guarda su RaiPlay" action:@selector(openSeriesLink:) to:sub];
+    watch.representedObject = e[@"url"];
+    NSMenuItem *mark2 = [self addItem:seen ? @"↺ Segna da vedere" : @"✓ Segna come visto" action:@selector(toggleSeriesSeen:) to:sub];
+    mark2.representedObject = e[@"id"];
+    it.submenu = sub;
+    return it;
+}
+
+- (void)openSeriesLink:(NSMenuItem *)sender
+{
+    NSURL *url = [sender.representedObject isKindOfClass:[NSString class]] ? [NSURL URLWithString:sender.representedObject] : nil;
+    if (url) [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)toggleSeriesSeen:(NSMenuItem *)sender
+{
+    NSString *eid = sender.representedObject;
+    if (![eid isKindOfClass:[NSString class]]) return;
+    [self.seriesState setSeen:eid on:![self.seriesState isSeen:eid] now:[RTPodcastState now]];
+    [self saveSeriesState:YES];
+    [self fillSeriesMenu];
 }
 
 #pragma mark - Podcast (dal sito dei podcast)

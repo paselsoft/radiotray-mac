@@ -30,6 +30,7 @@ namespace RadioTray
             public bool Uploaded, Created;
             public string TracksChanges;   // brani preferiti arrivati o tolti altrove, oppure null
             public string PodcastJson;     // stato dei podcast unito a quello del Gist (lo salva l'app, che lo tiene in memoria)
+            public string SeriesJson;      // serie seguite ed episodi visti, uniti a quelli del Gist (li salva l'app)
         }
 
         private sealed class GitHubException : Exception
@@ -125,6 +126,12 @@ namespace RadioTray
             catch (IOException) { return new PodcastState(); }
         }
 
+        private static SeriesState LocalSeries()
+        {
+            try { return File.Exists(AppPaths.Series) ? SeriesState.Parse(File.ReadAllText(AppPaths.Series, Encoding.UTF8)) : new SeriesState(); }
+            catch (IOException) { return new SeriesState(); }
+        }
+
         /// <summary>Una sincronizzazione completa (in un thread a parte). Errore → eccezione con un messaggio chiaro.</summary>
         public static async Task<Result> RunAsync(string token, string gistId)
         {
@@ -194,11 +201,19 @@ namespace RadioTray
             bool uploadPodcasts = remotePodcastText == null ? mergedPodcasts.Positions.Count + mergedPodcasts.Done.Count + mergedPodcasts.Queue.Count > 0
                                                             : !mergedPodcasts.Same(remotePodcasts);
             result.PodcastJson = mergedPodcasts.ToJson();
-            if (uploadStations || uploadTracks || uploadPodcasts)
+            // serie TV: seguite e viste, unite con quelle del sito delle serie
+            string remoteSeriesText = gist.SeriesContent;
+            if (remoteSeriesText != null && gist.SeriesTruncated && gist.SeriesRawUrl != null)
+                remoteSeriesText = await Send(token, HttpMethod.Get, gist.SeriesRawUrl, null).ConfigureAwait(false);
+            var remoteSeries = SeriesState.Parse(remoteSeriesText);
+            var mergedSeries = SeriesState.Merge(LocalSeries(), remoteSeries);
+            bool uploadSeries = remoteSeriesText == null ? mergedSeries.Follow.Count + mergedSeries.Seen.Count > 0 : !mergedSeries.Same(remoteSeries);
+            result.SeriesJson = mergedSeries.ToJson();
+            if (uploadStations || uploadTracks || uploadPodcasts || uploadSeries)
             {
                 await Send(token, new HttpMethod("PATCH"), BookmarksSync.ApiGists + "/" + Uri.EscapeDataString(gist.Id),
                            BookmarksSync.GistBody(uploadStations ? mergedText : null, uploadTracks ? mergedTracks.ToJson() : null,
-                                                  uploadPodcasts ? mergedPodcasts.ToJson() : null, false)).ConfigureAwait(false);
+                                                  uploadPodcasts ? mergedPodcasts.ToJson() : null, uploadSeries ? mergedSeries.ToJson() : null, false)).ConfigureAwait(false);
                 result.Uploaded = true;
             }
             if (!mergedTracks.SameTracks(localTracks))

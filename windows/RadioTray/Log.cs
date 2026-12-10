@@ -14,6 +14,8 @@ namespace RadioTray
         public static string Favorites => Path.Combine(Folder, "brani-preferiti.json");
         /// <summary>Posizioni, ascoltate e coda dei podcast (lo stesso formato del sito dei podcast).</summary>
         public static string Podcasts => Path.Combine(Folder, "podcast-stato.json");
+        /// <summary>Serie TV seguite ed episodi visti (lo stesso formato del sito delle serie TV).</summary>
+        public static string Series => Path.Combine(Folder, "serie-stato.json");
         public static string History => Path.Combine(Folder, "ascoltati-di-recente.json");
 
         public static void Ensure() => Directory.CreateDirectory(Folder);

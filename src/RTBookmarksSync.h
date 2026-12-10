@@ -41,6 +41,10 @@ typedef void (^RTSyncCompletion)(NSDictionary *_Nullable result, NSString *_Null
 + (NSData *)gistBody:(nullable NSString *)content tracks:(nullable NSString *)tracks podcast:(nullable NSString *)podcast create:(BOOL)create;
 /// Il file dello stato dei podcast: podcast-stato.json, nella cartella dei brani preferiti.
 + (NSString *)podcastStatePathFor:(NSString *)favoritesPath;
+/// Serie TV seguite ed episodi visti: serie-stato.json, nella cartella dei brani preferiti (result "seriesJSON").
++ (NSString *)seriesStatePathFor:(NSString *)favoritesPath;
++ (NSData *)gistBody:(nullable NSString *)content tracks:(nullable NSString *)tracks podcast:(nullable NSString *)podcast
+              series:(nullable NSString *)series create:(BOOL)create;
 + (NSString *)apiErrorForStatus:(NSInteger)status body:(nullable NSData *)body;
 + (nullable NSDate *)dateFromISO:(nullable NSString *)iso;
 

@@ -45,6 +45,9 @@ Uso
   sincronizzazione delle stazioni attiva, posizioni, puntate ascoltate e coda sono le stesse del sito dei podcast.
   Nella finestra In riproduzione la barra della puntata mostra a che punto sei: trascinala per saltare.
   Ci sono anche i podcast aggiunti dal sito con Scopri (in fondo, sotto "Aggiunti dal sito").
+- 📺 Serie TV (menu): le serie e i programmi di RaiPlay che segui sul sito delle serie TV, con i nuovi episodi e il
+  prossimo da vedere. "▶ Guarda su RaiPlay" apre l'episodio nel browser; "✓ Segna come visto" vale anche sul sito.
+  Ogni mezz'ora arriva una notifica per gli episodi nuovi.
 - Puntate: pausa vera (⏯), −30 / +30 secondi (finestra In riproduzione e menu) e "riprendi da dove eri";
   per Rai Radio 1, 2 e 3 le ultime puntate del programma in onda da RaiPlay Sound.
 - Riascolta (programmi di Radio 24): accanto al programma in onda, nel Palinsesto di oggi e nei Programmi seguiti

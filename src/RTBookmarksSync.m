@@ -1,5 +1,6 @@
 #import "RTBookmarksSync.h"
 #import "RTPodcastLibrary.h"
+#import "RTSeriesLibrary.h"
 #import "RTFavoriteTracks.h"
 #import "RTBookmarks.h"
 #import <Security/Security.h>
@@ -307,6 +308,12 @@ static NSString *RTUrlKey(NSString *url)
         if ([pod[@"raw_url"] isKindOfClass:[NSString class]]) g[@"podcast_raw_url"] = pod[@"raw_url"];
         g[@"podcast_truncated"] = @([pod[@"truncated"] isKindOfClass:[NSNumber class]] && [pod[@"truncated"] boolValue]);
     }
+    NSDictionary *ser = [files isKindOfClass:[NSDictionary class]] ? files[RTSyncSeriesFileName] : nil;
+    if ([ser isKindOfClass:[NSDictionary class]]) {
+        if ([ser[@"content"] isKindOfClass:[NSString class]]) g[@"series_content"] = ser[@"content"];
+        if ([ser[@"raw_url"] isKindOfClass:[NSString class]]) g[@"series_raw_url"] = ser[@"raw_url"];
+        g[@"series_truncated"] = @([ser[@"truncated"] isKindOfClass:[NSNumber class]] && [ser[@"truncated"] boolValue]);
+    }
     return g;
 }
 
@@ -320,7 +327,7 @@ static NSString *RTUrlKey(NSString *url)
         id files = o[@"files"];
         if (![files isKindOfClass:[NSDictionary class]]) continue;
         if (files[RTSyncGistFileName]) return o[@"id"];
-        if ((files[RTSyncTracksFileName] || files[RTSyncPodcastFileName]) && !tracksOnly) tracksOnly = o[@"id"];
+        if ((files[RTSyncTracksFileName] || files[RTSyncPodcastFileName] || files[RTSyncSeriesFileName]) && !tracksOnly) tracksOnly = o[@"id"];
     }
     return tracksOnly;
 }
@@ -337,11 +344,17 @@ static NSString *RTUrlKey(NSString *url)
 
 + (NSData *)gistBody:(NSString *)content tracks:(NSString *)tracks podcast:(NSString *)podcast create:(BOOL)create
 {
+    return [self gistBody:content tracks:tracks podcast:podcast series:nil create:create];
+}
+
++ (NSData *)gistBody:(NSString *)content tracks:(NSString *)tracks podcast:(NSString *)podcast series:(NSString *)series create:(BOOL)create
+{
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
     NSMutableDictionary *files = [NSMutableDictionary dictionary];
     if (content) files[RTSyncGistFileName] = @{ @"content": content };
     if (tracks) files[RTSyncTracksFileName] = @{ @"content": tracks };
     if (podcast) files[RTSyncPodcastFileName] = @{ @"content": podcast };
+    if (series) files[RTSyncSeriesFileName] = @{ @"content": series };
     d[@"files"] = files;
     if (create) {
         d[@"description"] = kGistDescription;
@@ -491,6 +504,11 @@ static NSString *RTUrlKey(NSString *url)
     return [[favoritesPath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"podcast-stato.json"];
 }
 
++ (NSString *)seriesStatePathFor:(NSString *)favoritesPath
+{
+    return [[favoritesPath stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"serie-stato.json"];
+}
+
 + (NSDictionary *)runWithToken:(NSString *)token gistId:(NSString *)gistId path:(NSString *)path basePath:(NSString *)basePath
                  favoritesPath:(NSString *)favoritesPath error:(NSString **)error
 {
@@ -588,13 +606,27 @@ static NSString *RTUrlKey(NSString *url)
                                             : mergedPodcasts.positions.count + mergedPodcasts.done.count + mergedPodcasts.queue.count > 0;
     result[@"podcastJSON"] = [mergedPodcasts dataRepresentation];
 
+    // serie TV: seguite e viste, unite con quelle del sito delle serie (le salva l'app)
+    NSString *remoteSeriesText = gist[@"series_content"];
+    NSData *remoteSeriesData = [remoteSeriesText dataUsingEncoding:NSUTF8StringEncoding];
+    if (remoteSeriesText && [gist[@"series_truncated"] boolValue] && gist[@"series_raw_url"]) {
+        remoteSeriesData = [self send:@"GET" url:gist[@"series_raw_url"] token:token body:nil status:NULL error:&e];
+        if (!remoteSeriesData) { *error = e; return nil; }
+    }
+    RTSeriesState *remoteSeries = [RTSeriesState stateFromData:remoteSeriesData];
+    RTSeriesState *localSeries = [RTSeriesState stateFromData:[NSData dataWithContentsOfFile:[self seriesStatePathFor:favoritesPath]]];
+    RTSeriesState *mergedSeries = [RTSeriesState merge:localSeries with:remoteSeries];
+    BOOL uploadSeries = remoteSeriesText ? ![mergedSeries isSameAs:remoteSeries] : mergedSeries.follow.count + mergedSeries.seen.count > 0;
+    result[@"seriesJSON"] = [mergedSeries dataRepresentation];
+
     BOOL uploadStations = !remoteText || ![[self canonical:merged] isEqualToString:[self canonical:[self sharedList:remote]]];
-    if (uploadStations || uploadTracks || uploadPodcasts) {
+    if (uploadStations || uploadTracks || uploadPodcasts || uploadSeries) {
         NSString *url = [kApiGists stringByAppendingFormat:@"/%@", gist[@"id"]];
         if (![self send:@"PATCH" url:url token:token
                    body:[self gistBody:uploadStations ? [self stringFromData:mergedData] : nil
                                 tracks:uploadTracks ? [self stringFromData:[mergedTracks dataRepresentation]] : nil
-                               podcast:uploadPodcasts ? [self stringFromData:[mergedPodcasts dataRepresentation]] : nil create:NO]
+                               podcast:uploadPodcasts ? [self stringFromData:[mergedPodcasts dataRepresentation]] : nil
+                                series:uploadSeries ? [self stringFromData:[mergedSeries dataRepresentation]] : nil create:NO]
                  status:NULL error:&e]) { *error = e; return nil; }
         result[@"uploaded"] = @YES;
     }

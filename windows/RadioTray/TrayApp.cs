@@ -42,7 +42,16 @@ namespace RadioTray
         private List<PodcastShow> _podcastShows;
         private DateTime _podcastsLoadedAt;
         private Task _podcastsLoading;
-        private long _podcastsAddedAt;   // i podcast aggiunti dal sito (Scopri) com'erano all'ultimo caricamento
+        private long _podcastsAddedAt;
+        // serie TV del sito delle serie: catalogo, episodi delle serie seguite, stato condiviso (seguite, viste)
+        private SeriesState _seriesState = SeriesState.Parse(ReadText(AppPaths.Series));
+        private Dictionary<string, SeriesTitle> _seriesTitles;
+        private DateTime _seriesCatalogAt;
+        private readonly Dictionary<string, List<SeriesEpisode>> _seriesEpisodes = new Dictionary<string, List<SeriesEpisode>>();
+        private DateTime _seriesCheckedAt;
+        private bool _seriesLoading;
+        private static string SeriesKnownPath => Path.Combine(AppPaths.Folder, "serie-episodi-noti.json");
+        private Dictionary<string, object> _seriesKnown;   // {"known": {episodio: quando comparso (0 = c'era già)}, "checked": [serie], "notified": [episodi]}   // i podcast aggiunti dal sito (Scopri) com'erano all'ultimo caricamento
         private static string ReadText(string path) { try { return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null; } catch (Exception) { return null; } }
         private readonly Dictionary<string, (DateTime at, List<Episode> list)> _episodes = new Dictionary<string, (DateTime, List<Episode>)>();
         private bool _openedUrl;   // aperta con "Apri indirizzo…", non è nell'elenco
@@ -148,7 +157,7 @@ namespace RadioTray
             Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
             // avviso di nuova versione: un minuto dopo l'avvio, poi una volta al giorno (dal timer)
             var firstCheck = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
-            firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); LoadPodcasts(); };
+            firstCheck.Tick += (s, e) => { firstCheck.Stop(); firstCheck.Dispose(); CheckForUpdates(false); LoadPodcasts(); LoadSeries(); };
             firstCheck.Start();
             if (Program.JustUpdated)
             {
@@ -666,6 +675,7 @@ namespace RadioTray
             _menu.Items.Add(HistoryMenu());
             _menu.Items.Add(Item("Brani preferiti…", ShowFavorites));
             _menu.Items.Add(PodcastsMenu());
+            _menu.Items.Add(SeriesMenu());
             var np = Item("Finestra In riproduzione", ToggleNowPlaying);
             np.Checked = _nowPlaying != null && !_nowPlaying.IsDisposed && _nowPlaying.Visible;
             _menu.Items.Add(np);
@@ -1346,7 +1356,7 @@ namespace RadioTray
                 _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, now));
             }
             UpdateCurrentShow(now);
-            if (now.Second == 0 && now.Minute % 30 == 0) CheckForUpdates(false);   // ogni mezz'ora si guarda se è passato un giorno
+            if (now.Second == 0 && now.Minute % 30 == 0) { CheckForUpdates(false); LoadSeries(); }   // e i nuovi episodi delle serie seguite   // ogni mezz'ora si guarda se è passato un giorno
             if ((now - _lastAlarmCheck).TotalSeconds >= 15)
             {
                 _lastAlarmCheck = now;
@@ -1740,6 +1750,14 @@ namespace RadioTray
                     if (!merged.Same(_podcastState)) { _podcastState = merged; SavePodcastState(false); }
                     if (_podcastShows != null && _podcastState.AddedAt != _podcastsAddedAt) LoadPodcasts(true);   // aggiunto o tolto un podcast dal sito
                 }
+                if (res.SeriesJson != null)
+                {
+                    // serie seguite ed episodi visti arrivati dal sito delle serie TV o dagli altri computer
+                    var merged = SeriesState.Merge(_seriesState, SeriesState.Parse(res.SeriesJson));
+                    bool newFollow = merged.Followed.Any(id => !_seriesEpisodes.ContainsKey(id));
+                    if (!merged.Same(_seriesState)) { _seriesState = merged; SaveSeriesState(false); }
+                    if (newFollow) LoadSeries(true);
+                }
                 if (res.TracksChanges != null)
                 {
                     // brani preferiti arrivati dal sito o dagli altri computer
@@ -2115,6 +2133,188 @@ namespace RadioTray
             Log.Write($"Riascolto «{episode.Title}»");
             Play();
         }
+
+        #region Serie TV (dal sito delle serie TV e da RaiPlay)
+
+        private void SaveSeriesState(bool important)
+        {
+            try { Ui.WriteText(AppPaths.Series, _seriesState.ToJson()); }
+            catch (Exception e) { Log.Write("Stato delle serie non salvato: " + e.Message); }
+            if (important && SyncEnabled && _nextSync > DateTime.Now.AddSeconds(10)) _nextSync = DateTime.Now.AddSeconds(10);
+        }
+
+        private Dictionary<string, object> SeriesKnown()
+        {
+            if (_seriesKnown != null) return _seriesKnown;
+            try { _seriesKnown = Json.Parse(ReadText(SeriesKnownPath) ?? "{}") as Dictionary<string, object>; } catch (Json.JsonException) { }
+            _seriesKnown = _seriesKnown ?? new Dictionary<string, object>();
+            foreach (var k in new[] { "known" }) if (!(_seriesKnown.TryGetValue(k, out var v) && v is Dictionary<string, object>)) _seriesKnown[k] = new Dictionary<string, object>();
+            foreach (var k in new[] { "checked", "notified" }) if (!(_seriesKnown.TryGetValue(k, out var v) && v is List<object>)) _seriesKnown[k] = new List<object>();
+            return _seriesKnown;
+        }
+
+        /// <summary>Uscito da poco (dopo il primo controllo della serie su questo computer) e non ancora visto.</summary>
+        private bool SeriesIsNew(SeriesEpisode e)
+        {
+            var known = (Dictionary<string, object>)SeriesKnown()["known"];
+            return !_seriesState.IsSeen(e.Id) && known.TryGetValue(e.Id, out var t) && t is double ms && ms > 0
+                   && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - ms < 30L * 86400000;
+        }
+
+        private static async Task<string> GetText(string url, int seconds)
+        {
+            using (var r = await Net.GetHeadersAsync(new Uri(url), false, TimeSpan.FromSeconds(seconds), CancellationToken.None).ConfigureAwait(false))
+            {
+                if (!r.IsSuccessStatusCode) throw new NetException($"HTTP {(int)r.StatusCode}");
+                return await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Catalogo (al massimo ogni 6 ore) ed episodi delle serie seguite da RaiPlay; con notify, una notifica per gli
+        /// episodi comparsi dopo il controllo precedente.
+        /// </summary>
+        private void LoadSeries(bool notify = true)
+        {
+            if (_seriesLoading) return;
+            var followed = _seriesState.Followed.ToList();
+            if (followed.Count == 0 && _seriesTitles != null) return;
+            _seriesLoading = true;
+            bool needCatalog = _seriesTitles == null || DateTime.UtcNow - _seriesCatalogAt > TimeSpan.FromHours(6);
+            var titlesBefore = _seriesTitles;
+            Task.Run(async () =>
+            {
+                var titles = needCatalog ? SeriesLibrary.ParseCatalog(await GetText(SeriesLibrary.CatalogUrl, 30).ConfigureAwait(false)) ?? titlesBefore : titlesBefore;
+                var episodes = new Dictionary<string, List<SeriesEpisode>>();
+                string problem = null;
+                foreach (var id in followed)
+                {
+                    if (titles == null || !titles.TryGetValue(id, out var t)) continue;
+                    var list = new List<SeriesEpisode>();
+                    foreach (var path in t.SetPaths)
+                    {
+                        try { list.AddRange(SeriesLibrary.ParseSet(await GetText(SeriesLibrary.RaiPlay + path, 20).ConfigureAwait(false), id) ?? new List<SeriesEpisode>()); }
+                        catch (Exception e) { problem = e.Message; }
+                    }
+                    if (list.Count > 0) episodes[id] = list;
+                }
+                return (titles, episodes, problem);
+            }).ContinueWith(task =>
+            {
+                _seriesLoading = false;
+                if (task.IsFaulted) { Log.Write("Serie TV: catalogo non scaricato: " + task.Exception?.GetBaseException().Message); return; }
+                var (titles, episodes, problem) = task.Result;
+                if (problem != null) Log.Write("Serie TV: RaiPlay non risponde per qualche stagione: " + problem);
+                if (titles != null && needCatalog) { _seriesTitles = titles; _seriesCatalogAt = DateTime.UtcNow; }
+                _seriesCheckedAt = DateTime.UtcNow;
+                var data = SeriesKnown();
+                var known = (Dictionary<string, object>)data["known"];
+                var checkedIds = (List<object>)data["checked"];
+                var notified = (List<object>)data["notified"];
+                double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var fresh = new List<SeriesEpisode>();
+                foreach (var kv in episodes)
+                {
+                    _seriesEpisodes[kv.Key] = kv.Value;
+                    bool firstTime = !checkedIds.Contains(kv.Key);
+                    foreach (var e in kv.Value) if (!known.ContainsKey(e.Id)) known[e.Id] = firstTime ? 0.0 : now;
+                    if (firstTime) checkedIds.Add(kv.Key);
+                    fresh.AddRange(kv.Value.Where(SeriesIsNew).Where(e => !notified.Contains(e.Id)));
+                }
+                foreach (var e in fresh) notified.Add(e.Id);
+                if (notified.Count > 500) notified.RemoveRange(0, notified.Count - 500);
+                try { Ui.WriteText(SeriesKnownPath, Json.Write(data)); } catch (Exception e) { Log.Write("Episodi noti non salvati: " + e.Message); }
+                if (!notify || fresh.Count == 0) return;
+                var first = fresh[0];
+                string name = _seriesTitles != null && _seriesTitles.TryGetValue(first.TitleId, out var st) ? st.Title : "Serie TV";
+                Notify(fresh.Count == 1 ? "Nuovo episodio: " + name : $"{fresh.Count} episodi nuovi delle serie che segui",
+                       fresh.Count == 1 ? first.Label + " (clic: guardalo su RaiPlay)" : string.Join(", ", fresh.Take(3).Select(e => e.Label)), ToolTipIcon.Info, force: true);
+                _balloonUrl = fresh.Count == 1 ? first.Url : SeriesLibrary.SiteUrl;
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>📺 Serie TV: nuovi episodi e un sottomenu per ogni serie seguita (si seguono sul sito delle serie TV).</summary>
+        private ToolStripMenuItem SeriesMenu()
+        {
+            var menu = new ToolStripMenuItem("📺 Serie TV");
+            menu.DropDownItems.Add(Item("Caricamento…", null, false));
+            menu.DropDownOpening += (s, e) =>
+            {
+                if (_seriesTitles == null || DateTime.UtcNow - _seriesCheckedAt > TimeSpan.FromMinutes(30)) LoadSeries(false);
+                FillSeriesMenu(menu);
+            };
+            return menu;
+        }
+
+        private void FillSeriesMenu(ToolStripMenuItem menu)
+        {
+            menu.DropDownItems.Clear();
+            var followed = _seriesState.Followed.Where(id => _seriesTitles != null && _seriesTitles.ContainsKey(id)).ToList();
+            if (_seriesTitles == null)
+                menu.DropDownItems.Add(Item(_seriesLoading ? "Caricamento… (riapri il menu tra poco)" : "Catalogo non scaricato (riprova tra poco)", null, false));
+            else if (followed.Count == 0)
+                menu.DropDownItems.Add(Item("Non segui ancora niente: premi «+ Segui» sul sito", null, false));
+            else
+            {
+                var fresh = followed.Where(_seriesEpisodes.ContainsKey).SelectMany(id => _seriesEpisodes[id]).Where(SeriesIsNew).ToList();
+                if (fresh.Count > 0)
+                {
+                    menu.DropDownItems.Add(Item($"Nuovi episodi ({fresh.Count})", null, false));
+                    foreach (var e in fresh.Take(15)) menu.DropDownItems.Add(SeriesEpisodeItem(e, true));
+                    menu.DropDownItems.Add(new ToolStripSeparator());
+                }
+                foreach (var id in followed)
+                {
+                    var t = _seriesTitles[id];
+                    _seriesEpisodes.TryGetValue(id, out var eps);
+                    eps = eps ?? new List<SeriesEpisode>();
+                    int seen = eps.Count(e => _seriesState.IsSeen(e.Id));
+                    var sub = new ToolStripMenuItem(Escape(t.Title) + (eps.Count > 0 ? $"   (visti {seen} di {eps.Count})" : ""));
+                    var next = SeriesLibrary.Next(t, eps, _seriesState);
+                    if (eps.Count == 0) sub.DropDownItems.Add(Item(_seriesLoading ? "Caricamento…" : "Episodi non letti da RaiPlay", null, false));
+                    else if (next == null) sub.DropDownItems.Add(Item("✓ Hai visto tutto quello che c'è su RaiPlay", null, false));
+                    else
+                    {
+                        sub.DropDownItems.Add(Item(t.Kind == "serie" ? "Prossimo episodio" : "Ultima puntata da vedere", null, false));
+                        sub.DropDownItems.Add(SeriesEpisodeItem(next, false));
+                        // gli altri episodi della stessa stagione (per le serie) o le ultime puntate (per i programmi)
+                        var around = t.Kind == "serie" ? eps.Where(e => e.Season == next.Season).ToList() : eps.Take(15).ToList();
+                        if (around.Count > 1)
+                        {
+                            sub.DropDownItems.Add(new ToolStripSeparator());
+                            foreach (var e in around.Take(30)) sub.DropDownItems.Add(SeriesEpisodeItem(e, false));
+                        }
+                    }
+                    sub.DropDownItems.Add(new ToolStripSeparator());
+                    string page = SeriesLibrary.SiteUrl + "#t=" + Uri.EscapeDataString(id);
+                    sub.DropDownItems.Add(Item("Scheda sul sito delle serie TV", () => Ui.OpenInBrowser(page)));
+                    menu.DropDownItems.Add(sub);
+                }
+            }
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            var site = Item("Apri il sito delle serie TV", () => Ui.OpenInBrowser(SeriesLibrary.SiteUrl));
+            site.ToolTipText = "Catalogo delle serie italiane e dei programmi di RaiPlay: «+ Segui» per averli qui";
+            menu.DropDownItems.Add(site);
+        }
+
+        /// <summary>Un episodio: sottomenu con "Guarda su RaiPlay" e "Segna come visto".</summary>
+        private ToolStripMenuItem SeriesEpisodeItem(SeriesEpisode e, bool withTitle)
+        {
+            string name = withTitle && _seriesTitles != null && _seriesTitles.TryGetValue(e.TitleId, out var t) ? t.Title + " · " : "";
+            bool seen = _seriesState.IsSeen(e.Id);
+            string mark = seen ? "✓ " : SeriesIsNew(e) ? "● " : "";
+            var item = new ToolStripMenuItem(Escape(TrackInfo.Truncate(mark + name + e.Label, 80)) + (e.Duration.Length > 0 ? "  (" + e.Duration + ")" : ""));
+            string url = e.Url, id = e.Id;
+            item.DropDownItems.Add(Item("▶ Guarda su RaiPlay", () => Ui.OpenInBrowser(url)));
+            item.DropDownItems.Add(Item(seen ? "↺ Segna da vedere" : "✓ Segna come visto", () =>
+            {
+                _seriesState.SetSeen(id, !_seriesState.IsSeen(id), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                SaveSeriesState(true);
+            }));
+            return item;
+        }
+
+        #endregion
 
         #region Podcast (dal sito dei podcast)
 
