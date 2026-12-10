@@ -1,6 +1,6 @@
 # Piano: sito delle serie TV italiane di RaiPlay
 
-Stato: **fasi 1 e 2 fatte** (catalogo e schede di serie italiane e programmi; segui, visti, "Le mie serie", sincronizzazione; 10 dicembre 2026). Fasi 3–4 da fare.
+Stato: **fasi 1, 2 e 3 fatte** (catalogo e schede; segui, visti, "Le mie serie", sincronizzazione; avvisi dei nuovi episodi; 10 dicembre 2026). Fase 4 (nell'app) da fare.
 Pagina di partenza: <https://www.raiplay.it/serieitaliane>
 
 ## In breve

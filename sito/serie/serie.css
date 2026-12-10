@@ -63,3 +63,8 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 .minenext .ep { border: 0; padding: 0; margin-top: 4px; background: transparent; }
 .syncline { margin-left: auto; }
 .syncerr { color: #b91c1c; }
+
+/* fase 3: avvisi */
+.badge { display: inline-block; min-width: 1.4em; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 12px; text-align: center; }
+.tabs button[aria-selected="true"] .badge { background: var(--bg); color: var(--accent); }
+#alerts input { width: auto; margin: 0 4px 0 0; vertical-align: middle; }

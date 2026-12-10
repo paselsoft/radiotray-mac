@@ -27,9 +27,9 @@ const epId = e => String(e.id || e.path_id || "").replace(/^ContentItem-/, "");
 
 // episodi di una stagione: da RaiPlay, tenuti un'ora in questo browser (solo i campi che servono)
 const setCache = new Map();
-async function episodesOf(path) {
+async function episodesOf(path, maxAge = 3600000) {
   const hit = setCache.get(path) || load("tv-set:" + path, null);
-  if (hit && Date.now() - hit.t < 3600000) { setCache.set(path, hit); return hit.items; }
+  if (hit && Date.now() - hit.t < maxAge) { setCache.set(path, hit); return hit.items; }
   const res = await fetch(RAI + path);
   if (!res.ok) throw new Error("RaiPlay ha risposto " + res.status);
   const items = ((await res.json()).items || []).map(e => ({
@@ -44,12 +44,13 @@ async function episodesOf(path) {
 }
 
 // gli episodi da seguire di un titolo: per le serie tutte le stagioni (in ordine), per i programmi le puntate più recenti
-async function followedEpisodes(id) {
+async function followedEpisodes(id, maxAge) {
   const t = catalog.titles[id];
   if (!t || !t.blocks.length) return [];
   const [bi] = defaultSet(t);
   const sets = t.kind === "serie" ? t.blocks[bi].sets : t.blocks[bi].sets.slice(0, 1);
-  const lists = await Promise.all(sets.map(s => episodesOf(s.path).catch(() => [])));
+  // per le serie le stagioni vecchie non cambiano: si rilegge spesso solo l'ultima
+  const lists = await Promise.all(sets.map((s, i) => episodesOf(s.path, i === sets.length - 1 || t.kind !== "serie" ? maxAge : undefined).catch(() => [])));
   const items = lists.flat().map(e => ({ ...e, title: id }));
   // episodi mai visti prima su questo dispositivo: "nuovi" se arrivati dopo il primo controllo della serie
   const now = Date.now();
@@ -240,6 +241,63 @@ async function renderMine() {
     + `<h2 class="sub">Le mie serie e i miei programmi (${ids.length})</h2>${rows.join("")}`;
 }
 
+// --- avvisi: una notifica del browser per ogni episodio nuovo delle serie seguite (con il sito aperto) ---
+const ALERT_EVERY = 30 * 60000;   // ogni mezz'ora si guarda su RaiPlay
+const notified = new Set(load("tv-notified", []));
+const alertsOn = () => load("tv-alerts", false) && "Notification" in window && Notification.permission === "granted";
+const freshEpisodes = eps => eps.filter(e => !isSeen(e.id) && known[e.id] > 0 && Date.now() - known[e.id] < 30 * 86400000);
+
+async function checkNew(quiet = false) {
+  const ids = Object.keys(state.follow).filter(id => following(id) && catalog.titles[id]);
+  if (!ids.length) { updateBadge(0); return; }
+  const all = (await Promise.all(ids.map(id => followedEpisodes(id, ALERT_EVERY - 60000).catch(() => [])))).flat();
+  const fresh = freshEpisodes(all);
+  updateBadge(fresh.length);
+  const todo = fresh.filter(e => !notified.has(e.id));
+  for (const e of todo) notified.add(e.id);
+  save("tv-notified", [...notified].slice(-500));
+  if (quiet || !alertsOn() || !todo.length) return;
+  // al massimo tre notifiche alla volta; le altre in una sola
+  for (const e of todo.slice(0, 3)) {
+    const t = catalog.titles[e.title];
+    const n = new Notification("Nuovo episodio: " + (t ? t.title : "serie seguita"), { body: epTitle(e), tag: "tv-" + e.id,
+      icon: e.image ? img(e.image, 200) : undefined });
+    n.onclick = () => { window.focus(); location.hash = "#t=" + encodeURIComponent(e.title); n.close(); };
+  }
+  if (todo.length > 3) {
+    const n = new Notification(`Altri ${todo.length - 3} episodi nuovi`, { body: "Delle serie e dei programmi che segui", tag: "tv-altri" });
+    n.onclick = () => { window.focus(); history.pushState(null, "", location.pathname); select("mie"); n.close(); };
+  }
+  if (!document.getElementById("mie").hidden) renderMine();
+}
+
+// il numero degli episodi nuovi nel titolo della scheda del browser e sulla scheda "Le mie serie"
+function updateBadge(n) {
+  document.title = n ? `(${n}) Serie TV` : "Serie TV";
+  const tab = document.querySelector('.tabs button[data-view="mie"]');
+  if (tab) tab.innerHTML = "Le mie serie" + (n ? ` <span class="badge">${n}</span>` : "");
+}
+
+function renderAlerts() {
+  const el = document.getElementById("alerts");
+  if (!el) return;
+  if (!("Notification" in window)) { el.innerHTML = `<span class="hint">Questo browser non mostra notifiche</span>`; return; }
+  const denied = Notification.permission === "denied";
+  el.innerHTML = `<label class="hint" title="Con il sito aperto (anche in un'altra scheda) si controlla RaiPlay ogni mezz'ora">
+    <input type="checkbox" id="alertBox"${alertsOn() ? " checked" : ""}${denied ? " disabled" : ""}> 🔔 Avvisami dei nuovi episodi</label>
+    ${denied ? `<span class="hint">(notifiche bloccate nelle impostazioni del browser per questo sito)</span>` : ""}`;
+  const box = document.getElementById("alertBox");
+  if (box) box.addEventListener("change", async () => {
+    if (box.checked && Notification.permission === "default") await Notification.requestPermission();
+    save("tv-alerts", box.checked && Notification.permission === "granted");
+    if (alertsOn()) {
+      await checkNew(true);   // gli episodi nuovi di adesso si vedono già nella pagina: niente notifiche per quelli
+      new Notification("Avvisi attivi", { body: "Ti avviso quando esce un episodio nuovo delle serie che segui (con il sito aperto).", tag: "tv-on" });
+    }
+    renderAlerts();
+  });
+}
+
 // --- sincronizzazione nel Gist della chiave di GitHub (la stessa dei palinsesti e dei podcast) ---
 const GIST_FILE = "radiotray-serie.json", GIST_STATIONS = "radiotray-bookmarks.json";
 const sync = { busy: false, timer: null, due: 0, last: 0, status: "", error: "" };
@@ -332,7 +390,7 @@ function refresh() {
     if (follow) { follow.classList.toggle("on", following(id)); follow.textContent = following(id) ? "✓ La segui" : "+ Segui"; }
     if (eps && eps.dataset.path) loadSet(eps.dataset.path);   // dalla memoria: si ridisegna senza scaricare di nuovo
   }
-  if (!document.getElementById("mie").hidden) renderMine();
+  if (!document.getElementById("mie").hidden) renderMine();  checkNew(true);   // il numero dei nuovi (titolo e scheda) dopo un "visto"
 }
 
 // --- viste e indirizzo (#t=marefuori apre la scheda) ---
@@ -417,6 +475,10 @@ async function start() {
   syncNow();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); });
   setInterval(() => { if (!document.hidden && !sync.timer) scheduleSync(0); }, 120000);
+  // nuovi episodi: subito (senza notifiche per quelli già noti) e poi ogni mezz'ora, anche con la scheda in secondo piano
+  renderAlerts();
+  checkNew(false);   // gli episodi arrivati mentre il sito era chiuso: avvisati una volta sola (si ricordano)
+  setInterval(() => checkNew(false), ALERT_EVERY);
   route();
 }
 
