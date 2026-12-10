@@ -568,7 +568,8 @@ async function start() {
       refresh();
       return;
     }
-    const set = e.target.closest("[data-set]");
+    // (solo i pulsanti delle stagioni: anche la scheda ha data-set, la stagione aperta)
+    const set = e.target.closest("button[data-set]");
     if (set) {
       const box = document.getElementById("scheda");
       renderTitle(box.dataset.id, Number(box.dataset.block), Number(set.dataset.set));
