@@ -80,3 +80,10 @@ Ogni fase si pubblica da sola (per il sito basta il push su main).
 - Il nome e il posto del sito: `…/radiotray-mac/serie/`, con il collegamento dagli altri due siti come "📺 Serie TV".
 - Se aggiungere anche i **sottotitoli** (RaiPlay li pubblica in .srt: si potrebbero leggere nella scheda
   dell'episodio, per esempio per cercare una frase).
+
+## Dopo le quattro fasi
+
+- **Filtro per anno** (sito): il catalogo segna per ogni stagione gli anni in cui i suoi episodi sono stati pubblicati
+  su RaiPlay (dall'indirizzo degli episodi, `/video/2026/02/…`); nelle schede Serie italiane e Programmi il menu
+  "Anno" (in onda quest'anno, un anno, prima del 2015), combinabile con il genere; nella scheda la stagione di quell'anno
+  e "Solo le stagioni del …". Il catalogo legge circa 2.200 stagioni ogni notte (circa 3 minuti).

@@ -33,11 +33,13 @@
       <div id="mineList"></div>
     </section>
     <section id="serie" class="view" aria-label="Serie italiane">
-      <div class="toolbar"><label class="hint">Genere <select id="genreSerie"></select></label></div>
+      <div class="toolbar"><label class="hint">Genere <select id="genreSerie"></select></label>
+        <label class="hint" title="Anni in cui la serie ha avuto episodi pubblicati su RaiPlay">Anno <select id="yearSerie"></select></label></div>
       <div id="serieList"></div>
     </section>
     <section id="programmi" class="view" hidden aria-label="Programmi">
-      <div class="toolbar"><label class="hint">Genere <select id="genreProgrammi"></select></label></div>
+      <div class="toolbar"><label class="hint">Genere <select id="genreProgrammi"></select></label>
+        <label class="hint" title="Anni in cui il programma ha avuto puntate pubblicate su RaiPlay">Anno <select id="yearProgrammi"></select></label></div>
       <div id="programmiList"></div>
     </section>
     <section id="cerca" class="view" hidden aria-label="Cerca">
@@ -52,6 +54,7 @@
       Gli episodi si guardano su RaiPlay (spesso serve l'accesso con il proprio account, e solo dall'Italia).
       Serie seguite ed episodi visti restano in questo browser e, con la chiave di GitHub del sito dei palinsesti,
       si sincronizzano fra i dispositivi.
+      L'anno è quello in cui gli episodi sono stati pubblicati su RaiPlay (di solito coincide con la messa in onda).
       <span id="generated"></span></p>
   </footer>
   <script src="serie.js"></script>

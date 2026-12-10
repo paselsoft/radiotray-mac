@@ -60,6 +60,20 @@ def fasce(kind, page):
     return out
 
 
+def set_years(path):
+    """Gli anni degli episodi di una stagione, dalla data di pubblicazione su RaiPlay nel loro indirizzo (/video/2026/02/…)."""
+    try:
+        items = get(path).get("items") or []
+    except Exception:  # noqa: BLE001 - una stagione che non risponde resta senza anni
+        return []
+    years = set()
+    for it in items:
+        m = re.search(r"/video/(\d{4})/", it.get("path_id") or it.get("weblink") or "")
+        if m:
+            years.add(int(m.group(1)))
+    return sorted(years)
+
+
 def title(kind, sid):
     d = get("/programmi/%s.json" % sid)
     info = d.get("program_info") or {}
@@ -70,6 +84,12 @@ def title(kind, sid):
                 for s in b.get("sets") or [] if (s.get("path_id") or "").startswith("/programmi/")]
         if sets:
             blocks.append({"name": clean(b.get("name")) or "Video", "sets": sets})
+    # anni di ogni stagione (per il filtro "Anno" del sito) e, per il titolo, tutti gli anni in cui ha avuto episodi
+    all_years = set()
+    for b in blocks:
+        for s in b["sets"]:
+            s["years"] = set_years(s["path"])
+            all_years.update(s["years"])
     genres = [clean(g.get("name")) for g in info.get("genres") or [] if isinstance(g, dict) and g.get("name")]
     return {
         "kind": kind,
@@ -85,6 +105,7 @@ def title(kind, sid):
         "description": clean(info.get("description"), 700),
         "image": image(info.get("images"), "landscape", "landscape43", "square"),
         "seasons": info.get("seasons_number") or None,
+        "years": sorted(all_years),
         "blocks": blocks,
     }
 
@@ -111,7 +132,7 @@ def main():
                 time.sleep(2)
         return sid, None
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for sid, t in pool.map(one, wanted.items()):
             if t and t["title"]:
                 titles[sid] = t

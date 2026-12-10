@@ -68,3 +68,8 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 .badge { display: inline-block; min-width: 1.4em; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 12px; text-align: center; }
 .tabs button[aria-selected="true"] .badge { background: var(--bg); color: var(--accent); }
 #alerts input { width: auto; margin: 0 4px 0 0; vertical-align: middle; }
+
+/* filtro per anno */
+.sets button.inyear { border-color: var(--accent); }
+.onlyyear { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0 10px; }
+.onlyyear input { width: auto; margin: 0; }

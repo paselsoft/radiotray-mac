@@ -60,11 +60,23 @@ async function followedEpisodes(id, maxAge) {
   return items;
 }
 
+// --- anni: quelli in cui un titolo (o una stagione) ha avuto episodi pubblicati su RaiPlay ---
+const THIS_YEAR = new Date().getFullYear();
+const OLD = 2015;   // "Prima del 2015"
+const yearsText = ys => !ys || !ys.length ? "" : ys[0] === ys[ys.length - 1] ? String(ys[0]) : `${ys[0]}–${ys[ys.length - 1]}`;
+// il valore del filtro ("", "2026", "old") → l'anno da cercare, oppure null per "tutti"
+function yearMatch(ys, value) {
+  if (!value) return true;
+  if (value === "old") return (ys || []).some(y => y < OLD);
+  return (ys || []).includes(Number(value));
+}
+const yearFilterOf = kind => load("tv-year-" + kind, "");
+
 // --- elenchi ---
 function card(id) {
   const t = catalog.titles[id];
   if (!t) return "";
-  const meta = [t.year, t.channel, t.genres[0]].filter(Boolean).join(" · ");
+  const meta = [yearsText(t.years) || t.year, t.seasons > 1 ? `${t.seasons} stagioni` : "", t.channel, t.genres[0]].filter(Boolean).join(" · ");
   return `<a class="card" href="#t=${encodeURIComponent(id)}">
     ${t.image ? `<img src="${esc(img(t.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">📺</span>`}
     <b>${esc(t.title)}</b><small>${esc(meta)}</small></a>`;
@@ -78,12 +90,16 @@ function genresOf(kind) {
 
 function renderKind(kind) {
   const list = document.getElementById(kind + "List"), select = document.getElementById(kind === "serie" ? "genreSerie" : "genreProgrammi");
-  const genre = select.value;
-  if (genre) {
-    // un genere: tutti i titoli di quel genere, in ordine alfabetico
-    const ids = Object.keys(catalog.titles).filter(id => catalog.titles[id].kind === kind && catalog.titles[id].genres.includes(genre))
-      .sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
-    list.innerHTML = `<section class="fascia"><h2>${esc(genre)} (${ids.length})</h2><div class="cards">${ids.map(card).join("")}</div></section>`;
+  const genre = select.value, year = yearFilterOf(kind);
+  if (genre || year) {
+    // genere e/o anno: tutti i titoli che corrispondono; con un anno, prima quelli usciti più di recente
+    const ids = Object.keys(catalog.titles).filter(id => {
+      const t = catalog.titles[id];
+      return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year);
+    }).sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
+    const label = [genre, year === "old" ? `prima del ${OLD}` : year === String(THIS_YEAR) ? `in onda nel ${year}` : year].filter(Boolean).join(" · ");
+    list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
+      : `<p class="hint">Nessun titolo.</p>`}</section>`;
     return;
   }
   // le fasce di RaiPlay (Top 10, Da non perdere, …), poi tutti i titoli dalla A alla Z
@@ -102,6 +118,16 @@ function fillGenres() {
     select.value = load("tv-genre-" + kind, "");
     if (select.selectedIndex < 0) select.value = "";
     select.addEventListener("change", () => { save("tv-genre-" + kind, select.value); renderKind(kind); });
+    // anno: quest'anno in cima, poi gli anni in cui c'è almeno un titolo, fino al 2015, poi "prima"
+    const yearSel = document.getElementById(kind === "serie" ? "yearSerie" : "yearProgrammi");
+    const years = new Set();
+    for (const t of Object.values(catalog.titles)) if (t.kind === kind) for (const y of t.years || []) if (y >= OLD && y <= THIS_YEAR) years.add(y);
+    yearSel.innerHTML = `<option value="">tutti</option><option value="${THIS_YEAR}">in onda quest'anno (${THIS_YEAR})</option>`
+      + [...years].filter(y => y !== THIS_YEAR).sort((a, b) => b - a).map(y => `<option>${y}</option>`).join("")
+      + `<option value="old">prima del ${OLD}</option>`;
+    yearSel.value = yearFilterOf(kind);
+    if (yearSel.selectedIndex < 0) yearSel.value = "";
+    yearSel.addEventListener("change", () => { save("tv-year-" + kind, yearSel.value); renderKind(kind); });
   }
 }
 
@@ -129,6 +155,14 @@ function defaultSet(t) {
   const bi = Math.max(0, t.blocks.findIndex(b => /episodi|puntate/i.test(b.name)));
   const sets = (t.blocks[bi] || { sets: [] }).sets;
   const si = t.kind === "serie" ? Math.max(0, sets.length - 1) : 0;
+  // con il filtro su un anno: la stagione di quell'anno (prima nel blocco degli episodi, poi negli altri)
+  const year = yearFilterOf(t.kind);
+  if (year) {
+    for (const b of [bi, ...t.blocks.map((x, i) => i).filter(i => i !== bi)]) {
+      const hits = t.blocks[b].sets.map((s, i) => i).filter(i => yearMatch(t.blocks[b].sets[i].years, year));
+      if (hits.length) return [b, t.kind === "serie" ? hits[hits.length - 1] : hits[0]];
+    }
+  }
   return [bi, si];
 }
 
@@ -137,7 +171,10 @@ function renderTitle(id, bi, si) {
   if (!t) { box.innerHTML = `<button class="back" data-back="1">← Indietro</button><p class="hint">Titolo non trovato nel catalogo.</p>`; return; }
   if (bi === undefined) [bi, si] = defaultSet(t);
   const block = t.blocks[bi], set = block && block.sets[si];
-  const meta = [t.typology, t.year, t.channel, t.seasons ? `${t.seasons} stagioni` : ""].filter(Boolean).join(" · ");
+  const meta = [t.typology, yearsText(t.years) || t.year, t.channel, t.seasons ? `${t.seasons} stagioni` : ""].filter(Boolean).join(" · ");
+  const year = yearFilterOf(t.kind), onlyYear = !!year && load("tv-only-year", false);
+  const yearName = year === "old" ? `prima del ${OLD}` : `del ${year}`;
+  const showSet = s => !onlyYear || yearMatch(s.years, year);
   const credits = [t.presenter && `Con ${t.presenter}`, t.actors && `Interpreti: ${t.actors}`, t.direction && `Regia: ${t.direction}`].filter(Boolean);
   box.innerHTML = `<button class="back" data-back="1">← ${lastView === "programmi" ? "Programmi" : lastView === "cerca" ? "Cerca" : "Serie italiane"}</button>
     <div class="head">
@@ -151,7 +188,9 @@ function renderTitle(id, bi, si) {
     </div>
     ${t.blocks.length ? `<div class="blocks">${t.blocks.length > 1 ? `<select id="blockSel" aria-label="Sezione">${t.blocks.map((b, i) =>
         `<option value="${i}"${i === bi ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select>` : `<b>${esc(block.name)}</b>`}
-      <div class="sets">${block.sets.map((s, i) => `<button data-set="${i}" aria-pressed="${i === si}">${esc(s.name)}${s.count ? ` (${s.count})` : ""}</button>`).join("")}</div></div>
+      ${year ? `<label class="hint onlyyear"><input type="checkbox" id="onlyYear"${onlyYear ? " checked" : ""}> Solo le stagioni ${esc(yearName)}</label>` : ""}
+      <div class="sets">${block.sets.map((s, i) => showSet(s) || i === si ? `<button data-set="${i}" aria-pressed="${i === si}"${yearMatch(s.years, year) && year ? ' class="inyear"' : ""}>${esc(s.name)}${
+        s.years && s.years.length && !/\d{4}/.test(s.name) ? ` · ${esc(yearsText(s.years))}` : ""}${s.count ? ` (${s.count})` : ""}</button>` : "").join("")}</div></div>
     <div id="eps" class="eps"><p class="hint">Caricamento degli episodi da RaiPlay…</p></div>`
     : `<p class="hint">Nessun episodio su RaiPlay.</p>`}`;
   box.dataset.id = id;
@@ -159,6 +198,8 @@ function renderTitle(id, bi, si) {
   box.dataset.set = si;
   const sel = document.getElementById("blockSel");
   if (sel) sel.addEventListener("change", () => renderTitle(id, Number(sel.value), defaultSetIn(t, Number(sel.value))));
+  const only = document.getElementById("onlyYear");
+  if (only) only.addEventListener("change", () => { save("tv-only-year", only.checked); renderTitle(id, bi, si); });
   if (set) loadSet(set.path);
 }
 const defaultSetIn = (t, bi) => t.kind === "serie" ? Math.max(0, t.blocks[bi].sets.length - 1) : 0;
