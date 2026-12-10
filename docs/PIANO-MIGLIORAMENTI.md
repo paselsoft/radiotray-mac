@@ -86,6 +86,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **53. Podcast di Scopri nell'app**: quelli aggiunti dal sito compaiono nel menu 🎧 Podcast, con le puntate da Apple Podcasts o Spreaker (1.41)
 - [x] **55. Serie TV nell'app** (fase 4 del sito delle serie): menu 📺 Serie TV con nuovi episodi, prossimo episodio, "visto" condiviso con il sito e avvisi (1.42)
 - [x] **56. Sito delle serie TV: filtro per anno** (anni di pubblicazione su RaiPlay di ogni stagione; "in onda quest'anno", stagione dell'anno scelto nella scheda)
+- [x] **57. Sito delle serie TV: preferiti** (☆ sulle locandine, "Solo preferiti" combinabile con genere, anno e ricerca, sincronizzati nel Gist)
 
 ## Da fare
 

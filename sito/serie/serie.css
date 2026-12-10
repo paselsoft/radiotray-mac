@@ -4,7 +4,7 @@
 .fascia { margin: 0 0 22px; }
 .fascia h2 { font-size: 16px; margin: 0 0 8px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left;
+.card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left;
         font: inherit; color: var(--text); padding: 0; display: flex; flex-direction: column; text-decoration: none; }
 .card:hover { border-color: var(--accent); }
 .card img, .card .noimg { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--block); display: block; }
@@ -73,3 +73,13 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 .sets button.inyear { border-color: var(--accent); }
 .onlyyear { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0 10px; }
 .onlyyear input { width: auto; margin: 0; }
+
+/* preferiti */
+.card .star { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 999px; border: 0; cursor: pointer;
+              background: rgba(0, 0, 0, .55); color: #fff; font-size: 18px; line-height: 32px; padding: 0; }
+.card .star.on { color: #fbbf24; }
+.card .star:hover { background: rgba(0, 0, 0, .75); }
+.favbtn { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.favbtn.on { border-color: #d97706; color: #b45309; }
+.favonly { display: inline-flex; align-items: center; gap: 4px; }
+.favonly input { width: auto; margin: 0; }

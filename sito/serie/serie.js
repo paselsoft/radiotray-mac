@@ -13,14 +13,15 @@ function load(key, fallback) { try { const v = localStorage.getItem(key); return
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* niente */ } }
 
 // --- stato: serie seguite ed episodi visti ({id: {on, t}}: per ogni voce vince la modifica più recente) ---
-const state = { follow: load("tv-follow", {}), seen: load("tv-seen", {}) };
+const state = { follow: load("tv-follow", {}), seen: load("tv-seen", {}), fav: load("tv-fav", {}) };
+const isFav = id => !!(state.fav[id] && state.fav[id].on);
 const known = load("tv-known", {});       // id dell'episodio → quando è comparso la prima volta (0 = c'era già)
 const checked = load("tv-checked", {});   // serie seguite già controllate almeno una volta su questo dispositivo
 const following = id => !!(state.follow[id] && state.follow[id].on);
 const isSeen = epId => !!(state.seen[epId] && state.seen[epId].on);
 function setFlag(map, key, on) { map[key] = { on, t: Date.now() }; saveState(); }
 function saveState() {
-  save("tv-follow", state.follow); save("tv-seen", state.seen);
+  save("tv-follow", state.follow); save("tv-seen", state.seen); save("tv-fav", state.fav);
   scheduleSync(4000);
 }
 const epId = e => String(e.id || e.path_id || "").replace(/^ContentItem-/, "");
@@ -77,10 +78,17 @@ function card(id) {
   const t = catalog.titles[id];
   if (!t) return "";
   const meta = [yearsText(t.years) || t.year, t.seasons > 1 ? `${t.seasons} stagioni` : "", t.channel, t.genres[0]].filter(Boolean).join(" · ");
-  return `<a class="card" href="#t=${encodeURIComponent(id)}">
+  return `<a class="card" href="#t=${encodeURIComponent(id)}">${starHtml(id)}
     ${t.image ? `<img src="${esc(img(t.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">📺</span>`}
     <b>${esc(t.title)}</b><small>${esc(meta)}</small></a>`;
 }
+
+// ☆/★ sulla locandina: un clic aggiunge o toglie dai preferiti (senza aprire la scheda)
+const starHtml = id => `<button type="button" class="star${isFav(id) ? " on" : ""}" data-fav="${esc(id)}" title="${isFav(id) ? "Togli dai preferiti" : "Aggiungi ai preferiti"}"
+  aria-label="${isFav(id) ? "Togli dai preferiti" : "Aggiungi ai preferiti"}">${isFav(id) ? "★" : "☆"}</button>`;
+const favOnly = where => load("tv-favonly-" + where, false);
+const favIds = kind => Object.keys(state.fav).filter(id => isFav(id) && catalog.titles[id] && (!kind || catalog.titles[id].kind === kind))
+  .sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
 
 function genresOf(kind) {
   const count = new Map();
@@ -90,22 +98,24 @@ function genresOf(kind) {
 
 function renderKind(kind) {
   const list = document.getElementById(kind + "List"), select = document.getElementById(kind === "serie" ? "genreSerie" : "genreProgrammi");
-  const genre = select.value, year = yearFilterOf(kind);
-  if (genre || year) {
+  const genre = select.value, year = yearFilterOf(kind), onlyFav = favOnly(kind);
+  if (genre || year || onlyFav) {
     // genere e/o anno: tutti i titoli che corrispondono; con un anno, prima quelli usciti più di recente
     const ids = Object.keys(catalog.titles).filter(id => {
       const t = catalog.titles[id];
-      return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year);
+      return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id));
     }).sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
-    const label = [genre, year === "old" ? `prima del ${OLD}` : year === String(THIS_YEAR) ? `in onda nel ${year}` : year].filter(Boolean).join(" · ");
+    const label = [onlyFav ? "★ Preferiti" : "", genre, year === "old" ? `prima del ${OLD}` : year === String(THIS_YEAR) ? `in onda nel ${year}` : year].filter(Boolean).join(" · ");
     list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
-      : `<p class="hint">Nessun titolo.</p>`}</section>`;
+      : `<p class="hint">${onlyFav && !favIds(kind).length ? "Nessun preferito: premi ☆ su una locandina o nella scheda." : "Nessun titolo."}</p>`}</section>`;
     return;
   }
   // le fasce di RaiPlay (Top 10, Da non perdere, …), poi tutti i titoli dalla A alla Z
   const all = Object.keys(catalog.titles).filter(id => catalog.titles[id].kind === kind)
     .sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
-  const fasce = catalog.fasce.filter(f => f.kind === kind).concat([{ name: `Tutti dalla A alla Z (${all.length})`, ids: all, all: true }]);
+  const favs = favIds(kind);
+  const fasce = (favs.length ? [{ name: `★ I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
+    .concat(catalog.fasce.filter(f => f.kind === kind), [{ name: `Tutti dalla A alla Z (${all.length})`, ids: all, all: true }]);
   list.innerHTML = fasce.map((f, i) => `<section class="fascia"><h2>${esc(f.name)}</h2>
     <div class="cards">${f.ids.slice(0, f.all ? 1e9 : FASCE_SHOWN).map(card).join("")}</div>
     ${!f.all && f.ids.length > FASCE_SHOWN ? `<button class="more" data-more="${kind}:${i}">Mostra tutti (${f.ids.length})</button>` : ""}</section>`).join("");
@@ -128,16 +138,25 @@ function fillGenres() {
     yearSel.value = yearFilterOf(kind);
     if (yearSel.selectedIndex < 0) yearSel.value = "";
     yearSel.addEventListener("change", () => { save("tv-year-" + kind, yearSel.value); renderKind(kind); });
+    const favBox = document.getElementById(kind === "serie" ? "favSerie" : "favProgrammi");
+    favBox.checked = favOnly(kind);
+    favBox.addEventListener("change", () => { save("tv-favonly-" + kind, favBox.checked); renderKind(kind); });
   }
 }
 
 function renderSearch() {
   const q = document.getElementById("q").value.trim().toLowerCase();
-  const out = document.getElementById("results");
-  if (q.length < 2) { out.innerHTML = `<p class="hint">Scrivi almeno due lettere.</p>`; return; }
+  const out = document.getElementById("results"), onlyFav = favOnly("cerca");
+  if (q.length < 2 && !onlyFav) { out.innerHTML = `<p class="hint">Scrivi almeno due lettere.</p>`; return; }
+  if (q.length < 2) {   // solo preferiti, senza testo: tutti i preferiti
+    const ids = favIds("");
+    out.innerHTML = ids.length ? ids.map(card).join("") : `<p class="hint">Nessun preferito: premi ☆ su una locandina o nella scheda.</p>`;
+    return;
+  }
   const words = q.split(/\s+/);
   const ids = Object.keys(catalog.titles).filter(id => {
     const t = catalog.titles[id];
+    if (onlyFav && !isFav(id)) return false;
     const text = [t.title, t.actors, t.presenter, t.direction, t.genres.join(" "), t.description, t.vanity].join(" ").toLowerCase();
     return words.every(w => text.includes(w));
   }).sort((a, b) => {
@@ -184,6 +203,7 @@ function renderTitle(id, bi, si) {
         ${t.description ? `<p>${esc(t.description)}</p>` : ""}
         ${credits.map(c => `<p class="credits">${esc(c)}</p>`).join("")}
         <div class="headact"><button type="button" class="follow${following(id) ? " on" : ""}" data-follow="${esc(id)}">${following(id) ? "✓ La segui" : "+ Segui"}</button>
+        <button type="button" class="favbtn${isFav(id) ? " on" : ""}" data-fav="${esc(id)}">${isFav(id) ? "★ Preferita" : "☆ Preferita"}</button>
         <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay ↗</a></div></div>
     </div>
     ${t.blocks.length ? `<div class="blocks">${t.blocks.length > 1 ? `<select id="blockSel" aria-label="Sezione">${t.blocks.map((b, i) =>
@@ -340,7 +360,7 @@ function renderAlerts() {
 }
 
 // --- sincronizzazione nel Gist della chiave di GitHub (la stessa dei palinsesti e dei podcast) ---
-const GIST_FILE = "radiotray-serie.json", GIST_STATIONS = "radiotray-bookmarks.json";
+const GIST_FILE = "radiotray-serie.json", FAV_FILE = "radiotray-serie-preferiti.json", GIST_STATIONS = "radiotray-bookmarks.json";
 const sync = { busy: false, timer: null, due: 0, last: 0, status: "", error: "" };
 const ghToken = () => load("gh-token", "");
 async function gh(method, path, body) {
@@ -386,10 +406,25 @@ async function syncNow() {
       if (found) gist = await gh("GET", "/gists/" + found.id);
     }
     const body = () => JSON.stringify({ follow: state.follow, seen: state.seen });
+    const favBody = () => JSON.stringify({ fav: state.fav });
     if (!gist) {
       gist = await gh("POST", "/gists", { description: "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)", public: false,
-                                          files: { [GIST_FILE]: { content: body() } } });
+                                          files: { [GIST_FILE]: { content: body() }, [FAV_FILE]: { content: favBody() } } });
     } else {
+      // preferiti: in un file a parte (le app leggono il file delle serie ma non conoscono i preferiti)
+      const ffile = gist.files[FAV_FILE];
+      let fremote = {};
+      if (ffile) {
+        let text = ffile.content;
+        if (ffile.truncated && ffile.raw_url) text = await (await fetch(ffile.raw_url)).text();
+        try { fremote = JSON.parse(text || "{}"); } catch (e) { fremote = {}; }
+      }
+      const favBefore = favBody();
+      state.fav = mergeFlags(state.fav, fremote.fav);
+      save("tv-fav", state.fav);
+      const favChanged = !ffile || favBody() !== JSON.stringify({ fav: mergeFlags({}, fremote.fav) });
+      if (favChanged && Object.keys(state.fav).length) await gh("PATCH", "/gists/" + gist.id, { files: { [FAV_FILE]: { content: favBody() } } });
+      if (favBefore !== favBody()) updateFavs();
       const file = gist.files[GIST_FILE];
       let remote = {};
       if (file) {
@@ -421,6 +456,23 @@ function renderSync() {
     return;
   }
   el.innerHTML = `<span class="hint${sync.error ? " syncerr" : ""}">${esc(sync.busy ? "Sincronizzazione…" : sync.error || sync.status || "Sincronizzazione attiva")}</span>`;
+}
+
+// preferiti cambiati: stelline, scheda aperta ed elenchi
+function updateFavs() {
+  for (const b of document.querySelectorAll("[data-fav]")) {
+    const on = isFav(b.dataset.fav);
+    b.classList.toggle("on", on);
+    b.textContent = b.classList.contains("favbtn") ? (on ? "★ Preferita" : "☆ Preferita") : (on ? "★" : "☆");
+    b.title = on ? "Togli dai preferiti" : "Aggiungi ai preferiti";
+    if (!b.classList.contains("favbtn")) b.setAttribute("aria-label", b.title);
+  }
+  // gli elenchi nascosti si ridisegnano subito; quello visibile solo se mostra i preferiti (per non far saltare la pagina)
+  for (const kind of ["serie", "programmi"]) {
+    const hidden = document.getElementById(kind).hidden;
+    if (hidden || favOnly(kind)) renderKind(kind);
+  }
+  if (!document.getElementById("cerca").hidden && favOnly("cerca")) renderSearch();
 }
 
 // dopo un cambio (qui o da un altro dispositivo): si ridisegna quello che si vede
@@ -468,6 +520,9 @@ async function start() {
     select(b.dataset.view);
   });
   document.getElementById("q").addEventListener("input", renderSearch);
+  const favCerca = document.getElementById("favCerca");
+  favCerca.checked = favOnly("cerca");
+  favCerca.addEventListener("change", () => { save("tv-favonly-cerca", favCerca.checked); renderSearch(); });
   document.addEventListener("click", e => {
     const more = e.target.closest("[data-more]");
     if (more) {
@@ -480,6 +535,14 @@ async function start() {
     if (e.target.closest("[data-back]")) {
       if (openedHere) history.back();   // si torna all'elenco, nello stesso punto
       else { history.pushState(null, "", location.pathname); select(lastView); }
+      return;
+    }
+    const fav = e.target.closest("[data-fav]");
+    if (fav) {
+      e.preventDefault();   // la stellina è dentro la locandina: non si apre la scheda
+      const id = fav.dataset.fav;
+      setFlag(state.fav, id, !isFav(id));
+      updateFavs();
       return;
     }
     const follow = e.target.closest("[data-follow]");

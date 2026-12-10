@@ -87,3 +87,6 @@ Ogni fase si pubblica da sola (per il sito basta il push su main).
   su RaiPlay (dall'indirizzo degli episodi, `/video/2026/02/…`); nelle schede Serie italiane e Programmi il menu
   "Anno" (in onda quest'anno, un anno, prima del 2015), combinabile con il genere; nella scheda la stagione di quell'anno
   e "Solo le stagioni del …". Il catalogo legge circa 2.200 stagioni ogni notte (circa 3 minuti).
+- **Preferiti** (sito): ☆/★ sulle locandine e "☆ Preferita" nella scheda; "★ Solo preferiti" in Serie italiane,
+  Programmi e Cerca (insieme a genere e anno); fascia "★ I tuoi preferiti" in cima. Sincronizzati in un file a parte
+  del Gist (`radiotray-serie-preferiti.json`), così le app, che riscrivono il file delle serie, non li toccano.
