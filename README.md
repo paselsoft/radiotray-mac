@@ -67,7 +67,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.39.0 | podcast nel menu (coda, nuove puntate, posizioni condivise con il sito dei podcast), Windows 0.26.0 | fatta (provata sul PC d'ufficio) |
 | 1.40.0 | barra della puntata nella finestra In riproduzione, posizione subito sul sito in pausa, Windows 0.27.0 | fatta (provata sul PC d'ufficio) |
 | 1.41.0 | podcast aggiunti dal sito con Scopri anche nel menu Podcast, Windows 0.28.0 | fatta (provata sul PC d'ufficio) |
-| 1.42.0 | serie TV di RaiPlay nel menu (prossimo episodio, visti, avvisi dei nuovi episodi), Windows 0.29.0 | in preparazione |
+| 1.42.0 | serie TV di RaiPlay nel menu (prossimo episodio, visti, avvisi dei nuovi episodi), Windows 0.29.0 | fatta (provata sul PC d'ufficio) |
 
 ## Scaricare
 

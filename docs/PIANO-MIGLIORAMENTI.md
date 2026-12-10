@@ -84,6 +84,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **51. Podcast nell'app**: menu 🎧 Podcast con coda, nuove puntate e un sottomenu per podcast (dal sito dei podcast); posizioni, ascoltate e coda condivise con il sito nel Gist (1.39)
 - [x] **52. Barra della puntata** nella finestra In riproduzione (trascinabile), posizione inviata al sito alla pausa (1.40)
 - [x] **53. Podcast di Scopri nell'app**: quelli aggiunti dal sito compaiono nel menu 🎧 Podcast, con le puntate da Apple Podcasts o Spreaker (1.41)
+- [x] **55. Serie TV nell'app** (fase 4 del sito delle serie): menu 📺 Serie TV con nuovi episodi, prossimo episodio, "visto" condiviso con il sito e avvisi (1.42)
 
 ## Da fare
 
@@ -91,7 +92,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
 
 ### Idee nuove
-- 🚧 **55. Serie TV nell'app** (fase 4 del sito delle serie): menu 📺 Serie TV con nuovi episodi, prossimo episodio, "visto" condiviso con il sito e avvisi (1.42)
 - 🚧 **54. Sito delle serie TV** (`sito/serie/`, piano in PIANO-SERIE-TV.md): fase 1, catalogo delle serie italiane e dei programmi di RaiPlay, schede con stagioni ed episodi e "Guarda su RaiPlay"; fase 2, "+ Segui", "✓ Visto", "Le mie serie" (prossimo episodio, nuovi episodi) e sincronizzazione nel Gist (`radiotray-serie.json`); fase 3, notifiche del browser per i nuovi episodi delle serie seguite (controllo ogni mezz'ora con il sito aperto) e il numero dei nuovi nel titolo della pagina
 - [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
 - [ ] **36. Palinsesti delle stazioni italiane che mancano**: m2o (sito non leggibile), Radio Siena (sito non raggiungibile); elenco in `palinsesti/STAZIONI.md`
