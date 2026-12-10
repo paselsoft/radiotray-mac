@@ -38,6 +38,16 @@ jobs:
           mkdir -p _site/podcast
           cp sito/podcast/index.html sito/podcast/podcast.js sito/podcast/podcast.css sito/podcast/manifest.webmanifest sito/podcast/podcast.json _site/podcast/
           python3 sito/podcast/feed.py sito/podcast/podcast.json _site/podcast/episodi.json || echo '{"podcasts": []}' > _site/podcast/episodi.json
+          # sito delle serie TV: il catalogo di RaiPlay si rilegge una volta al giorno (alle 6 UTC) o quando cambia il
+          # sito; le altre ore si tiene quello già pubblicato
+          mkdir -p _site/serie
+          cp sito/serie/index.html sito/serie/serie.js sito/serie/serie.css sito/serie/manifest.webmanifest _site/serie/
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(date -u +%H)" = "06" ] \
+             || ! curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json; then
+            python3 sito/serie/catalogo.py _site/serie/catalogo.json \
+              || curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
+              || echo '{"fasce": [], "titles": {}}' > _site/serie/catalogo.json
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

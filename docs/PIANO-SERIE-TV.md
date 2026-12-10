@@ -1,6 +1,6 @@
 # Piano: sito delle serie TV italiane di RaiPlay
 
-Stato: **solo piano, niente di implementato** (10 dicembre 2026).
+Stato: **fase 1 fatta** (catalogo e schede, serie italiane e programmi; 10 dicembre 2026). Fasi 2–4 da fare.
 Pagina di partenza: <https://www.raiplay.it/serieitaliane>
 
 ## In breve

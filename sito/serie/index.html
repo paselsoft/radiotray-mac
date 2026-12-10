@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serie TV</title>
+  <meta name="description" content="Le serie italiane e i programmi di RaiPlay: catalogo, stagioni ed episodi, con il collegamento per guardarli su RaiPlay.">
+  <meta name="theme-color" content="#14532d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icona.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="serie.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Serie TV</h1>
+      <a class="other" href="../">📻 Palinsesti radio</a>
+      <a class="other" href="../podcast/">🎧 Podcast</a>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Viste">
+      <button role="tab" data-view="serie" aria-selected="true">Serie italiane</button>
+      <button role="tab" data-view="programmi">Programmi</button>
+      <button role="tab" data-view="cerca">Cerca</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="serie" class="view" aria-label="Serie italiane">
+      <div class="toolbar"><label class="hint">Genere <select id="genreSerie"></select></label></div>
+      <div id="serieList"></div>
+    </section>
+    <section id="programmi" class="view" hidden aria-label="Programmi">
+      <div class="toolbar"><label class="hint">Genere <select id="genreProgrammi"></select></label></div>
+      <div id="programmiList"></div>
+    </section>
+    <section id="cerca" class="view" hidden aria-label="Cerca">
+      <div class="toolbar"><input id="q" type="search" placeholder="Titolo, attore, conduttore o argomento" autocomplete="off"></div>
+      <div id="results" class="cards"></div>
+    </section>
+    <section id="scheda" class="view" hidden aria-label="Scheda"></section>
+  </main>
+
+  <footer>
+    <p>Catalogo letto da RaiPlay una volta al giorno; stagioni ed episodi letti da RaiPlay quando apri una scheda.
+      Gli episodi si guardano su RaiPlay (spesso serve l'accesso con il proprio account, e solo dall'Italia).
+      <span id="generated"></span></p>
+  </footer>
+  <script src="serie.js"></script>
+</body>
+</html>
