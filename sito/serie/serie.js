@@ -361,7 +361,7 @@ async function renderMine() {
   const now = Date.now();
   const fresh = all.flat().filter(e => !isSeen(e.id) && known[e.id] > 0 && now - known[e.id] < 30 * 86400000)
     .sort((a, b) => known[b.id] - known[a.id]);
-  const hideDone = load("tv-hide-done", false);
+  const hideDone = load("tv-hide-done", false), compact = load("tv-compact", false), only = load("tv-mine-kind", "");
   const hidden = { serie: 0, programmi: 0 }, rows = { serie: [], programmi: [] };
   ids.forEach((id, i) => {
     const t = catalog.titles[id], eps = all[i];
@@ -374,10 +374,20 @@ async function renderMine() {
       next = eps.slice(last + 1).find(e => !isSeen(e.id)) || eps.find(e => !isSeen(e.id));
     } else next = eps.find(e => !isSeen(e.id));   // programmi: la puntata più recente non vista
     if (hideDone && eps.length && !next) { hidden[t.kind]++; return; }   // viste tutte: nascoste se richiesto
-    rows[t.kind].push(`<section class="mine">
-      <a class="minehead" href="#t=${encodeURIComponent(id)}">${t.image ? `<img src="${esc(img(t.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
-        <span><b>${esc(t.title)}</b><small>${eps.length ? `visti ${seenCount} di ${eps.length}` : "episodi non letti"}</small></span></a>
-      ${next ? `<div class="minenext"><div class="hint">${t.kind === "serie" ? "Prossimo episodio" : "Ultima puntata da vedere"}</div>${episodeHtml(next)}</div>`
+    const head = `<a class="minehead" href="#t=${encodeURIComponent(id)}">${t.image ? `<img src="${esc(img(t.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <span><b>${esc(t.title)}</b><small>${eps.length ? `visti ${seenCount} di ${eps.length}` : "episodi non letti"}</small></span></a>`;
+    const label = t.kind === "serie" ? "Prossimo episodio" : "Ultima puntata da vedere";
+    if (compact) {
+      // una riga per titolo: copertina piccola, nome, prossimo episodio e i due pulsanti
+      rows[t.kind].push(`<section class="mine compact">${head}
+        ${next ? `<div class="cnext" data-ep="${esc(next.id)}"><span class="hint">${label}:</span> <b>${esc(epTitle(next))}</b>
+          <span class="eact"><a class="watch" href="${esc(epLink(next))}" target="_blank" rel="noopener">▶ Guarda</a>
+          <button type="button" class="seenbtn" data-seen="${esc(next.id)}">✓ Visto</button></span></div>`
+          : `<div class="cnext hint">${eps.length ? "✓ Visto tutto" : ""}</div>`}</section>`);
+      return;
+    }
+    rows[t.kind].push(`<section class="mine">${head}
+      ${next ? `<div class="minenext"><div class="hint">${label}</div>${episodeHtml(next)}</div>`
              : `<p class="hint">${eps.length ? "✓ Hai visto tutto quello che c'è su RaiPlay." : ""}</p>`}</section>`);
   });
   // serie e programmi in due gruppi; un gruppo senza titoli seguiti non compare
@@ -388,8 +398,16 @@ async function renderMine() {
                                        : `${h} nascost${kind === "serie" ? "e" : "i"} perché vist${kind === "serie" ? "e" : "i"} tutt${kind === "serie" ? "e" : "i"}`}` : "";
     return `<h2 class="sub">${title} (${n}${hideNote})</h2>${rows[kind].join("") || `<p class="hint">Tutti visti.</p>`}`;
   };
-  box.innerHTML = (fresh.length ? `<h2 class="sub">Nuovi episodi (${fresh.length})</h2><div class="eps">${fresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
-    + group("serie", "📺 Le mie serie") + group("programmi", "🎙 I miei programmi");
+  // in cima: Tutto / Serie / Programmi (con quanti ne segui) e la vista compatta
+  const count = k => rows[k].length + hidden[k];
+  const seg = (v, text) => `<button type="button" data-minekind="${v}" aria-pressed="${only === v}">${text}</button>`;
+  const bar = `<div class="minebar"><div class="seg" role="group" aria-label="Mostra">${seg("", `Tutto (${count("serie") + count("programmi")})`)}${
+    seg("serie", `📺 Serie (${count("serie")})`)}${seg("programmi", `🎙 Programmi (${count("programmi")})`)}</div>
+    <label class="hint favonly"><input type="checkbox" id="compactBox"${compact ? " checked" : ""}> Vista compatta</label></div>`;
+  const shownFresh = fresh.filter(e => !only || (catalog.titles[e.title] || {}).kind === only);
+  box.innerHTML = bar + (shownFresh.length ? `<h2 class="sub">Nuovi episodi (${shownFresh.length})</h2><div class="eps">${shownFresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
+    + (only !== "programmi" ? group("serie", "📺 Le mie serie") : "") + (only !== "serie" ? group("programmi", "🎙 I miei programmi") : "");
+  document.getElementById("compactBox").addEventListener("change", e => { save("tv-compact", e.target.checked); renderMine(); });
 }
 
 // --- avvisi: una notifica del browser per ogni episodio nuovo delle serie seguite (con il sito aperto) ---
@@ -642,6 +660,8 @@ async function start() {
       updateFavs();
       return;
     }
+    const mk = e.target.closest("[data-minekind]");
+    if (mk) { save("tv-mine-kind", mk.dataset.minekind); renderMine(); return; }
     const follow = e.target.closest("[data-follow]");
     if (follow) {
       const id = follow.dataset.follow, on = !following(id);

@@ -87,3 +87,18 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 /* a che punto sei */
 .card .wbadge { display: inline-block; margin: -4px 10px 10px; font-size: 12px; color: var(--accent); font-weight: 600; }
 .card.watched img { opacity: .55; }
+
+/* Le mie serie: Tutto / Serie / Programmi e vista compatta */
+.minebar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; padding: 6px 14px; border: 0; background: transparent; color: var(--text); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.mine.compact { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px; margin-bottom: 8px; }
+.mine.compact .minehead { margin: 0; }
+.mine.compact .minehead img { width: 80px; }
+.mine.compact .minehead b { font-size: 15px; }
+.cnext { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-width: 0; }
+.cnext .eact { margin-top: 0; }
+@media (max-width: 760px) { .mine.compact { grid-template-columns: 1fr; } }
+.cnext .watch { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--accent); text-decoration: none; }
