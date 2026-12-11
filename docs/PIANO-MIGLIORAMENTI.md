@@ -89,6 +89,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **57. Sito delle serie TV: preferiti** (☆ sulle locandine, "Solo preferiti" combinabile con genere, anno e ricerca, sincronizzati nel Gist)
 - [x] **58. Pagina "Oggi"** (`sito/oggi/`): programmi ★ della radio di oggi, podcast da riprendere e nuove puntate, nuovi episodi delle serie seguite, in una pagina sola
 - [x] **59. Sito delle serie TV: ordinamento** (come RaiPlay, usciti di recente, A–Z, più stagioni)
+- [x] **60. Pagina "Oggi": In arrivo su Rai** (prima serata dei prossimi 7 giorni su Rai 1, 2 e 3 dalla guida TV di RaiPlay, con le serie seguite e i preferiti in evidenza; notizie sulle fiction da TV Sorrisi e Canzoni; `sito/oggi/inarrivo.py` ogni ora)
 
 ## Da fare
 

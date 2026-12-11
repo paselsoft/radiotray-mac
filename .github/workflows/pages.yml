@@ -41,6 +41,7 @@ jobs:
           # pagina "Oggi": radio, podcast e serie insieme (solo pagine, legge i dati degli altri siti)
           mkdir -p _site/oggi
           cp sito/oggi/index.html sito/oggi/oggi.js sito/oggi/oggi.css sito/oggi/manifest.webmanifest _site/oggi/
+          python3 sito/oggi/inarrivo.py _site/oggi/inarrivo.json || echo '{"prime": [], "news": []}' > _site/oggi/inarrivo.json
           # sito delle serie TV: il catalogo di RaiPlay si rilegge una volta al giorno (alle 6 UTC) o quando cambia il
           # sito; le altre ore si tiene quello già pubblicato
           mkdir -p _site/serie

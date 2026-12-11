@@ -149,6 +149,43 @@ async function renderSeries() {
     + `<h3>Prossimi da vedere</h3>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
 }
 
+// --- in arrivo: la prima serata della settimana su Rai 1, 2 e 3 (guida TV di RaiPlay) e le notizie sulle fiction ---
+let upcoming = { prime: [], news: [] };
+async function loadUpcoming() {
+  upcoming = await fetch("inarrivo.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({ prime: [], news: [] }));
+}
+const dayName = (iso, today) => {
+  if (iso === today) return "Stasera";
+  const d = new Date(iso + "T12:00:00Z");
+  if ((d - new Date(today + "T12:00:00Z")) / DAY === 1) return "Domani";
+  return new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(d);
+};
+// "stasera", "domani", "mar 15"
+const shortDay = (iso, today) => iso === today ? "stasera" : dayName(iso, today) === "Domani" ? "domani"
+  : new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z")).replace(".", "");
+function renderUpcoming() {
+  const box = document.getElementById("next"), today = rome().day;
+  const follow = load("tv-follow", {}), fav = load("tv-fav", {});
+  const mine = id => id && ((follow[id] && follow[id].on) || (fav[id] && fav[id].on));
+  const prime = (upcoming.prime || []).filter(e => e.date >= today);
+  const line = e => {
+    const what = e.episode && !/^puntata del/i.test(e.episode) && e.episode !== e.name ? ` <small>· ${esc(e.episode)}</small>` : "";
+    const name = e.program && catalog.titles[e.program] ? `<a href="../serie/#t=${encodeURIComponent(e.program)}">${esc(e.name)}</a>`
+               : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
+    return `<li class="${mine(e.program) ? "live" : ""}"><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
+      <span class="what">${mine(e.program) ? "★ " : ""}${name}${what}</span></li>`;
+  };
+  // in cima, se ci sono, le serie e i programmi che segui o che hai tra i preferiti
+  const yours = prime.filter(e => mine(e.program));
+  const days = [...new Set(prime.map(e => e.date))].slice(0, 4);
+  const news = (upcoming.news || []).slice(0, 5).map(n => `<li><span class="when">${n.date ? esc(new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(n.date))) : ""}</span>
+    <span class="what"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a></span></li>`).join("");
+  box.innerHTML = (yours.length ? `<h3>Le tue serie e i tuoi programmi</h3><ul class="list">${yours.map(e => line({ ...e, hour: shortDay(e.date, today) + " " + e.hour })).join("")}</ul>` : "")
+    + (days.length ? days.map(d => `<h3>${esc(dayName(d, today))}, prima serata</h3><ul class="list">${prime.filter(e => e.date === d).map(line).join("")}</ul>`).join("")
+                   : `<p class="hint">Guida TV non disponibile.</p>`)
+    + (news ? `<h3>Notizie sulle fiction <small>(TV Sorrisi e Canzoni)</small></h3><ul class="list">${news}</ul>` : "");
+}
+
 // --- avvio ---
 function tick() {
   document.getElementById("clock").textContent = rome().hhmm;
@@ -156,12 +193,14 @@ function tick() {
   renderPodcasts();
 }
 async function start() {
-  await Promise.all([loadRadios().catch(() => {}), loadPodcasts(), loadCatalog()]);
+  await Promise.all([loadRadios().catch(() => {}), loadPodcasts(), loadCatalog(), loadUpcoming()]);
   tick();
+  renderUpcoming();
   renderSeries();
   setInterval(tick, 60000);
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderSeries(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); } });
+  setInterval(() => loadUpcoming().then(renderUpcoming), 60 * 60000);
 }
 start();
