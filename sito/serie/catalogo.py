@@ -65,13 +65,14 @@ def set_years(path):
     try:
         items = get(path).get("items") or []
     except Exception:  # noqa: BLE001 - una stagione che non risponde resta senza anni
-        return []
-    years = set()
+        return [], ""
+    years, months = set(), set()
     for it in items:
-        m = re.search(r"/video/(\d{4})/", it.get("path_id") or it.get("weblink") or "")
+        m = re.search(r"/video/(\d{4})/(\d{2})/", it.get("path_id") or it.get("weblink") or "")
         if m:
             years.add(int(m.group(1)))
-    return sorted(years)
+            months.add(m.group(1) + "-" + m.group(2))
+    return sorted(years), max(months) if months else ""
 
 
 def title(kind, sid):
@@ -85,11 +86,12 @@ def title(kind, sid):
         if sets:
             blocks.append({"name": clean(b.get("name")) or "Video", "sets": sets})
     # anni di ogni stagione (per il filtro "Anno" del sito) e, per il titolo, tutti gli anni in cui ha avuto episodi
-    all_years = set()
+    all_years, last = set(), ""
     for b in blocks:
         for s in b["sets"]:
-            s["years"] = set_years(s["path"])
+            s["years"], s_last = set_years(s["path"])
             all_years.update(s["years"])
+            last = max(last, s_last)
     genres = [clean(g.get("name")) for g in info.get("genres") or [] if isinstance(g, dict) and g.get("name")]
     return {
         "kind": kind,
@@ -106,6 +108,7 @@ def title(kind, sid):
         "image": image(info.get("images"), "landscape", "landscape43", "square"),
         "seasons": info.get("seasons_number") or None,
         "years": sorted(all_years),
+        "last": last,   # mese dell'episodio più recente ("2026-12"), per l'ordinamento "Usciti di recente"
         "blocks": blocks,
     }
 

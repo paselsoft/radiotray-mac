@@ -98,17 +98,31 @@ function genresOf(kind) {
   return [...count.keys()].sort((a, b) => a.localeCompare(b, "it"));
 }
 
+// ordinamento: "fasce" (come RaiPlay), "recenti" (episodio più recente), "az", "stagioni"
+const sortOf = kind => load("tv-sort-" + kind, "fasce");
+function sortIds(ids, how) {
+  const T = catalog.titles, byTitle = (a, b) => T[a].title.localeCompare(T[b].title, "it");
+  const lastOf = t => t.last || (t.years && t.years.length ? t.years[t.years.length - 1] + "-00" : "");
+  if (how === "recenti") return ids.sort((a, b) => lastOf(T[b]).localeCompare(lastOf(T[a])) || byTitle(a, b));
+  if (how === "stagioni") return ids.sort((a, b) => (T[b].seasons || 0) - (T[a].seasons || 0) || byTitle(a, b));
+  return ids.sort(byTitle);
+}
+const SORT_NAMES = { recenti: "usciti di recente", az: "dalla A alla Z", stagioni: "più stagioni" };
+
 function renderKind(kind) {
   const list = document.getElementById(kind + "List"), select = document.getElementById(kind === "serie" ? "genreSerie" : "genreProgrammi");
-  const genre = select.value, year = yearFilterOf(kind), onlyFav = favOnly(kind);
-  if (genre || year || onlyFav) {
+  const genre = select.value, year = yearFilterOf(kind), onlyFav = favOnly(kind), sort = sortOf(kind);
+  if (genre || year || onlyFav || sort !== "fasce") {
     // genere e/o anno: tutti i titoli che corrispondono; con un anno, prima quelli usciti più di recente
     const ids = Object.keys(catalog.titles).filter(id => {
       const t = catalog.titles[id];
       return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id));
-    }).sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
-    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year)].filter(Boolean).join(" · ");
-    list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
+    });
+    sortIds(ids, sort === "fasce" ? "az" : sort);
+    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year)].filter(Boolean).join(" · ")
+      || (kind === "serie" ? "Tutte le serie" : "Tutti i programmi");
+    const sortLabel = sort !== "fasce" && sort !== "az" ? ` · ${SORT_NAMES[sort]}` : "";
+    list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})${esc(sortLabel)}</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
       : `<p class="hint">${onlyFav && !favIds(kind).length ? "Nessun preferito: premi ☆ su una locandina o nella scheda." : "Nessun titolo."}</p>`}</section>`;
     return;
   }
@@ -140,6 +154,10 @@ function fillGenres() {
     yearSel.value = yearFilterOf(kind);
     if (yearSel.selectedIndex < 0) yearSel.value = "";
     yearSel.addEventListener("change", () => { save("tv-year-" + kind, yearSel.value); renderKind(kind); });
+    const sortSel = document.getElementById(kind === "serie" ? "sortSerie" : "sortProgrammi");
+    sortSel.value = sortOf(kind);
+    if (sortSel.selectedIndex < 0) sortSel.value = "fasce";
+    sortSel.addEventListener("change", () => { localStorage.setItem("tv-sort-" + kind, JSON.stringify(sortSel.value)); renderKind(kind); });
     const favBox = document.getElementById(kind === "serie" ? "favSerie" : "favProgrammi");
     favBox.checked = favOnly(kind);
     favBox.addEventListener("change", () => { save("tv-favonly-" + kind, favBox.checked); renderKind(kind); });

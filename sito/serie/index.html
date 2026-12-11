@@ -18,6 +18,7 @@
       <h1>Serie TV</h1>
       <a class="other" href="../">📻 Palinsesti radio</a>
       <a class="other" href="../podcast/">🎧 Podcast</a>
+      <a class="other" href="../oggi/">☀️ Oggi</a>
     </div>
     <nav class="tabs" role="tablist" aria-label="Viste">
       <button role="tab" data-view="mie">Le mie serie</button>
@@ -37,12 +38,18 @@
     <section id="serie" class="view" aria-label="Serie italiane">
       <div class="toolbar"><label class="hint">Genere <select id="genreSerie"></select></label>
         <label class="hint" title="Anni in cui la serie ha avuto episodi pubblicati su RaiPlay">Anno <select id="yearSerie"></select></label>
+
+        <label class="hint" title="Le fasce di RaiPlay, oppure un elenco unico in un altro ordine">Ordina <select id="sortSerie">
+          <option value="fasce">come RaiPlay</option><option value="recenti">usciti di recente</option><option value="az">dalla A alla Z</option><option value="stagioni">più stagioni</option></select></label>
         <label class="hint favonly"><input type="checkbox" id="favSerie"> ★ Solo preferiti</label></div>
       <div id="serieList"></div>
     </section>
     <section id="programmi" class="view" hidden aria-label="Programmi">
       <div class="toolbar"><label class="hint">Genere <select id="genreProgrammi"></select></label>
         <label class="hint" title="Anni in cui il programma ha avuto puntate pubblicate su RaiPlay">Anno <select id="yearProgrammi"></select></label>
+
+        <label class="hint" title="Le fasce di RaiPlay, oppure un elenco unico in un altro ordine">Ordina <select id="sortProgrammi">
+          <option value="fasce">come RaiPlay</option><option value="recenti">usciti di recente</option><option value="az">dalla A alla Z</option><option value="stagioni">più stagioni</option></select></label>
         <label class="hint favonly"><input type="checkbox" id="favProgrammi"> ★ Solo preferiti</label></div>
       <div id="programmiList"></div>
     </section>

@@ -90,3 +90,8 @@ Ogni fase si pubblica da sola (per il sito basta il push su main).
 - **Preferiti** (sito): ☆/★ sulle locandine e "☆ Preferita" nella scheda; "★ Solo preferiti" in Serie italiane,
   Programmi e Cerca (insieme a genere e anno); fascia "★ I tuoi preferiti" in cima. Sincronizzati in un file a parte
   del Gist (`radiotray-serie-preferiti.json`), così le app, che riscrivono il file delle serie, non li toccano.
+- **Ordinamento** (sito): "come RaiPlay" (le fasce), "usciti di recente" (mese dell'episodio più recente, campo `last`
+  del catalogo), "dalla A alla Z", "più stagioni"; si combina con genere, anno e preferiti.
+- **Pagina "Oggi"** (`sito/oggi/`): i programmi ★ delle radio di oggi e cosa va in onda adesso, i podcast da riprendere,
+  in coda e le nuove puntate, i nuovi episodi e il prossimo da vedere delle serie seguite; legge i dati degli altri siti
+  e quello che hanno salvato nel browser.

@@ -87,6 +87,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **55. Serie TV nell'app** (fase 4 del sito delle serie): menu 📺 Serie TV con nuovi episodi, prossimo episodio, "visto" condiviso con il sito e avvisi (1.42)
 - [x] **56. Sito delle serie TV: filtro per anno** (anni di pubblicazione su RaiPlay di ogni stagione; "in onda quest'anno", stagione dell'anno scelto nella scheda)
 - [x] **57. Sito delle serie TV: preferiti** (☆ sulle locandine, "Solo preferiti" combinabile con genere, anno e ricerca, sincronizzati nel Gist)
+- [x] **58. Pagina "Oggi"** (`sito/oggi/`): programmi ★ della radio di oggi, podcast da riprendere e nuove puntate, nuovi episodi delle serie seguite, in una pagina sola
+- [x] **59. Sito delle serie TV: ordinamento** (come RaiPlay, usciti di recente, A–Z, più stagioni)
 
 ## Da fare
 
