@@ -83,3 +83,7 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 .favbtn.on { border-color: #d97706; color: #b45309; }
 .favonly { display: inline-flex; align-items: center; gap: 4px; }
 .favonly input { width: auto; margin: 0; }
+
+/* a che punto sei */
+.card .wbadge { display: inline-block; margin: -4px 10px 10px; font-size: 12px; color: var(--accent); font-weight: 600; }
+.card.watched img { opacity: .55; }

@@ -76,13 +76,63 @@ const yearFilterOf = kind => { const v = load("tv-year-" + kind, ""); return v =
 const yearLabel = v => v === "old" ? `prima del ${OLD}` : v === "now" ? `in onda nel ${THIS_YEAR}` : v;
 
 // --- elenchi ---
+// --- a che punto sei: visti / episodi, per i titoli che segui o di cui hai visto almeno un episodio ---
+const progress = new Map();   // id → {seen, total}
+let progressStale = true, progressLoading = null;
+// episodio → titolo, dalle stagioni già lette in questo browser (tv-set:/programmi/<id>/…)
+function episodeTitles() {
+  const map = new Map();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), m = /^tv-set:\/programmi\/([^/]+)\//.exec(k || "");
+      const v = m && load(k, null);
+      if (v && v.items) for (const e of v.items) map.set(e.id, m[1]);
+    }
+  } catch (e) { /* niente */ }
+  return map;
+}
+function computeProgress() {
+  if (!progressStale) return Promise.resolve();
+  if (progressLoading) return progressLoading;
+  progressLoading = (async () => {
+    const owner = episodeTitles(), ids = new Set(Object.keys(state.follow).filter(following));
+    for (const [ep, f] of Object.entries(state.seen)) if (f && f.on && owner.has(ep)) ids.add(owner.get(ep));
+    const fresh = new Map();
+    await Promise.all([...ids].filter(id => catalog.titles[id]).map(async id => {
+      const t = catalog.titles[id], [bi] = defaultSet(t), block = t.blocks[bi];
+      if (!block) return;
+      const eps = (await Promise.all(block.sets.map(s => episodesOf(s.path).catch(() => [])))).flat();
+      if (eps.length) fresh.set(id, { seen: eps.filter(e => isSeen(e.id)).length, total: eps.length });
+    }));
+    progress.clear();
+    for (const [k, v] of fresh) progress.set(k, v);
+    progressStale = false;
+    progressLoading = null;
+  })();
+  return progressLoading;
+}
+// "new" (mai iniziata), "started" (a metà), "done" (vista tutta)
+function watchStatus(id) {
+  const p = progress.get(id);
+  return !p || !p.seen ? "new" : p.seen >= p.total ? "done" : "started";
+}
+const watchOf = kind => load("tv-watch-" + kind, "");
+const WATCH_NAMES = { todo: "da vedere o da finire", started: "iniziate, da finire", done: "già viste" };
+function watchMatch(id, value) {
+  if (!value) return true;
+  const s = watchStatus(id);
+  return value === "todo" ? s !== "done" : s === value;
+}
+
 function card(id) {
   const t = catalog.titles[id];
   if (!t) return "";
   const meta = [yearsText(t.years) || t.year, t.seasons > 1 ? `${t.seasons} stagioni` : "", t.channel, t.genres[0]].filter(Boolean).join(" · ");
-  return `<a class="card" href="#t=${encodeURIComponent(id)}">${starHtml(id)}
+  const p = progress.get(id), status = watchStatus(id);
+  const badge = status === "done" ? `<span class="wbadge done">✓ vista</span>` : status === "started" ? `<span class="wbadge">visti ${p.seen} di ${p.total}</span>` : "";
+  return `<a class="card${status === "done" ? " watched" : ""}" href="#t=${encodeURIComponent(id)}">${starHtml(id)}
     ${t.image ? `<img src="${esc(img(t.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">📺</span>`}
-    <b>${esc(t.title)}</b><small>${esc(meta)}</small></a>`;
+    <b>${esc(t.title)}</b><small>${esc(meta)}</small>${badge}</a>`;
 }
 
 // ☆/★ sulla locandina: un clic aggiunge o toglie dai preferiti (senza aprire la scheda)
@@ -111,15 +161,20 @@ const SORT_NAMES = { recenti: "usciti di recente", az: "dalla A alla Z", stagion
 
 function renderKind(kind) {
   const list = document.getElementById(kind + "List"), select = document.getElementById(kind === "serie" ? "genreSerie" : "genreProgrammi");
-  const genre = select.value, year = yearFilterOf(kind), onlyFav = favOnly(kind), sort = sortOf(kind);
-  if (genre || year || onlyFav || sort !== "fasce") {
+  const genre = select.value, year = yearFilterOf(kind), onlyFav = favOnly(kind), sort = sortOf(kind), watch = watchOf(kind);
+  if (watch && progressStale) {   // prima si guarda a che punto sei (dalle stagioni, quasi sempre già nel browser)
+    list.innerHTML = `<p class="hint">Controllo gli episodi che hai visto…</p>`;
+    computeProgress().then(() => renderKind(kind));
+    return;
+  }
+  if (genre || year || onlyFav || sort !== "fasce" || watch) {
     // genere e/o anno: tutti i titoli che corrispondono; con un anno, prima quelli usciti più di recente
     const ids = Object.keys(catalog.titles).filter(id => {
       const t = catalog.titles[id];
-      return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id));
+      return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id)) && watchMatch(id, watch);
     });
     sortIds(ids, sort === "fasce" ? "az" : sort);
-    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year)].filter(Boolean).join(" · ")
+    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year), WATCH_NAMES[watch] || ""].filter(Boolean).join(" · ")
       || (kind === "serie" ? "Tutte le serie" : "Tutti i programmi");
     const sortLabel = sort !== "fasce" && sort !== "az" ? ` · ${SORT_NAMES[sort]}` : "";
     list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})${esc(sortLabel)}</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
@@ -158,6 +213,10 @@ function fillGenres() {
     sortSel.value = sortOf(kind);
     if (sortSel.selectedIndex < 0) sortSel.value = "fasce";
     sortSel.addEventListener("change", () => { localStorage.setItem("tv-sort-" + kind, JSON.stringify(sortSel.value)); renderKind(kind); });
+    const watchSel = document.getElementById(kind === "serie" ? "watchSerie" : "watchProgrammi");
+    watchSel.value = watchOf(kind);
+    if (watchSel.selectedIndex < 0) watchSel.value = "";
+    watchSel.addEventListener("change", () => { localStorage.setItem("tv-watch-" + kind, JSON.stringify(watchSel.value)); renderKind(kind); });
     const favBox = document.getElementById(kind === "serie" ? "favSerie" : "favProgrammi");
     favBox.checked = favOnly(kind);
     favBox.addEventListener("change", () => { save("tv-favonly-" + kind, favBox.checked); renderKind(kind); });
@@ -500,6 +559,11 @@ function updateFavs() {
 
 // dopo un cambio (qui o da un altro dispositivo): si ridisegna quello che si vede
 function refresh() {
+  // visti cambiati: a che punto sei va ricalcolato; si ridisegnano gli elenchi nascosti e quelli filtrati per "Visione"
+  progressStale = true;
+  computeProgress().then(() => {
+    for (const kind of ["serie", "programmi"]) if (document.getElementById(kind).hidden || watchOf(kind)) renderKind(kind);
+  });
   const box = document.getElementById("scheda");
   if (!box.hidden && box.dataset.id) {
     const id = box.dataset.id, follow = box.querySelector("[data-follow]"), eps = document.getElementById("eps");
@@ -537,6 +601,8 @@ async function start() {
   fillGenres();
   renderKind("serie");
   renderKind("programmi");
+  // a che punto sei (per i segni "✓ vista" sulle locandine): in sottofondo, poi si ridisegnano gli elenchi
+  computeProgress().then(() => { renderKind("serie"); renderKind("programmi"); });
   lastView = load("tv-view", Object.values(state.follow).some(f => f.on) ? "mie" : "serie");
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
     if (location.hash) history.pushState(null, "", location.pathname + location.search);
