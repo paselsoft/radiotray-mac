@@ -743,6 +743,29 @@ function select(view) {
   renderAll();
 }
 
+/** #p=id del podcast o #e=id della puntata: apre la pagina del podcast (e mette in evidenza la puntata). Vero se trovato. */
+function openFromHash() {
+  const m = /^#([pe])=(.+)$/.exec(location.hash);
+  if (!m) return true;
+  const id = decodeURIComponent(m[2]);
+  const x = m[1] === "e" ? byId.get(id) : null;
+  const pod = m[1] === "p" ? podcasts.find(p => p.id === id) : x && x.pod;
+  if (!pod || !podcasts.includes(pod)) return false;
+  save("pc-show", pod.id);
+  history.replaceState(null, "", location.pathname + location.search);   // ricaricando la pagina non si salta di nuovo
+  select("podcast");
+  if (x) {
+    const el = document.querySelector(`#showDetail [data-id="${CSS.escape(id)}"]`);
+    if (el) {
+      el.classList.add("target");
+      const notes = el.querySelector("details");
+      if (notes) notes.open = true;
+      el.scrollIntoView({ block: "center" });
+    }
+  } else window.scrollTo(0, 0);
+  return true;
+}
+
 async function start() {
   const data = await (await fetch("episodi.json", { cache: "no-cache" })).json();
   fixedPodcasts = data.podcasts || [];
@@ -785,8 +808,11 @@ async function start() {
   });
   setupPlayer();
   renderSync();
-  if (state.added.length) loadAdded();
+  const added = state.added.length ? loadAdded() : Promise.resolve();
   select(load("pc-view", "nuove"));
+  // collegamenti diretti (dalla pagina Oggi): #p=podcast apre il podcast, #e=puntata la mostra nella pagina del podcast
+  if (!openFromHash()) added.then(openFromHash);   // una puntata dei podcast di Scopri arriva dopo
+  window.addEventListener("hashchange", openFromHash);
   syncNow();
   document.addEventListener("visibilitychange", () => { if (document.hidden) { savePosition(true); scheduleSync(0); } else scheduleSync(0); });
   // con la pagina aperta e visibile si guarda ogni minuto se l'app (o un altro dispositivo) ha cambiato qualcosa

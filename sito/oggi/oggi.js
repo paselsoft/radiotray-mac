@@ -83,7 +83,9 @@ function renderPodcasts() {
   const pos = load("pc-pos", {}), done = load("pc-done", {}), queue = load("pc-queue", []);
   const byId = new Map();
   for (const p of podcasts) for (const e of p.episodes) byId.set(e.id, { e, p });
-  const row = (x, note) => `<li><span class="when">${esc(x.p.title)}</span><span class="what"><a href="../podcast/">${esc(x.e.title)}</a> <small>${esc(note)}</small></span></li>`;
+  // il podcast porta alla sua pagina, la puntata alla stessa pagina con la puntata in evidenza (e le note aperte)
+  const row = (x, note) => `<li><span class="when"><a href="../podcast/#p=${encodeURIComponent(x.p.id)}">${esc(x.p.title)}</a></span>
+    <span class="what"><a href="../podcast/#e=${encodeURIComponent(x.e.id)}">${esc(x.e.title)}</a> <small>${esc(note)}</small></span></li>`;
   const clock = s => { s = Math.floor(s); return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   // da riprendere: le posizioni più recenti
   const resume = Object.entries(pos).filter(([id]) => byId.has(id) && !done[id]).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3)

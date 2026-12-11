@@ -94,3 +94,6 @@ body.with-player { padding-bottom: 96px; }
 .notes a, .trtext a { color: var(--accent); }
 .chap { font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; padding: 0 7px; margin: 1px 2px 1px 0; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
 .chap:hover { background: var(--accent-soft); }
+
+/* puntata aperta da un collegamento diretto (pagina Oggi) */
+.ep.target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
