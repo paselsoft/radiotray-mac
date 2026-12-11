@@ -110,7 +110,15 @@ function songCover(r) {
   const t = player.radio === r.name ? player.track : cardTracks.get(r.name);
   return t && t.cover ? t.cover : null;
 }
-const emptyPic = r => songCover(r) ? `<img class="pic" src="${esc(songCover(r))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="pic empty">📻</div>`;
+// immagine della scheda: se non si carica (per esempio le copertine di m2o, che il suo sito non trova) al suo posto il logo
+// della radio, e se manca anche quello il segnaposto
+function picHtml(url, r, placeholder = "📻") {
+  const logo = r.logo || "";
+  if (!url && !logo) return `<div class="pic empty">${placeholder}</div>`;
+  const fallback = logo && url ? `this.onerror=null;this.className='pic logo';this.src='${esc(logo)}'` : `this.outerHTML='<div class=&quot;pic empty&quot;>${placeholder}</div>'`;
+  return `<img class="pic${url ? "" : " logo"}" src="${esc(url || logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fallback}">`;
+}
+const emptyPic = r => picHtml(songCover(r), r);
 
 function renderCards() {
   const now = rome();
@@ -133,7 +141,7 @@ function renderCards() {
     const pct = Math.max(0, Math.min(100, (now.min - cur.s) / (cur.e - cur.s) * 100));
     // la foto del programma; se il palinsesto non l'ha (RDS), la copertina del brano in onda
     const picUrl = s.cover || songCover(r);
-    const pic = picUrl ? `<img class="pic" src="${esc(picUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="pic empty">🎙️</div>`;
+    const pic = picHtml(picUrl, r, "🎙️");
     return `<article class="card${fav ? " fav" : ""}${playing}">${pic}<div class="body">${radioLine}
       <div class="show"><span>${esc(s.name)}</span><button class="star${fav ? " on" : ""}" data-radio="${esc(r.name)}" data-name="${esc(s.name)}" title="Segna il programma" aria-label="Segna ${esc(s.name)}">${fav ? "★" : "☆"}</button></div>
       ${s.host ? `<div class="host">con ${esc(s.host)}</div>` : ""}
@@ -1063,6 +1071,11 @@ function select(view) {
   }
 }
 
+// logo della radio: l'icona del suo sito (dall'indirizzo del palinsesto), quando non c'è né la foto del programma né la copertina
+function logoOf(r) {
+  try { return "https://www.google.com/s2/favicons?sz=128&domain=" + new URL(r.source).hostname; } catch (e) { return ""; }
+}
+
 async function start() {
   const [pal, rai] = await Promise.all([
     fetch("palinsesti.json", { cache: "no-cache" }).then(r => r.json()),
@@ -1072,7 +1085,7 @@ async function start() {
   ]);
   const raiByName = new Map((rai.radios || []).map(x => [x.name, x.days || {}]));
   radios = (pal.radios || []).map(r => ({
-    name: r.name, fm: r.fm || null, shows: r.shows || [], stream: r.stream || null,
+    name: r.name, fm: r.fm || null, shows: r.shows || [], stream: r.stream || null, logo: logoOf(r),
     rai: raiByName.has(r.name) ? raiByName.get(r.name) : (r.name.startsWith("Rai ") ? {} : null),
   }));
   // prima quelle con il palinsesto, in ordine; in fondo quelle senza
