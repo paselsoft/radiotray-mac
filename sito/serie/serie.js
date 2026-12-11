@@ -362,8 +362,8 @@ async function renderMine() {
   const fresh = all.flat().filter(e => !isSeen(e.id) && known[e.id] > 0 && now - known[e.id] < 30 * 86400000)
     .sort((a, b) => known[b.id] - known[a.id]);
   const hideDone = load("tv-hide-done", false);
-  let hidden = 0;
-  const rows = ids.map((id, i) => {
+  const hidden = { serie: 0, programmi: 0 }, rows = { serie: [], programmi: [] };
+  ids.forEach((id, i) => {
     const t = catalog.titles[id], eps = all[i];
     const seenCount = eps.filter(e => isSeen(e.id)).length;
     let next;
@@ -373,15 +373,23 @@ async function renderMine() {
       eps.forEach((e, k) => { if (isSeen(e.id)) last = k; });
       next = eps.slice(last + 1).find(e => !isSeen(e.id)) || eps.find(e => !isSeen(e.id));
     } else next = eps.find(e => !isSeen(e.id));   // programmi: la puntata più recente non vista
-    if (hideDone && eps.length && !next) { hidden++; return ""; }   // viste tutte: nascoste se richiesto
-    return `<section class="mine">
+    if (hideDone && eps.length && !next) { hidden[t.kind]++; return; }   // viste tutte: nascoste se richiesto
+    rows[t.kind].push(`<section class="mine">
       <a class="minehead" href="#t=${encodeURIComponent(id)}">${t.image ? `<img src="${esc(img(t.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
         <span><b>${esc(t.title)}</b><small>${eps.length ? `visti ${seenCount} di ${eps.length}` : "episodi non letti"}</small></span></a>
       ${next ? `<div class="minenext"><div class="hint">${t.kind === "serie" ? "Prossimo episodio" : "Ultima puntata da vedere"}</div>${episodeHtml(next)}</div>`
-             : `<p class="hint">${eps.length ? "✓ Hai visto tutto quello che c'è su RaiPlay." : ""}</p>`}</section>`;
+             : `<p class="hint">${eps.length ? "✓ Hai visto tutto quello che c'è su RaiPlay." : ""}</p>`}</section>`);
   });
+  // serie e programmi in due gruppi; un gruppo senza titoli seguiti non compare
+  const group = (kind, title) => {
+    const n = rows[kind].length, h = hidden[kind];
+    if (!n && !h) return "";
+    const hideNote = h ? ` · ${h === 1 ? `1 nascost${kind === "serie" ? "a" : "o"} perché vist${kind === "serie" ? "a" : "o"} tutt${kind === "serie" ? "a" : "o"}`
+                                       : `${h} nascost${kind === "serie" ? "e" : "i"} perché vist${kind === "serie" ? "e" : "i"} tutt${kind === "serie" ? "e" : "i"}`}` : "";
+    return `<h2 class="sub">${title} (${n}${hideNote})</h2>${rows[kind].join("") || `<p class="hint">Tutti visti.</p>`}`;
+  };
   box.innerHTML = (fresh.length ? `<h2 class="sub">Nuovi episodi (${fresh.length})</h2><div class="eps">${fresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
-    + `<h2 class="sub">Le mie serie e i miei programmi (${ids.length - hidden}${hidden ? ` · ${hidden === 1 ? "1 nascosta perché vista tutta" : hidden + " nascoste perché viste tutte"}` : ""})</h2>${rows.join("")}`;
+    + group("serie", "📺 Le mie serie") + group("programmi", "🎙 I miei programmi");
 }
 
 // --- avvisi: una notifica del browser per ogni episodio nuovo delle serie seguite (con il sito aperto) ---
