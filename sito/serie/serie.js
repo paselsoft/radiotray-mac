@@ -66,12 +66,14 @@ const THIS_YEAR = new Date().getFullYear();
 const OLD = 2015;   // "Prima del 2015"
 const yearsText = ys => !ys || !ys.length ? "" : ys[0] === ys[ys.length - 1] ? String(ys[0]) : `${ys[0]}–${ys[ys.length - 1]}`;
 // il valore del filtro ("", "2026", "old") → l'anno da cercare, oppure null per "tutti"
+// "now" = l'anno in corso: dal 1° gennaio diventa da solo il nuovo anno
 function yearMatch(ys, value) {
   if (!value) return true;
   if (value === "old") return (ys || []).some(y => y < OLD);
-  return (ys || []).includes(Number(value));
+  return (ys || []).includes(value === "now" ? THIS_YEAR : Number(value));
 }
-const yearFilterOf = kind => load("tv-year-" + kind, "");
+const yearFilterOf = kind => { const v = load("tv-year-" + kind, ""); return v === String(THIS_YEAR) ? "now" : v; };
+const yearLabel = v => v === "old" ? `prima del ${OLD}` : v === "now" ? `in onda nel ${THIS_YEAR}` : v;
 
 // --- elenchi ---
 function card(id) {
@@ -105,7 +107,7 @@ function renderKind(kind) {
       const t = catalog.titles[id];
       return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id));
     }).sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
-    const label = [onlyFav ? "★ Preferiti" : "", genre, year === "old" ? `prima del ${OLD}` : year === String(THIS_YEAR) ? `in onda nel ${year}` : year].filter(Boolean).join(" · ");
+    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year)].filter(Boolean).join(" · ");
     list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
       : `<p class="hint">${onlyFav && !favIds(kind).length ? "Nessun preferito: premi ☆ su una locandina o nella scheda." : "Nessun titolo."}</p>`}</section>`;
     return;
@@ -132,7 +134,7 @@ function fillGenres() {
     const yearSel = document.getElementById(kind === "serie" ? "yearSerie" : "yearProgrammi");
     const years = new Set();
     for (const t of Object.values(catalog.titles)) if (t.kind === kind) for (const y of t.years || []) if (y >= OLD && y <= THIS_YEAR) years.add(y);
-    yearSel.innerHTML = `<option value="">tutti</option><option value="${THIS_YEAR}">in onda quest'anno (${THIS_YEAR})</option>`
+    yearSel.innerHTML = `<option value="">tutti</option><option value="now">in onda quest'anno (${THIS_YEAR})</option>`
       + [...years].filter(y => y !== THIS_YEAR).sort((a, b) => b - a).map(y => `<option>${y}</option>`).join("")
       + `<option value="old">prima del ${OLD}</option>`;
     yearSel.value = yearFilterOf(kind);
@@ -192,7 +194,7 @@ function renderTitle(id, bi, si) {
   const block = t.blocks[bi], set = block && block.sets[si];
   const meta = [t.typology, yearsText(t.years) || t.year, t.channel, t.seasons ? `${t.seasons} stagioni` : ""].filter(Boolean).join(" · ");
   const year = yearFilterOf(t.kind), onlyYear = !!year && load("tv-only-year", false);
-  const yearName = year === "old" ? `prima del ${OLD}` : `del ${year}`;
+  const yearName = year === "old" ? `prima del ${OLD}` : `del ${year === "now" ? THIS_YEAR : year}`;
   const showSet = s => !onlyYear || yearMatch(s.years, year);
   const credits = [t.presenter && `Con ${t.presenter}`, t.actors && `Interpreti: ${t.actors}`, t.direction && `Regia: ${t.direction}`].filter(Boolean);
   box.innerHTML = `<button class="back" data-back="1">← ${lastView === "programmi" ? "Programmi" : lastView === "cerca" ? "Cerca" : "Serie italiane"}</button>
@@ -282,6 +284,8 @@ async function renderMine() {
   const now = Date.now();
   const fresh = all.flat().filter(e => !isSeen(e.id) && known[e.id] > 0 && now - known[e.id] < 30 * 86400000)
     .sort((a, b) => known[b.id] - known[a.id]);
+  const hideDone = load("tv-hide-done", false);
+  let hidden = 0;
   const rows = ids.map((id, i) => {
     const t = catalog.titles[id], eps = all[i];
     const seenCount = eps.filter(e => isSeen(e.id)).length;
@@ -292,6 +296,7 @@ async function renderMine() {
       eps.forEach((e, k) => { if (isSeen(e.id)) last = k; });
       next = eps.slice(last + 1).find(e => !isSeen(e.id)) || eps.find(e => !isSeen(e.id));
     } else next = eps.find(e => !isSeen(e.id));   // programmi: la puntata più recente non vista
+    if (hideDone && eps.length && !next) { hidden++; return ""; }   // viste tutte: nascoste se richiesto
     return `<section class="mine">
       <a class="minehead" href="#t=${encodeURIComponent(id)}">${t.image ? `<img src="${esc(img(t.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
         <span><b>${esc(t.title)}</b><small>${eps.length ? `visti ${seenCount} di ${eps.length}` : "episodi non letti"}</small></span></a>
@@ -299,7 +304,7 @@ async function renderMine() {
              : `<p class="hint">${eps.length ? "✓ Hai visto tutto quello che c'è su RaiPlay." : ""}</p>`}</section>`;
   });
   box.innerHTML = (fresh.length ? `<h2 class="sub">Nuovi episodi (${fresh.length})</h2><div class="eps">${fresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
-    + `<h2 class="sub">Le mie serie e i miei programmi (${ids.length})</h2>${rows.join("")}`;
+    + `<h2 class="sub">Le mie serie e i miei programmi (${ids.length - hidden}${hidden ? ` · ${hidden === 1 ? "1 nascosta perché vista tutta" : hidden + " nascoste perché viste tutte"}` : ""})</h2>${rows.join("")}`;
 }
 
 // --- avvisi: una notifica del browser per ogni episodio nuovo delle serie seguite (con il sito aperto) ---
@@ -582,6 +587,9 @@ async function start() {
   setInterval(() => { if (!document.hidden && !sync.timer) scheduleSync(0); }, 120000);
   // nuovi episodi: subito (senza notifiche per quelli già noti) e poi ogni mezz'ora, anche con la scheda in secondo piano
   renderAlerts();
+  const hideDone = document.getElementById("hideDone");
+  hideDone.checked = load("tv-hide-done", false);
+  hideDone.addEventListener("change", () => { save("tv-hide-done", hideDone.checked); renderMine(); });
   checkNew(false);   // gli episodi arrivati mentre il sito era chiuso: avvisati una volta sola (si ricordano)
   setInterval(() => checkNew(false), ALERT_EVERY);
   route();
