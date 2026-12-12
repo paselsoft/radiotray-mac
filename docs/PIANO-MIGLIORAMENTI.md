@@ -93,7 +93,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **61. Pagina "Oggi": ricerca unica** (una casella che cerca insieme radio e programmi, podcast e puntate, serie e programmi TV, a inizio parola e senza accenti; i programmi radio aprono Cerca sul sito dei palinsesti con `#cerca=`)
 - [x] **62. Copia di sicurezza dei siti** (sulla pagina Oggi: scarica in un file JSON tutto quello salvato nel browser dai quattro siti, tranne la chiave di GitHub e le copie delle stagioni RaiPlay, e lo ricarica)
 - [x] **63. Palinsesti di m2o e Radio Siena** (m2o: feriali e sabato dal sito; Radio Siena: i programmi principali dal nuovo sito radiosienatv.it)
-- [ ] 🚧 **64. Sito dei film italiani di RaiPlay** (`sito/film/`: catalogo giornaliero dei film con l'Italia tra i paesi, dalle fasce della pagina Film e dagli elenchi A–Z dei generi, circa 1200 film; filtri per genere, decennio, durata, visione e preferiti, ordinamenti, ricerca, scheda con "Guarda su RaiPlay", preferiti e visti sincronizzati nel Gist in `radiotray-film.json`; anche nella ricerca unica della pagina Oggi)
+- [x] **64. Sito dei film italiani di RaiPlay** (`sito/film/`: catalogo giornaliero dei film con l'Italia tra i paesi, dalle fasce della pagina Film e dagli elenchi A–Z dei generi, circa 1200 film; filtri per genere, decennio, durata, visione e preferiti, ordinamenti, ricerca, scheda con "Guarda su RaiPlay", preferiti e visti sincronizzati nel Gist in `radiotray-film.json`; anche nella ricerca unica della pagina Oggi)
 
 ## Da fare
 
