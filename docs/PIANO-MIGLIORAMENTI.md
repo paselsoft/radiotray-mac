@@ -90,6 +90,9 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **58. Pagina "Oggi"** (`sito/oggi/`): programmi ★ della radio di oggi, podcast da riprendere e nuove puntate, nuovi episodi delle serie seguite, in una pagina sola
 - [x] **59. Sito delle serie TV: ordinamento** (come RaiPlay, usciti di recente, A–Z, più stagioni)
 - [x] **60. Pagina "Oggi": In arrivo su Rai** (prima serata dei prossimi 7 giorni su Rai 1, 2 e 3 dalla guida TV di RaiPlay, con le serie seguite e i preferiti in evidenza; notizie sulle fiction da TV Sorrisi e Canzoni; `sito/oggi/inarrivo.py` ogni ora)
+- [x] **61. Pagina "Oggi": ricerca unica** (una casella che cerca insieme radio e programmi, podcast e puntate, serie e programmi TV, a inizio parola e senza accenti; i programmi radio aprono Cerca sul sito dei palinsesti con `#cerca=`)
+- [x] **62. Copia di sicurezza dei siti** (sulla pagina Oggi: scarica in un file JSON tutto quello salvato nel browser dai quattro siti, tranne la chiave di GitHub e le copie delle stagioni RaiPlay, e lo ricarica)
+- [x] **63. Palinsesti di m2o e Radio Siena** (m2o: feriali e sabato dal sito; Radio Siena: i programmi principali dal nuovo sito radiosienatv.it)
 
 ## Da fare
 

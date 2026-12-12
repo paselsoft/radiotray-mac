@@ -23,7 +23,12 @@
     </div>
   </header>
 
-  <main>
+  <div class="finder">
+    <input id="find" type="search" placeholder="Cerca radio e programmi, podcast e puntate, serie e programmi TV" autocomplete="off" aria-label="Cerca in tutti i siti">
+  </div>
+  <section id="found" class="box found" hidden aria-live="polite"></section>
+
+  <main id="today">
     <section class="box" aria-labelledby="hRadio">
       <h2 id="hRadio">📻 Radio <a class="more" href="../">tutte le radio →</a></h2>
       <div id="radio"><p class="hint">Caricamento…</p></div>
@@ -41,6 +46,19 @@
       <div id="tv"><p class="hint">Caricamento…</p></div>
     </section>
   </main>
+
+  <section class="box backup" aria-labelledby="hBak">
+    <h2 id="hBak">💾 Copia di sicurezza</h2>
+    <p class="hint">Salva in un file tutto quello che hai segnato sui quattro siti in questo browser (programmi ★, brani, avvisi, podcast,
+      serie seguite, preferite e viste, impostazioni) e ricaricalo qui, anche su un altro computer o browser. La chiave di GitHub non
+      viene salvata.</p>
+    <div class="bakrow">
+      <button type="button" id="bakSave">⬇ Scarica la copia</button>
+      <button type="button" id="bakLoad">⬆ Ricarica da file…</button>
+      <input type="file" id="bakFile" accept=".json,application/json" hidden>
+      <span id="bakMsg" class="hint" role="status"></span>
+    </div>
+  </section>
 
   <footer>
     <p>Questa pagina mostra quello che hai segnato sugli altri tre siti in questo browser (programmi ★, podcast, serie seguite);

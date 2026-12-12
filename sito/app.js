@@ -1125,7 +1125,14 @@ async function start() {
   renderSync();
   syncTracks(false);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTracks(false); });
-  select(location.hash === "#brani" ? "brani" : load("vista", "ora"));
+  // dalla pagina Oggi: #cerca=<testo> apre Cerca con il testo già scritto
+  const askQ = /^#cerca=(.*)$/.exec(location.hash);
+  if (askQ) {
+    select("cerca");
+    document.getElementById("q").value = decodeURIComponent(askQ[1]);
+    renderSearch();
+    history.replaceState(null, "", location.pathname + location.search);
+  } else select(location.hash === "#brani" ? "brani" : load("vista", "ora"));
   setInterval(renderAll, 30000);
 }
 

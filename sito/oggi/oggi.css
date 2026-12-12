@@ -17,3 +17,17 @@ main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)
 .list.compact li { grid-template-columns: 130px minmax(0, 1fr); font-size: 14px; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 12px; }
 details .list { margin-top: 6px; }
+.finder { margin: 0 0 16px; }
+.finder input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.found { margin-bottom: 16px; }
+.found .list li { grid-template-columns: 150px minmax(0, 1fr); }
+.found mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; border-radius: 3px; }
+.backup { margin-top: 16px; }
+.backup p { margin: 0 0 10px; }
+.bakrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bakrow button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
+.bakrow button:hover { border-color: var(--accent); }
+@media (max-width: 520px) { .found .list li, .list li { grid-template-columns: 1fr; gap: 0; } }
+.box h2 button.more { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; }
+main[hidden], .box[hidden] { display: none; }

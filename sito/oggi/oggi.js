@@ -186,6 +186,121 @@ function renderUpcoming() {
     + (news ? `<h3>Notizie sulle fiction <small>(TV Sorrisi e Canzoni)</small></h3><ul class="list">${news}</ul>` : "");
 }
 
+// --- ricerca unica: radio e programmi, podcast e puntate, serie e programmi TV ---
+const fold = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// il testo in cui cercare: le parole separate da spazi, così "rai" trova "Rai Radio 1" ma non "Trailer"
+const hayOf = t => " " + fold(t).replace(/[^a-z0-9]+/g, " ");
+const isStart = (f, i) => i === 0 || !/[a-z0-9]/.test(f[i - 1]);
+const DAYS = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
+function daysText(mask) {
+  if (mask === 127) return "tutti i giorni";
+  if (mask === 31) return "lun–ven";
+  if (mask === 96) return "sab e dom";
+  return DAYS.filter((d, i) => mask & (1 << i)).join(", ");
+}
+// l'indice si costruisce una volta sola, quando si scrive la prima volta
+let index = null;
+function buildIndex() {
+  const radio = [], pod = [], tv = [];
+  for (const r of radios) {
+    radio.push({ hay: hayOf(r.name), title: r.name, note: "radio", q: r.name });
+    if (r.rai) {
+      const seen = new Map();
+      for (const day of Object.keys(r.rai).sort()) for (const e of r.rai[day]) {
+        if (!seen.has(e.name)) seen.set(e.name, { host: e.host || "", times: new Set() });
+        seen.get(e.name).times.add(e.start);
+      }
+      for (const [name, x] of seen) radio.push({ hay: hayOf(name + " " + x.host), title: name,
+        note: `${r.name}${x.host ? " · " + x.host : ""} · ${[...x.times].sort().slice(0, 3).join(", ")}`, q: name });
+    } else {
+      const merged = new Map();
+      for (const sh of r.shows) {
+        const m = merged.get(sh.name) || { host: sh.host || "", when: [] };
+        m.when.push(`${daysText(sh.days)} ${sh.slots}`);
+        merged.set(sh.name, m);
+      }
+      for (const [name, m] of merged) radio.push({ hay: hayOf(name + " " + m.host), title: name,
+        note: `${r.name}${m.host && m.host !== name ? " · " + m.host : ""} · ${m.when.join("; ")}`, q: name });
+    }
+  }
+  for (const p of podcasts) {
+    pod.push({ hay: hayOf(p.title + " " + (p.author || "")), title: p.title, note: "podcast" + (p.author ? " · " + p.author : ""),
+      href: "../podcast/#p=" + encodeURIComponent(p.id) });
+    for (const e of p.episodes) pod.push({ hay: hayOf(e.title), title: e.title,
+      note: p.title + (e.date ? " · " + new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" }).format(new Date(e.date)) : ""),
+      href: "../podcast/#e=" + encodeURIComponent(e.id) });
+  }
+  for (const [id, t] of Object.entries(catalog.titles || {})) tv.push({
+    hay: hayOf([t.title, t.actors, t.presenter, t.direction].join(" ")), title: t.title,
+    note: [t.kind === "serie" ? "serie" : "programma", t.typology, t.year, t.presenter && "con " + t.presenter].filter(Boolean).join(" · "),
+    href: "../serie/#t=" + encodeURIComponent(id) });
+  index = { radio, pod, tv };
+}
+function mark(text, words) {
+  // evidenzia le parole cercate (anche senza accenti) senza toccare l'HTML
+  const f = fold(text), hits = [];
+  for (const w of words) { let i = f.indexOf(w); while (i >= 0) { if (isStart(f, i)) hits.push([i, i + w.length]); i = f.indexOf(w, i + 1); } }
+  if (!hits.length || f.length !== text.length) return esc(text);
+  hits.sort((a, b) => a[0] - b[0]);
+  let out = "", at = 0;
+  for (const [a, b] of hits) { if (a < at) continue; out += esc(text.slice(at, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>"; at = b; }
+  return out + esc(text.slice(at));
+}
+function renderFind() {
+  const box = document.getElementById("found"), today = document.getElementById("today");
+  const words = fold(document.getElementById("find").value).split(/\s+/).filter(w => w.length > 0);
+  if (!words.length || words.join("").length < 2) { box.hidden = true; today.hidden = false; return; }
+  if (!index) buildIndex();
+  const pick = list => list.filter(x => words.every(w => x.hay.includes(" " + w)))
+    // prima i titoli che cominciano con la parola cercata, poi quelli che la contengono
+    .sort((a, b) => (fold(b.title).startsWith(words[0]) - fold(a.title).startsWith(words[0])) || (hayOf(b.title).includes(" " + words[0]) - hayOf(a.title).includes(" " + words[0])));
+  const row = x => {
+    const href = x.href || "../#cerca=" + encodeURIComponent(x.q);
+    return `<li><span class="when">${esc(x.note.split(" · ")[0])}</span><span class="what"><a href="${esc(href)}">${mark(x.title, words)}</a>
+      <small>${esc(x.note.split(" · ").slice(1).join(" · "))}</small></span></li>`;
+  };
+  const group = (label, list) => {
+    if (!list.length) return "";
+    const first = list.slice(0, 8).map(row).join(""), rest = list.slice(8, 60).map(row).join("");
+    return `<h3>${label} (${list.length})</h3><ul class="list">${first}</ul>`
+      + (rest ? `<details><summary>Mostra gli altri ${list.length - 8}${list.length > 60 ? " (i primi 52)" : ""}</summary><ul class="list">${rest}</ul></details>` : "");
+  };
+  const r = pick(index.radio), p = pick(index.pod), t = pick(index.tv);
+  box.innerHTML = `<h2>🔎 Risultati <button type="button" class="more" id="findClear">✕ chiudi</button></h2>`
+    + (r.length + p.length + t.length ? group("📻 Radio e programmi", r) + group("🎧 Podcast e puntate", p) + group("📺 Serie e programmi TV", t)
+      : `<p class="hint">Nessun risultato. Prova con meno parole o con un nome diverso.</p>`);
+  box.hidden = false; today.hidden = true;
+}
+
+// --- copia di sicurezza: i dati dei quattro siti in questo browser, in un file ---
+// tutto tranne la chiave di GitHub (segreta) e le copie delle stagioni lette da RaiPlay (si rileggono da sole)
+const skipKey = k => k === "gh-token" || k.startsWith("tv-set:");
+function backupSave() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!skipKey(k)) data[k] = localStorage.getItem(k); }
+  const file = { app: "RadioTray siti", version: 1, created: new Date().toISOString(), data };
+  const blob = new Blob([JSON.stringify(file, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `radiotray-copia-${rome().day}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  document.getElementById("bakMsg").textContent = `Copia scaricata: ${Object.keys(data).length} voci.`;
+}
+async function backupLoad(fileObj) {
+  const msg = document.getElementById("bakMsg");
+  let file;
+  try { file = JSON.parse(await fileObj.text()); } catch (e) { msg.textContent = "Il file non è una copia valida."; return; }
+  if (!file || file.app !== "RadioTray siti" || typeof file.data !== "object") { msg.textContent = "Il file non è una copia di RadioTray."; return; }
+  const keys = Object.keys(file.data).filter(k => !skipKey(k) && typeof file.data[k] === "string");
+  const when = file.created ? new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeStyle: "short" }).format(new Date(file.created)) : "data sconosciuta";
+  if (!confirm(`Ricaricare la copia del ${when} (${keys.length} voci)?\nI dati di questo browser con lo stesso nome vengono sostituiti; gli altri restano.`)) return;
+  let n = 0;
+  for (const k of keys) { try { localStorage.setItem(k, file.data[k]); n++; } catch (e) { /* spazio finito */ } }
+  msg.textContent = `Copia ricaricata: ${n} voci. Gli altri siti la vedono alla prossima apertura.`;
+  tick(); renderUpcoming(); renderSeries();
+}
+
 // --- avvio ---
 function tick() {
   document.getElementById("clock").textContent = rome().hhmm;
@@ -197,6 +312,13 @@ async function start() {
   tick();
   renderUpcoming();
   renderSeries();
+  const find = document.getElementById("find");
+  find.addEventListener("input", renderFind);
+  find.addEventListener("keydown", e => { if (e.key === "Escape") { find.value = ""; renderFind(); } });
+  document.getElementById("found").addEventListener("click", e => { if (e.target.id === "findClear") { find.value = ""; renderFind(); find.focus(); } });
+  document.getElementById("bakSave").addEventListener("click", backupSave);
+  document.getElementById("bakLoad").addEventListener("click", () => document.getElementById("bakFile").click());
+  document.getElementById("bakFile").addEventListener("change", e => { if (e.target.files[0]) backupLoad(e.target.files[0]); e.target.value = ""; });
   setInterval(tick, 60000);
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
