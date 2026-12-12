@@ -1438,7 +1438,7 @@ static class Program
         Eq(Shows.RadioForUrl(radios, "https://stream.rds.radio/audio/rdsnext.stream_aac/playlist.m3u8"), null);   // RDS Next
         var m2o = Shows.RadioForUrl(radios, "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8");
         Eq(m2o?.Name, "Radio m2o");
-        Eq(m2o.Shows.Count, 0);   // solo le frequenze
+        Eq(m2o.Shows.Count, 16);   // feriali e sabato dal sito
         // 1.33: frequenze FM
         var dj = radios.First(x => x.Name == "Radio Deejay");
         Eq(Shows.DescribeFm(Shows.FmFor(dj, "RM-città", out bool other1), true), "FM 90.3");

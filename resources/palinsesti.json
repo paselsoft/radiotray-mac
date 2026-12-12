@@ -2720,8 +2720,105 @@
          "stream": "https://4c4b867c89244861ac216426883d1ad0.msvdn.net/radiom2o/radiom2o/master_ma.m3u8",
          "source": "https://www.m2o.it/palinsesto/",
          "updated": "2026-12",
-         "note": "Solo le frequenze FM: il palinsesto del sito non si legge in modo affidabile giorno per giorno (m2o manda già titoli e programma dal suo servizio).",
-         "shows": [],
+         "note": "Palinsesto dal sito m2o (dicembre 2026): giorni feriali come da scaletta mercoledì–venerdì (lunedì e martedì sul sito sono incoerenti), sabato completo; la domenica e la notte il sito non indicano programmi.",
+         "shows": [
+            {
+               "name": "Il morning show di m2o",
+               "host": "Walter Pizzulli",
+               "days": 31,
+               "slots": "06:00-09:00"
+            },
+            {
+               "name": "Davide Rizzi",
+               "host": "Davide Rizzi",
+               "days": 31,
+               "slots": "09:00-12:00"
+            },
+            {
+               "name": "Marlen",
+               "host": "Marlen",
+               "days": 31,
+               "slots": "12:00-14:00"
+            },
+            {
+               "name": "Ilario",
+               "host": "Ilario",
+               "days": 31,
+               "slots": "14:00-17:00"
+            },
+            {
+               "name": "Albertino Everyday",
+               "host": "Albertino",
+               "days": 31,
+               "slots": "17:00-19:00"
+            },
+            {
+               "name": "Andrea Mattei",
+               "host": "Andrea Mattei",
+               "days": 31,
+               "slots": "19:00-21:00"
+            },
+            {
+               "name": "Claves",
+               "host": "Claves",
+               "days": 31,
+               "slots": "21:00-23:00"
+            },
+            {
+               "name": "Saturday Morning Show",
+               "host": "Walter Pizzulli",
+               "days": 32,
+               "slots": "06:00-09:00"
+            },
+            {
+               "name": "Patrizia Prinzivalli",
+               "host": "Patrizia Prinzivalli",
+               "days": 32,
+               "slots": "09:00-12:00"
+            },
+            {
+               "name": "Vittoria Hyde",
+               "host": "Vittoria Hyde",
+               "days": 32,
+               "slots": "12:00-14:00"
+            },
+            {
+               "name": "Deejay Time",
+               "host": "Albertino, Fargetta, Molella e Prezioso",
+               "days": 32,
+               "slots": "14:00-15:00"
+            },
+            {
+               "name": "Isabella",
+               "host": "Isabella",
+               "days": 32,
+               "slots": "15:00-17:00"
+            },
+            {
+               "name": "Giorgio Dazzi",
+               "host": "Giorgio Dazzi",
+               "days": 32,
+               "slots": "17:00-19:00"
+            },
+            {
+               "name": "One Two One Two",
+               "host": "Wad",
+               "days": 32,
+               "slots": "19:00-21:00"
+            },
+            {
+               "name": "m2o Chart",
+               "host": "",
+               "days": 32,
+               "slots": "21:00-22:00"
+            },
+            {
+               "name": "La Mezcla",
+               "host": "",
+               "days": 32,
+               "slots": "22:00-23:00"
+            }
+         ],
          "fm": {
             "RM": [
                "97"
@@ -2816,10 +2913,35 @@
          "match": [
             "xdevel.com:8042"
          ],
-         "source": "https://www.radiosiena.it/",
+         "source": "https://www.radiosienatv.it/radio-siena/",
          "updated": "2026-12",
-         "note": "Solo le frequenze FM (il sito non era raggiungibile).",
-         "shows": [],
+         "note": "Palinsesto parziale dal sito Radio Siena Tv (dicembre 2026): il sito indica solo i programmi principali; la domenica non è indicata.",
+         "shows": [
+            {
+               "name": "Buongiorno Siena",
+               "host": "Alessandro Pagliai",
+               "days": 31,
+               "slots": "07:15-08:30"
+            },
+            {
+               "name": "Quelli della radio accanto",
+               "host": "Sofia e Dario",
+               "days": 31,
+               "slots": "08:30-13:00"
+            },
+            {
+               "name": "Le Storie di Siena Sociale",
+               "host": "Matteo Borsi",
+               "days": 32,
+               "slots": "11:30-12:00, 18:30-19:00"
+            },
+            {
+               "name": "Alta rotazione",
+               "host": "Cesare Guidotti",
+               "days": 32,
+               "slots": "13:00-18:00"
+            }
+         ],
          "fm": {
             "SI-città": [
                "92.2",

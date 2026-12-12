@@ -15,8 +15,7 @@ seguiti). Le web radio tematiche trasmettono solo musica con i titoli dei brani:
 - [x] Radio Monte Carlo — [radio-monte-carlo.md](radio-monte-carlo.md)
 - [x] Radio Kiss Kiss — [radio-kiss-kiss.md](radio-kiss-kiss.md)
 - [x] Radio Capital — [radio-capital.md](radio-capital.md) (manda anche titoli e programma dal suo servizio)
-- [ ] Radio m2o — il sito non pubblica un palinsesto leggibile giorno per giorno (orari e programmi mescolati);
-      m2o manda già titoli e programma dal suo servizio
+- [x] Radio m2o — [radio-m2o.md](radio-m2o.md) (feriali e sabato; manda anche titoli e programma dal suo servizio)
 - [x] Radio 24 — [radio24.md](radio24.md)
 - [x] Radiofreccia — [radiofreccia.md](radiofreccia.md)
 - [x] Radio Subasio — [radio-subasio.md](radio-subasio.md)
@@ -26,7 +25,7 @@ seguiti). Le web radio tematiche trasmettono solo musica con i titoli dei brani:
 - [x] RMC Radio Monte Carlo — [radio-monte-carlo.md](radio-monte-carlo.md)
 - [x] Radio Italia Solo Musica Italiana — [radio-italia.md](radio-italia.md)
 - [x] Radio 24 il sole 24 ore — [radio24.md](radio24.md)
-- [ ] Radio Siena — il sito (radiosiena.it) non risponde: da riprovare
+- [x] Radio Siena — [radio-siena.md](radio-siena.md) (parziale: solo i programmi principali)
 - Web radio, solo musica con i titoli dei brani (nessun palinsesto): Radio Monte Carlo VIP Lounge, Radio Monte Carlo 80,
   Radio Monte Carlo Disco Funk, RDS Next, Radio 105 - Classics, Radio 105 - Hits, Radio Italia anni 60, RMC Hits,
   RMC Great Artists, RMC Love Songs, RMC Buddha-Bar, RMC 90, RMC Nights Story, RMC New Classics, RMC Jazz,

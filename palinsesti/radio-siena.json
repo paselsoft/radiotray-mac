@@ -4,10 +4,35 @@
    "match": [
       "xdevel.com:8042"
    ],
-   "source": "https://www.radiosiena.it/",
+   "source": "https://www.radiosienatv.it/radio-siena/",
    "updated": "2026-12",
-   "note": "Solo le frequenze FM (il sito non era raggiungibile).",
-   "shows": [],
+   "note": "Palinsesto parziale dal sito Radio Siena Tv (dicembre 2026): il sito indica solo i programmi principali; la domenica non è indicata.",
+   "shows": [
+      {
+         "name": "Buongiorno Siena",
+         "host": "Alessandro Pagliai",
+         "days": 31,
+         "slots": "07:15-08:30"
+      },
+      {
+         "name": "Quelli della radio accanto",
+         "host": "Sofia e Dario",
+         "days": 31,
+         "slots": "08:30-13:00"
+      },
+      {
+         "name": "Le Storie di Siena Sociale",
+         "host": "Matteo Borsi",
+         "days": 32,
+         "slots": "11:30-12:00, 18:30-19:00"
+      },
+      {
+         "name": "Alta rotazione",
+         "host": "Cesare Guidotti",
+         "days": 32,
+         "slots": "13:00-18:00"
+      }
+   ],
    "fm": {
       "SI-città": [
          "92.2",
