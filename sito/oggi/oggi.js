@@ -199,9 +199,11 @@ function daysText(mask) {
   return DAYS.filter((d, i) => mask & (1 << i)).join(", ");
 }
 // l'indice si costruisce una volta sola, quando si scrive la prima volta
-let index = null;
-function buildIndex() {
-  const radio = [], pod = [], tv = [];
+let index = null, films = null;
+// i film (catalogo grande) si leggono solo alla prima ricerca
+const loadFilms = () => films || (films = fetch("../film/catalogo.json", { cache: "no-cache" }).then(r => r.json()).then(j => j.films || {}).catch(() => ({})));
+function buildIndex(filmMap = {}) {
+  const radio = [], pod = [], tv = [], film = [];
   for (const r of radios) {
     radio.push({ hay: hayOf(r.name), title: r.name, note: "radio", q: r.name });
     if (r.rai) {
@@ -234,7 +236,11 @@ function buildIndex() {
     hay: hayOf([t.title, t.actors, t.presenter, t.direction].join(" ")), title: t.title,
     note: [t.kind === "serie" ? "serie" : "programma", t.typology, t.year, t.presenter && "con " + t.presenter].filter(Boolean).join(" · "),
     href: "../serie/#t=" + encodeURIComponent(id) });
-  index = { radio, pod, tv };
+  for (const [id, m] of Object.entries(filmMap)) film.push({
+    hay: hayOf([m.title, m.direction, m.actors].join(" ")), title: m.title,
+    note: ["film", m.year, m.genres && m.genres[0], m.direction && "regia di " + m.direction].filter(Boolean).join(" · "),
+    href: "../film/#f=" + encodeURIComponent(id) });
+  index = { radio, pod, tv, film };
 }
 function mark(text, words) {
   // evidenzia le parole cercate (anche senza accenti) senza toccare l'HTML
@@ -250,7 +256,10 @@ function renderFind() {
   const box = document.getElementById("found"), today = document.getElementById("today");
   const words = fold(document.getElementById("find").value).split(/\s+/).filter(w => w.length > 0);
   if (!words.length || words.join("").length < 2) { box.hidden = true; today.hidden = false; return; }
-  if (!index) buildIndex();
+  if (!index) {
+    buildIndex();
+    loadFilms().then(map => { buildIndex(map); renderFind(); });
+  }
   const pick = list => list.filter(x => words.every(w => x.hay.includes(" " + w)))
     // prima i titoli che cominciano con la parola cercata, poi quelli che la contengono
     .sort((a, b) => (fold(b.title).startsWith(words[0]) - fold(a.title).startsWith(words[0])) || (hayOf(b.title).includes(" " + words[0]) - hayOf(a.title).includes(" " + words[0])));
@@ -265,9 +274,9 @@ function renderFind() {
     return `<h3>${label} (${list.length})</h3><ul class="list">${first}</ul>`
       + (rest ? `<details><summary>Mostra gli altri ${list.length - 8}${list.length > 60 ? " (i primi 52)" : ""}</summary><ul class="list">${rest}</ul></details>` : "");
   };
-  const r = pick(index.radio), p = pick(index.pod), t = pick(index.tv);
+  const r = pick(index.radio), p = pick(index.pod), t = pick(index.tv), f = pick(index.film);
   box.innerHTML = `<h2>🔎 Risultati <button type="button" class="more" id="findClear">✕ chiudi</button></h2>`
-    + (r.length + p.length + t.length ? group("📻 Radio e programmi", r) + group("🎧 Podcast e puntate", p) + group("📺 Serie e programmi TV", t)
+    + (r.length + p.length + t.length + f.length ? group("📻 Radio e programmi", r) + group("🎧 Podcast e puntate", p) + group("📺 Serie e programmi TV", t) + group("🎬 Film italiani", f)
       : `<p class="hint">Nessun risultato. Prova con meno parole o con un nome diverso.</p>`);
   box.hidden = false; today.hidden = true;
 }

@@ -52,6 +52,15 @@ jobs:
               || curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
               || echo '{"fasce": [], "titles": {}}' > _site/serie/catalogo.json
           fi
+          # sito dei film italiani: come le serie, il catalogo si rilegge alle 6 UTC o quando cambia il sito
+          mkdir -p _site/film
+          cp sito/film/index.html sito/film/film.js sito/film/film.css sito/film/manifest.webmanifest _site/film/
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(date -u +%H)" = "06" ] \
+             || ! curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json; then
+            python3 sito/film/catalogo.py _site/film/catalogo.json \
+              || curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json \
+              || echo '{"fasce": [], "films": {}}' > _site/film/catalogo.json
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

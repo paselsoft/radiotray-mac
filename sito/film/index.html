@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Film italiani</title>
+  <meta name="description" content="I film italiani di RaiPlay: catalogo con generi, anni, preferiti e film visti, con il collegamento per guardarli su RaiPlay.">
+  <meta name="theme-color" content="#14532d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icona.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../serie/serie.css">
+  <link rel="stylesheet" href="film.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Film italiani</h1>
+      <a class="other" href="../">📻 Palinsesti radio</a>
+      <a class="other" href="../podcast/">🎧 Podcast</a>
+      <a class="other" href="../serie/">📺 Serie TV</a>
+      <a class="other" href="../oggi/">☀️ Oggi</a>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Viste">
+      <button role="tab" data-view="miei">I miei film</button>
+      <button role="tab" data-view="film" aria-selected="true">Film</button>
+      <button role="tab" data-view="cerca">Cerca</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="miei" class="view" hidden aria-label="I miei film">
+      <div class="toolbar"><span class="hint">I film che hai messo tra i preferiti e quelli che hai già visto</span>
+        <span id="sync" class="syncline"></span></div>
+      <div id="mineList"></div>
+    </section>
+    <section id="film" class="view" aria-label="Film">
+      <div class="toolbar">
+        <label class="hint">Genere <select id="genre"></select></label>
+        <label class="hint" title="L'anno di uscita del film">Anni <select id="decade"></select></label>
+        <label class="hint">Durata <select id="length">
+          <option value="">tutti</option><option value="long">lungometraggi</option><option value="short">cortometraggi (meno di un'ora)</option></select></label>
+        <label class="hint" title="Le fasce di RaiPlay, oppure un elenco unico in un altro ordine">Ordina <select id="sort">
+          <option value="fasce">come RaiPlay</option><option value="new">dal più recente</option><option value="old">dal più vecchio</option>
+          <option value="az">dalla A alla Z</option><option value="short">dal più corto</option></select></label>
+        <label class="hint">Visione <select id="watch">
+          <option value="">tutti</option><option value="todo">da vedere</option><option value="done">già visti</option></select></label>
+        <label class="hint favonly"><input type="checkbox" id="favOnly"> ★ Solo preferiti</label>
+      </div>
+      <div id="filmList"><p class="hint">Caricamento…</p></div>
+    </section>
+    <section id="cerca" class="view" hidden aria-label="Cerca">
+      <div class="toolbar"><input id="q" type="search" placeholder="Titolo, regista, attore o argomento" autocomplete="off">
+        <label class="hint favonly"><input type="checkbox" id="favCerca"> ★ Solo preferiti</label></div>
+      <div id="results"></div>
+    </section>
+    <section id="scheda" class="view" hidden aria-label="Scheda"></section>
+  </main>
+
+  <footer>
+    <p>Catalogo letto da RaiPlay una volta al giorno: i film con l'Italia tra i paesi di produzione (anche le coproduzioni).
+      I film si guardano su RaiPlay (spesso serve l'accesso con il proprio account, e solo dall'Italia).
+      Preferiti e film visti restano in questo browser e, con la chiave di GitHub del sito dei palinsesti,
+      si sincronizzano fra i dispositivi. <span id="generated"></span></p>
+  </footer>
+  <script src="film.js"></script>
+</body>
+</html>
