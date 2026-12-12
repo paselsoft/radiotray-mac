@@ -29,10 +29,10 @@ const THIS_YEAR = new Date().getFullYear();
 const filters = () => ({ genre: load("fm-genre", ""), decade: load("fm-decade", ""), length: load("fm-length", ""),
   sort: load("fm-sort", "fasce"), watch: load("fm-watch", ""), favOnly: load("fm-favonly", false) });
 function decadeOf(y) { return !y ? "" : y < 1950 ? "old" : String(Math.floor(y / 10) * 10); }
-const decadeLabel = d => d === "old" ? "prima del 1950" : d ? `anni ${d}` : "";
+const decadeLabel = d => d === "now" ? `usciti nel ${THIS_YEAR}` : d === "old" ? "prima del 1950" : d ? `anni ${d}` : "";
 function match(id, f) {
   const m = catalog.films[id];
-  return (!f.genre || m.genres.includes(f.genre)) && (!f.decade || decadeOf(m.year) === f.decade)
+  return (!f.genre || m.genres.includes(f.genre)) && (!f.decade || (f.decade === "now" ? m.year === THIS_YEAR : decadeOf(m.year) === f.decade))
     && (!f.length || (f.length === "short" ? m.minutes && m.minutes < 60 : !m.minutes || m.minutes >= 60))
     && (!f.watch || (f.watch === "done" ? isSeen(id) : !isSeen(id))) && (!f.favOnly || isFav(id));
 }
@@ -94,7 +94,9 @@ function fillFilters() {
   genre.innerHTML = `<option value="">tutti</option>` + [...count.keys()].sort((a, b) => a.localeCompare(b, "it"))
     .map(g => `<option value="${esc(g)}">${esc(g)} (${count.get(g)})</option>`).join("");
   const decade = document.getElementById("decade");
-  decade.innerHTML = `<option value="">tutti</option>` + [...decades].filter(d => d !== "old").sort((a, b) => b - a)
+  // "quest'anno" segue il calendario: dal 1° gennaio diventa da solo l'anno nuovo
+  const thisYear = Object.values(catalog.films).filter(m => m.year === THIS_YEAR).length;
+  decade.innerHTML = `<option value="">tutti</option><option value="now">solo quest'anno (${THIS_YEAR}, ${thisYear} film)</option>` + [...decades].filter(d => d !== "old").sort((a, b) => b - a)
     .map(d => `<option value="${d}">anni ${d}${Number(d) + 9 >= THIS_YEAR ? ` (fino al ${THIS_YEAR})` : ""}</option>`).join("")
     + (decades.has("old") ? `<option value="old">prima del 1950</option>` : "");
   const f = filters();
