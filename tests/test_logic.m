@@ -1291,6 +1291,22 @@ int main(int argc, const char *argv[])
                       "{\"favicon\":\"https://www.facebook.com/a/b\"},{\"favicon\":\"https://www.radioitalia.it/images/logo.png\"}]")],
                      @"https://www.radioitalia.it/images/logo.png");
             CHECK([RTStationLogo bestFaviconFromJSON:D(@"[]")] == nil);
+            // logo grande di TuneIn quando quello dell'archivio è una favicon (Smooth Jazz Global)
+            CHECK_EQ([RTStationLogo homepageHostFromJSON:D(@"[{\"homepage\":\"\"},{\"homepage\":\"https://www.smoothjazz.com/\"}]")], @"smoothjazz.com");
+            CHECK([RTStationLogo homepageHostFromJSON:D(@"[]")] == nil);
+            CHECK([[RTStationLogo tuneInSearchURL:@"Smooth Jazz Global"].absoluteString containsString:@"query=Smooth%20Jazz%20Global"]);
+            NSData *tunein = D(@"{\"body\":[{\"item\":\"station\",\"text\":\"Funkmania Smooth Jazz\",\"image\":\"http://cdn-profiles.tunein.com/p1/images/logoq.png?t=4\"},"
+                               "{\"item\":\"show\",\"text\":\"SmoothJazz.com Global show\",\"image\":\"http://cdn-profiles.tunein.com/p2/images/logoq.png\"},"
+                               "{\"item\":\"station\",\"text\":\"SmoothJazz.com Global\",\"image\":\"http://cdn-profiles.tunein.com/s16735/images/logoq.png?t=162377\"}]}");
+            CHECK_EQ([RTStationLogo tuneInLogoFromJSON:tunein name:@"Smooth Jazz Global" host:nil], @"https://cdn-profiles.tunein.com/s16735/images/logog.png");
+            CHECK_EQ([RTStationLogo tuneInLogoFromJSON:tunein name:@"Altro nome" host:@"smoothjazz.com"], @"https://cdn-profiles.tunein.com/s16735/images/logog.png");
+            CHECK([RTStationLogo tuneInLogoFromJSON:tunein name:@"Radio Pippo" host:@"pippo.it"] == nil);
+            CHECK([RTStationLogo tuneInLogoFromJSON:D(@"[]") name:@"x" host:nil] == nil);
+            CHECK([RTStationLogo pixelSizeOfImageData:D(@"<html>no</html>")] == 0);
+            {   // PNG 1×1
+                NSData *png = [[NSData alloc] initWithBase64EncodedString:@"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==" options:0];
+                CHECK([RTStationLogo pixelSizeOfImageData:png] == 1);
+            }
         }
         // 1.5.0: copertine ufficiali di RDS (JSON nei metadati HLS, preceduto da byte binari)
         {

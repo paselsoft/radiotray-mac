@@ -9,7 +9,7 @@
 
 ARCH       ?= x86_64
 MACOS_MIN  ?= 10.13
-VERSION    ?= 1.42.0
+VERSION    ?= 1.43.0
 BUILD      := build
 APP        := $(BUILD)/RadioTray.app
 
@@ -17,7 +17,7 @@ CC         := clang
 WARN       := -Wall -Wextra -Wno-unused-parameter -Werror=unguarded-availability-new
 CFLAGS     := -std=gnu11 -fobjc-arc -fmodules -O2 -g $(WARN) -arch $(ARCH) -mmacosx-version-min=$(MACOS_MIN)
 LDFLAGS    := -arch $(ARCH) -mmacosx-version-min=$(MACOS_MIN)
-FRAMEWORKS := -framework Cocoa -framework AVFoundation -framework CoreMedia -framework MediaPlayer -framework Carbon -framework CoreAudio -framework SystemConfiguration -framework Security -framework AudioToolbox -framework AudioUnit -framework CoreImage
+FRAMEWORKS := -framework Cocoa -framework AVFoundation -framework CoreMedia -framework MediaPlayer -framework Carbon -framework CoreAudio -framework SystemConfiguration -framework Security -framework AudioToolbox -framework AudioUnit -framework CoreImage -framework ImageIO
 
 LOGIC_SRC  := src/RTBookmarks.m src/RTPlaylistParser.m src/RTTrackInfo.m src/RTIcyParser.m src/RTRadioBrowser.m src/RTBookmarksDocument.m src/RTLoginItem.m src/RTFavoriteTracks.m src/RTUpdateChecker.m src/RTArtwork.m src/RTAlarm.m src/RTBackup.m src/RTStationLogo.m src/RTFFmpegOutput.m src/RTRemote.m src/RTSkin.m src/RTBookmarksSync.m src/RTPodcasts.m src/RTPodcastLibrary.m src/RTSeriesLibrary.m
 APP_SRC    := $(LOGIC_SRC) src/RTStreamResolver.m src/RTStationChecker.m src/RTHttpsUpgrade.m src/RTScrobbler.m src/RTOnAir.m src/RTLyrics.m src/RTStats.m src/RTShows.m src/RTIcyMetadataReader.m src/RTArtistWatcher.m src/RTAVPlayerEngine.m src/RTFFmpegEngine.m src/RTPlayer.m src/RTSettings.m src/RTNotifier.m \
@@ -38,14 +38,14 @@ $(BUILD)/RadioTray: $(APP_SRC) $(HEADERS) Makefile
 
 $(BUILD)/test_logic: tests/test_logic.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTStationChecker.m src/RTHttpsUpgrade.m src/RTScrobbler.m src/RTOnAir.m src/RTLyrics.m src/RTStats.m src/RTShows.m src/RTIcyMetadataReader.m src/RTArtistWatcher.m $(HEADERS)
 	@mkdir -p $(BUILD)
-	$(CC) $(TEST_FLAGS) tests/test_logic.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTStationChecker.m src/RTHttpsUpgrade.m src/RTScrobbler.m src/RTOnAir.m src/RTLyrics.m src/RTStats.m src/RTShows.m src/RTIcyMetadataReader.m src/RTArtistWatcher.m -framework Foundation -framework Security -o $@
+	$(CC) $(TEST_FLAGS) tests/test_logic.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTStationChecker.m src/RTHttpsUpgrade.m src/RTScrobbler.m src/RTOnAir.m src/RTLyrics.m src/RTStats.m src/RTShows.m src/RTIcyMetadataReader.m src/RTArtistWatcher.m -framework Foundation -framework Security -framework ImageIO -o $@
 
 test: $(BUILD)/test_logic
 	$(BUILD)/test_logic resources/bookmarks.json resources/stazioni-italiane.json
 
 $(BUILD)/check_stations: tests/check_stations.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTIcyMetadataReader.m $(HEADERS)
 	@mkdir -p $(BUILD)
-	$(CC) $(TEST_FLAGS) tests/check_stations.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTIcyMetadataReader.m -framework Foundation -o $@
+	$(CC) $(TEST_FLAGS) tests/check_stations.m $(LOGIC_SRC) src/RTStreamResolver.m src/RTIcyMetadataReader.m -framework Foundation -framework ImageIO -o $@
 
 STATIONS   ?= resources/bookmarks.json
 stations: $(BUILD)/check_stations
@@ -53,7 +53,7 @@ stations: $(BUILD)/check_stations
 
 $(BUILD)/search_stations: tests/search_stations.m $(LOGIC_SRC) $(HEADERS)
 	@mkdir -p $(BUILD)
-	$(CC) $(TEST_FLAGS) tests/search_stations.m $(LOGIC_SRC) -framework Foundation -o $@
+	$(CC) $(TEST_FLAGS) tests/search_stations.m $(LOGIC_SRC) -framework Foundation -framework ImageIO -o $@
 
 app: $(BUILD)/RadioTray
 	VERSION=$(VERSION) sh mac/make_bundle.sh $(APP) $(BUILD)/RadioTray

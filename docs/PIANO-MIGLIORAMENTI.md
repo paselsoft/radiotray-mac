@@ -94,6 +94,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **62. Copia di sicurezza dei siti** (sulla pagina Oggi: scarica in un file JSON tutto quello salvato nel browser dai quattro siti, tranne la chiave di GitHub e le copie delle stagioni RaiPlay, e lo ricarica)
 - [x] **63. Palinsesti di m2o e Radio Siena** (m2o: feriali e sabato dal sito; Radio Siena: i programmi principali dal nuovo sito radiosienatv.it)
 - [x] **64. Sito dei film italiani di RaiPlay** (`sito/film/`: catalogo giornaliero dei film con l'Italia tra i paesi, dalle fasce della pagina Film e dagli elenchi A–Z dei generi, circa 1200 film; filtri per genere, decennio, durata, visione e preferiti, ordinamenti, ricerca, scheda con "Guarda su RaiPlay", preferiti e visti sincronizzati nel Gist in `radiotray-film.json`; anche nella ricerca unica della pagina Oggi)
+- [ ] 🚧 **65. Logo grande della stazione da TuneIn** (1.43 / Windows 0.30: se il logo di Radio Browser è sotto i 100 pixel, il logo 600×600 di TuneIn cercato per nome e per sito; i loghi piccoli in cache si riprovano una volta al mese)
 
 ## Da fare
 

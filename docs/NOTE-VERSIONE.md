@@ -9,6 +9,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.43 (Mac e Windows 0.30.0)
+- **Logo della stazione più nitido**: quando l'archivio delle radio ha solo un'icona piccola (una favicon, che
+  ingrandita si vede sgranata), RadioTray cerca il logo ufficiale su TuneIn, in 600×600, per nome e per sito della
+  radio. Per esempio Smooth Jazz Global mostra ora il suo logo rotondo quando il brano non ha la copertina. I loghi
+  piccoli già scaricati si aggiornano da soli al prossimo ascolto
+
 ### Novità della 1.42 (Mac e Windows 0.29.0)
 - **📺 Serie TV nel menu**: le serie e i programmi di RaiPlay che segui sul sito delle serie TV, con "Nuovi episodi"
   e un sottomenu per ognuno: il **prossimo episodio da vedere**, "visti 14 di 72" e gli altri episodi della stagione

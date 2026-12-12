@@ -1,7 +1,9 @@
 #import "RTStationLogo.h"
 #import <CommonCrypto/CommonDigest.h>
+#import <ImageIO/ImageIO.h>
 
 static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
+static const NSInteger RTSmallLogo = 100;   // sotto i 100 pixel (una favicon) si cerca un logo più grande su TuneIn
 
 @interface RTStationLogo ()
 @property (nonatomic, strong) NSCache<NSString *, NSData *> *memory;
@@ -52,6 +54,124 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
         if (![out containsObject:f]) [out addObject:f];
     }
     return out;
+}
+
++ (NSString *)homepageHostFromJSON:(NSData *)data
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    if (![root isKindOfClass:[NSArray class]]) return nil;
+    for (NSDictionary *s in (NSArray *)root) {
+        if (![s isKindOfClass:[NSDictionary class]] || ![s[@"homepage"] isKindOfClass:[NSString class]]) continue;
+        NSString *host = [NSURL URLWithString:[s[@"homepage"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]].host.lowercaseString;
+        if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
+        if (host.length > 3 && [host containsString:@"."]) return host;
+    }
+    return nil;
+}
+
++ (NSURL *)tuneInSearchURL:(NSString *)query
+{
+    NSURLComponents *c = [NSURLComponents componentsWithString:@"https://opml.radiotime.com/Search.ashx"];
+    c.queryItems = @[[NSURLQueryItem queryItemWithName:@"query" value:query ?: @""],
+                     [NSURLQueryItem queryItemWithName:@"render" value:@"json"]];
+    return c.URL;
+}
+
+/// Solo lettere e cifre, minuscole e senza accenti: "SmoothJazz.com Global" → "smoothjazzcomglobal".
+static NSString *RTCompact(NSString *text)
+{
+    NSString *folded = [text ?: @"" stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:nil];
+    NSMutableString *out = [NSMutableString string];
+    for (NSUInteger i = 0; i < folded.length; i++) {
+        unichar c = [folded characterAtIndex:i];
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) [out appendFormat:@"%C", c];
+    }
+    return out;
+}
+
++ (NSString *)tuneInLogoFromJSON:(NSData *)data name:(NSString *)name host:(NSString *)host
+{
+    id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    NSArray *body = [root isKindOfClass:[NSDictionary class]] && [root[@"body"] isKindOfClass:[NSArray class]] ? root[@"body"] : nil;
+    // le parole del nome (almeno due lettere)
+    NSMutableArray<NSString *> *words = [NSMutableArray array];
+    for (NSString *w in [(name ?: @"") componentsSeparatedByCharactersInSet:[[NSCharacterSet alphanumericCharacterSet] invertedSet]]) {
+        NSString *c = RTCompact(w);
+        if (c.length >= 2) [words addObject:c];
+    }
+    NSString *site = RTCompact(host);   // "smoothjazz.com" → "smoothjazzcom"
+    // prima una stazione con tutte le parole del nome, poi una con il sito nel nome
+    for (int bySiteOnly = 0; bySiteOnly < 2; bySiteOnly++)
+    for (NSDictionary *item in body) {
+        if (![item isKindOfClass:[NSDictionary class]] || ![item[@"item"] isEqual:@"station"]) continue;
+        NSString *image = [item[@"image"] isKindOfClass:[NSString class]] ? item[@"image"] : @"";
+        if (![image containsString:@"tunein.com/"]) continue;
+        NSString *text = RTCompact([item[@"text"] isKindOfClass:[NSString class]] ? item[@"text"] : @"");
+        BOOL ok;
+        if (bySiteOnly) ok = site.length >= 6 && [text containsString:site];
+        else {
+            ok = words.count > 0;
+            for (NSString *w in words) if (![text containsString:w]) { ok = NO; break; }
+        }
+        if (!ok) continue;
+        // logoq (145×145) → logog (600×600), in https
+        NSString *big = [image componentsSeparatedByString:@"?"].firstObject;
+        big = [big stringByReplacingOccurrencesOfString:@"/images/logoq." withString:@"/images/logog."];
+        if ([big hasPrefix:@"http://"]) big = [@"https://" stringByAppendingString:[big substringFromIndex:7]];
+        return big;
+    }
+    return nil;
+}
+
++ (NSInteger)pixelSizeOfImageData:(NSData *)data
+{
+    if (data.length == 0) return 0;
+    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+    if (!src) return 0;
+    NSInteger best = 0;
+    size_t count = CGImageSourceGetCount(src);
+    for (size_t i = 0; i < count; i++) {
+        NSDictionary *p = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(src, i, NULL));
+        NSInteger w = [p[(__bridge NSString *)kCGImagePropertyPixelWidth] integerValue], h = [p[(__bridge NSString *)kCGImagePropertyPixelHeight] integerValue];
+        best = MAX(best, MIN(w, h));
+    }
+    CFRelease(src);
+    return best;
+}
+
+/// Logo di TuneIn per la stazione: cerca per nome, poi per sito; completion(nil) se non lo trova.
+- (void)tuneInLogoForName:(NSString *)name host:(NSString *)host completion:(void (^)(NSData *_Nullable data))completion
+{
+    NSMutableArray<NSString *> *queries = [NSMutableArray array];
+    if (name.length) [queries addObject:name];
+    if (host.length && ![queries containsObject:host]) [queries addObject:host];
+    __block void (^next)(NSUInteger);
+    __weak typeof(self) weakSelf = self;
+    next = ^(NSUInteger i) {
+        if (i >= queries.count) { completion(nil); next = nil; return; }
+        [weakSelf get:[RTStationLogo tuneInSearchURL:queries[i]] completion:^(NSData *json) {
+            NSString *logo = [RTStationLogo tuneInLogoFromJSON:json name:name host:host];
+            if (!logo) { next(i + 1); return; }
+            [weakSelf get:[NSURL URLWithString:logo] completion:^(NSData *d) {
+                if ([RTStationLogo pixelSizeOfImageData:d] >= RTSmallLogo) { completion(d); next = nil; }
+                else next(i + 1);
+            }];
+        }];
+    };
+    next(0);
+}
+
+- (NSString *)tuneInFileForKey:(NSString *)key
+{
+    return [[self fileForKey:key] stringByAppendingPathExtension:@"tunein"];
+}
+
+/// Logo piccolo in cache: si prova TuneIn una volta al mese.
+- (BOOL)shouldUpgradeLogo:(NSData *)data url:(NSString *)url
+{
+    if ([RTStationLogo pixelSizeOfImageData:data] >= RTSmallLogo) return NO;
+    NSDate *date = [[NSFileManager defaultManager] attributesOfItemAtPath:[self tuneInFileForKey:url] error:NULL].fileModificationDate;
+    return !(date && -date.timeIntervalSinceNow < 30 * 24 * 3600);
 }
 
 - (NSString *)fileForKey:(NSString *)key
@@ -218,9 +338,9 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
         return;
     }
 
-    // 2. cache
+    // 2. cache (un logo piccolo, come una favicon, si prova a sostituire con quello grande di TuneIn)
     NSData *cached = [self.memory objectForKey:url] ?: [NSData dataWithContentsOfFile:[self fileForKey:url]];
-    if (cached || [self knownMissingForStationURL:url]) {
+    if ((cached && ![self shouldUpgradeLogo:cached url:url]) || (!cached && [self knownMissingForStationURL:url])) {
         if (cached) [self.memory setObject:cached forKey:url];
         done(cached);
         return;
@@ -228,7 +348,7 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
 
     // 3. archivio Radio Browser: per indirizzo, poi per nome
     __weak typeof(self) weakSelf = self;
-    void (^store)(NSData *) = ^(NSData *logo) {
+    void (^save)(NSData *) = ^(NSData *logo) {
         dispatch_async(dispatch_get_main_queue(), ^{
             typeof(self) strongSelf = weakSelf;
             if (logo) {
@@ -241,6 +361,27 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
             completion(logo);
         });
     };
+    // logo piccolo (o nessuno): si cerca quello grande su TuneIn, altrimenti resta quello piccolo
+    __block NSString *siteHost = nil;
+    void (^store)(NSData *) = ^(NSData *logo) {
+        if ([RTStationLogo pixelSizeOfImageData:logo] >= RTSmallLogo) { save(logo); return; }
+        [weakSelf tuneInLogoForName:name host:siteHost completion:^(NSData *big) {
+            [[NSData data] writeToFile:[weakSelf tuneInFileForKey:url] atomically:YES];
+            save(big ?: logo);
+        }];
+    };
+    NSURLComponents *byURL = [NSURLComponents new];
+    byURL.scheme = @"https";
+    byURL.host = RTRadioBrowserHost;
+    byURL.path = @"/json/stations/byurl";
+    byURL.queryItems = @[[NSURLQueryItem queryItemWithName:@"url" value:url]];
+    if (cached) {   // in cache c'è già il logo piccolo: basta il sito della radio (da Radio Browser) e TuneIn
+        [self get:byURL.URL completion:^(NSData *d1) {
+            siteHost = [RTStationLogo homepageHostFromJSON:d1];
+            store(cached);
+        }];
+        return;
+    }
     // si provano i loghi uno dopo l'altro finché uno si scarica
     __block void (^tryNext)(NSArray<NSString *> *);
     void (^download)(NSArray<NSString *> *) = ^(NSArray<NSString *> *candidates) { tryNext(candidates); };
@@ -252,7 +393,7 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
         }
         NSArray *rest = [candidates subarrayWithRange:NSMakeRange(1, candidates.count - 1)];
         [self get:[NSURL URLWithString:candidates[0]] completion:^(NSData *d) {
-            if (d.length > 100) {
+            if (d.length > 100 && [RTStationLogo pixelSizeOfImageData:d] > 0) {   // un'immagine, non una pagina di errore
                 store(d);
                 tryNext = nil;
             } else {
@@ -261,13 +402,9 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
             }
         }];
     };
-    NSURLComponents *byURL = [NSURLComponents new];
-    byURL.scheme = @"https";
-    byURL.host = RTRadioBrowserHost;
-    byURL.path = @"/json/stations/byurl";
-    byURL.queryItems = @[[NSURLQueryItem queryItemWithName:@"url" value:url]];
     [self get:byURL.URL completion:^(NSData *d1) {
         NSArray *byURLLogos = [RTStationLogo faviconsFromJSON:d1];
+        siteHost = [RTStationLogo homepageHostFromJSON:d1];
         NSURLComponents *byName = [NSURLComponents new];
         byName.scheme = @"https";
         byName.host = RTRadioBrowserHost;
@@ -279,6 +416,7 @@ static NSString *const RTRadioBrowserHost = @"de1.api.radio-browser.info";
         [self get:byName.URL completion:^(NSData *d2) {
             NSMutableArray *all = [byURLLogos mutableCopy];
             for (NSString *f in [RTStationLogo faviconsFromJSON:d2]) if (![all containsObject:f]) [all addObject:f];
+            if (!siteHost) siteHost = [RTStationLogo homepageHostFromJSON:d2];
             download(all);
         }];
     }];

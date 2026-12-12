@@ -179,6 +179,65 @@ namespace RadioTray
         public static string LogoByNameQuery(string server, string name) =>
             $"https://{server}/json/stations/search?name=" + Uri.EscapeDataString(name ?? "") + "&order=clickcount&reverse=true&limit=10";
 
+        /// <summary>Il sito della radio dai risultati di Radio Browser, senza "www." ("smoothjazz.com"), oppure null.</summary>
+        public static string HomepageHostFromJson(string json)
+        {
+            List<object> list;
+            try { list = Json.Parse(json) as List<object>; }
+            catch (Json.JsonException) { return null; }
+            if (list == null) return null;
+            foreach (var s in list.OfType<Dictionary<string, object>>())
+            {
+                string h = (s.TryGetValue("homepage", out var v) ? v as string : null)?.Trim() ?? "";
+                if (!Uri.TryCreate(h, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) continue;
+                string host = u.Host.ToLowerInvariant();
+                if (host.StartsWith("www.", StringComparison.Ordinal)) host = host.Substring(4);
+                if (host.Length > 3 && host.Contains(".")) return host;
+            }
+            return null;
+        }
+
+        /// <summary>Indirizzo della ricerca di TuneIn.</summary>
+        public static string TuneInSearchUrl(string query) =>
+            "https://opml.radiotime.com/Search.ashx?query=" + Uri.EscapeDataString(query ?? "") + "&render=json";
+
+        // solo lettere e cifre, minuscole e senza accenti: "SmoothJazz.com Global" → "smoothjazzcomglobal"
+        private static string Compact(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in (text ?? "").Normalize(System.Text.NormalizationForm.FormD).ToLowerInvariant())
+                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.Append(c);
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Il logo grande (600×600) della stazione tra i risultati di TuneIn: una stazione il cui nome contiene tutte le
+        /// parole del nome della radio, altrimenti una con il sito nel nome ("SmoothJazz.com"); null se nessuna corrisponde.
+        /// </summary>
+        public static string TuneInLogoFromJson(string json, string name, string host)
+        {
+            Dictionary<string, object> root;
+            try { root = Json.Parse(json) as Dictionary<string, object>; }
+            catch (Json.JsonException) { return null; }
+            if (root == null || !(root.TryGetValue("body", out var b) && b is List<object> body)) return null;
+            var words = System.Text.RegularExpressions.Regex.Split(name ?? "", @"[^\p{L}\p{N}]+").Select(Compact).Where(w => w.Length >= 2).ToList();
+            string site = string.IsNullOrEmpty(host) ? "" : Compact(host);   // "smoothjazz.com" → "smoothjazzcom"
+            // prima una stazione con tutte le parole del nome, poi una con il sito nel nome
+            foreach (bool bySiteOnly in new[] { false, true })
+            foreach (var item in body.OfType<Dictionary<string, object>>())
+            {
+                if (!(item.TryGetValue("item", out var kind) && kind as string == "station")) continue;
+                string image = item.TryGetValue("image", out var im) ? im as string ?? "" : "";
+                if (!image.Contains("tunein.com/")) continue;
+                string text = Compact(item.TryGetValue("text", out var t) ? t as string : "");
+                bool ok = bySiteOnly ? site.Length >= 6 && text.Contains(site) : words.Count > 0 && words.All(text.Contains);
+                if (!ok) continue;
+                string big = image.Split('?')[0].Replace("/images/logoq.", "/images/logog.");   // 145×145 → 600×600
+                return big.StartsWith("http://", StringComparison.Ordinal) ? "https://" + big.Substring(7) : big;
+            }
+            return null;
+        }
+
         /// <summary>I loghi utilizzabili tra i risultati di Radio Browser (niente SVG né pagine di Facebook).</summary>
         public static List<string> FaviconsFromJson(string json)
         {

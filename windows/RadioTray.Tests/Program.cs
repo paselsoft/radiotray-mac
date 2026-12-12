@@ -576,6 +576,17 @@ static class Program
         Check(Artwork.KnownLogo("https://icestreaming.rai.it/1.mp3").Contains("radio-1"));
         Check(Artwork.KnownLogo("http://icecast.unitedradio.it/Radio105.mp3") != null);
         Eq(Artwork.KnownLogo("http://icy.unitedradio.it/105Hits.mp3"), Artwork.KnownLogo("http://icecast.unitedradio.it/Radio105.mp3"));
+        // logo grande di TuneIn quando quello dell'archivio è una favicon (Smooth Jazz Global)
+        Eq(Artwork.HomepageHostFromJson("[{\"homepage\":\"\"},{\"homepage\":\"https://www.smoothjazz.com/\"}]"), "smoothjazz.com");
+        Eq(Artwork.HomepageHostFromJson("[]"), null);
+        Check(Artwork.TuneInSearchUrl("Smooth Jazz Global").Contains("query=Smooth%20Jazz%20Global"));
+        string tunein = "{\"body\":[{\"item\":\"station\",\"text\":\"Funkmania Smooth Jazz\",\"image\":\"http://cdn-profiles.tunein.com/p1/images/logoq.png?t=4\"},"
+            + "{\"item\":\"show\",\"text\":\"SmoothJazz.com Global show\",\"image\":\"http://cdn-profiles.tunein.com/p2/images/logoq.png\"},"
+            + "{\"item\":\"station\",\"text\":\"SmoothJazz.com Global\",\"image\":\"http://cdn-profiles.tunein.com/s16735/images/logoq.png?t=162377\"}]}";
+        Eq(Artwork.TuneInLogoFromJson(tunein, "Smooth Jazz Global", null), "https://cdn-profiles.tunein.com/s16735/images/logog.png");
+        Eq(Artwork.TuneInLogoFromJson(tunein, "Altro nome", "smoothjazz.com"), "https://cdn-profiles.tunein.com/s16735/images/logog.png");
+        Eq(Artwork.TuneInLogoFromJson(tunein, "Radio Pippo", "pippo.it"), null);
+        Eq(Artwork.TuneInLogoFromJson("[]", "x", null), null);
         // palinsesti scaricati da GitHub uniti a quelli dell'app, radio per radio
         string app = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-12\",\"match\":[\"aaaa\"],\"shows\":[]},{\"name\":\"B\",\"updated\":\"2026-12\",\"match\":[\"bbbb\"],\"shows\":[]}]}";
         string net = "{\"radios\":[{\"name\":\"A\",\"updated\":\"2026-11\",\"match\":[\"vecchio\"],\"shows\":[]},{\"name\":\"B\",\"updated\":\"2027-01\",\"match\":[\"nuovo\"],\"shows\":[]},{\"name\":\"C\",\"updated\":\"2027-01\",\"match\":[\"cccc\"],\"shows\":[]}]}";
