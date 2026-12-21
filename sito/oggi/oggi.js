@@ -120,12 +120,14 @@ async function setItems(path) {
 const epTitle = e => e.season && e.episode && e.episode_title ? `S${e.season} E${e.episode} · ${e.episode_title}` : e.name || "Episodio";
 const epLink = e => RAI + String(e.weblink).replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
 
-async function renderSeries() {
-  const box = document.getElementById("tv");
+// il riquadro "Serie TV" ha solo le serie, quello "Programmi TV" solo i programmi (Report, Mi manda RaiTre…)
+function renderSeries() { return Promise.all([renderTv("serie", "tv"), renderTv("programmi", "prog")]); }
+async function renderTv(kind, boxId) {
+  const box = document.getElementById(boxId);
   const follow = load("tv-follow", {}), seen = load("tv-seen", {}), known = load("tv-known", {});
   const isSeen = id => !!(seen[id] && seen[id].on);
-  const ids = Object.keys(follow).filter(id => follow[id].on && catalog.titles[id]).sort((a, b) => follow[b].t - follow[a].t);
-  if (!ids.length) { box.innerHTML = `<p class="hint">Non segui ancora nessuna serie: premi <b>+ Segui</b> sul sito delle serie TV.</p>`; return; }
+  const ids = Object.keys(follow).filter(id => follow[id].on && catalog.titles[id] && catalog.titles[id].kind === kind).sort((a, b) => follow[b].t - follow[a].t);
+  if (!ids.length) { box.innerHTML = `<p class="hint">Non segui ancora ${kind === "serie" ? "nessuna serie" : "nessun programma"}: premi <b>+ Segui</b> sul sito delle serie TV.</p>`; return; }
   const now = Date.now(), fresh = [], next = [];
   await Promise.all(ids.map(async id => {
     const t = catalog.titles[id];
@@ -145,8 +147,8 @@ async function renderSeries() {
     <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">▶ ${esc(epTitle(x.e))}</a></span></li>`;
   const order = id => ids.indexOf(id);
   next.sort((a, b) => order(a.id) - order(b.id));
-  box.innerHTML = (fresh.length ? `<h3>Nuovi episodi (${fresh.length})</h3><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
-    + `<h3>Prossimi da vedere</h3>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
+  box.innerHTML = (fresh.length ? `<h3>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h3><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
+    + `<h3>${kind === "serie" ? "Prossimi da vedere" : "Prossime da vedere"}</h3>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
 }
 
 // --- in arrivo: la prima serata della settimana su Rai 1, 2 e 3 (guida TV di RaiPlay) e le notizie sulle fiction ---
