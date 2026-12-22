@@ -82,7 +82,11 @@ function renderFilms() {
     const ids = sortIds(all.filter(id => match(id, f)), f.sort === "fasce" ? "az" : f.sort);
     const label = [f.favOnly ? "★ Preferiti" : "", f.genre, decadeLabel(f.decade), f.length === "short" ? "cortometraggi" : f.length ? "lungometraggi" : "",
       WATCH_NAMES[f.watch] || ""].filter(Boolean).join(" · ") || "Tutti i film";
-    list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})${SORT_NAMES[f.sort] ? " · " + SORT_NAMES[f.sort] : ""}</h2>
+    // anche con i filtri, in cima i film appena arrivati che li rispettano (tranne se l'ordine è già "arrivati di recente")
+    const fresh = f.sort === "added" ? [] : newIds().filter(id => match(id, f));
+    list.innerHTML = (fresh.length ? `<section class="fascia"><h2>🆕 Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)</h2>
+      ${cardsHtml("filtro-nuovi", fresh, FASCE_SHOWN)}</section>` : "")
+      + `<section class="fascia"><h2>${esc(label)} (${ids.length})${SORT_NAMES[f.sort] ? " · " + SORT_NAMES[f.sort] : ""}</h2>
       ${ids.length ? cardsHtml("filtro", ids) : `<p class="hint">${f.favOnly && !Object.keys(state.fav).some(isFav) ? "Nessun preferito: premi ☆ su una locandina o nella scheda." : "Nessun film."}</p>`}</section>`;
     return;
   }
