@@ -100,7 +100,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **68. Film nella pagina Oggi** (riquadro 🎬 Film italiani: appena arrivati su RaiPlay negli ultimi 7 giorni e preferiti ancora da vedere, con il collegamento alla scheda)
 - [x] **69. Film in prima serata** (pagina Oggi, In arrivo su Rai: i film della settimana su Rai 1, 2 e 3 segnati 🎬 con la durata, riconosciuti dalla guida, cioè lunghi, senza tipologia, scheda né puntata, o dal titolo nel catalogo dei film italiani, con il collegamento alla scheda)
 - [x] **70. Avvisi per registi e attori** (sito dei film: ☆ accanto ai nomi nella scheda o nome scritto in "I miei film"; i loro film arrivati negli ultimi 30 giorni in "I miei film" e nella pagina Oggi; notifica del browser per i film nuovi, se attivata; persone seguite sincronizzate nel Gist in `radiotray-film.json`)
-- [ ] 🚧 **71. Controllo automatico dei palinsesti** (ogni lunedì `palinsesti/controlla.py` rilegge i siti delle radio e li confronta con la settimana prima: programmi del file spariti dal sito e orari cambiati finiscono in una segnalazione su GitHub, che arriva anche per email; pagine che si caricano solo nel browser segnalate solo se smettono di rispondere)
+- [x] **71. Controllo automatico dei palinsesti** (ogni lunedì `palinsesti/controlla.py` rilegge i siti delle radio e li confronta con la settimana prima: programmi del file spariti dal sito e orari cambiati finiscono in una segnalazione su GitHub, che arriva anche per email; pagine che si caricano solo nel browser segnalate solo se smettono di rispondere)
 
 ## Da fare
 
