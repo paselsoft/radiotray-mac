@@ -49,3 +49,13 @@ minuscola; con `$` alla fine vale solo se l'indirizzo finisce così, per esempio
 Ogni palinsesto è ricavato dalla pagina ufficiale della radio (campo `source`), con la data del controllo. Nella
 cartella [fonti](fonti) ci sono i documenti di partenza (per esempio quelli preparati con manus.ai), da controllare
 sempre sul sito: per Radio Italia, per esempio, riportava per tutta la settimana il palinsesto del fine settimana.
+
+## Controllo automatico
+
+Ogni lunedì mattina il workflow `controllo palinsesti` (`.github/workflows/palinsesti-controllo.yml`) esegue
+`controlla.py`: rilegge le pagine dei palinsesti dei siti delle radio e le confronta con quelle della settimana prima.
+Se un programma del file non compare più sul sito, o se gli orari del sito sono cambiati, apre una segnalazione
+(issue) "Palinsesti da controllare" con il riepilogo; GitHub la manda anche per email. I palinsesti non si cambiano da
+soli: si aggiornano i file `.json` indicati (per esempio chiedendo a Claude). Le pagine che si caricano solo nel
+browser (Radio 24, Radio Italia, Radio Capital) non si possono leggere così: per quelle si segnala solo se il sito
+smette di rispondere. Si può avviare anche a mano, da Actions ▸ controllo palinsesti ▸ Run workflow.

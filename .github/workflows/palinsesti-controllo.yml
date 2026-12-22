@@ -1,0 +1,50 @@
+# Controllo settimanale dei palinsesti: rilegge i siti delle radio (palinsesti/controlla.py) e, se qualcosa è cambiato
+# rispetto alla settimana prima, apre una segnalazione (issue) con il riepilogo: GitHub la manda anche per email.
+# L'"impronta" della settimana si conserva come artefatto del workflow (90 giorni) e si confronta con la successiva.
+name: controllo palinsesti
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # lunedì mattina (7:17 in Italia d'inverno)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Impronta della settimana prima
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=impronte-palinsesti&per_page=20" \
+                 --jq '[.artifacts[] | select(.expired == false)][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > precedente.zip && unzip -o precedente.zip
+          else
+            echo "nessuna impronta precedente: questa settimana si prende solo il punto di partenza"
+          fi
+      - name: Controlla i siti delle radio
+        run: |
+          mkdir -p nuove
+          python3 palinsesti/controlla.py impronte.json nuove/impronte.json rapporto.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impronte-palinsesti
+          path: nuove/impronte.json
+          retention-days: 90
+      - name: Segnalazione se qualcosa è cambiato
+        if: hashFiles('rapporto.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s rapporto.md ]; then
+            gh api "repos/${{ github.repository }}/issues" -f title="Palinsesti da controllare ($(date +%d/%m/%Y))" -F body=@rapporto.md --jq .html_url
+          else
+            echo "nessuna differenza"
+          fi
