@@ -42,21 +42,24 @@ jobs:
           mkdir -p _site/oggi
           cp sito/oggi/index.html sito/oggi/oggi.js sito/oggi/oggi.css sito/oggi/manifest.webmanifest _site/oggi/
           python3 sito/oggi/inarrivo.py _site/oggi/inarrivo.json || echo '{"prime": [], "news": []}' > _site/oggi/inarrivo.json
-          # sito delle serie TV: il catalogo di RaiPlay si rilegge una volta al giorno (alle 6 UTC) o quando cambia il
-          # sito; le altre ore si tiene quello già pubblicato
+          # sito delle serie TV: il catalogo di RaiPlay si rilegge quando quello pubblicato ha più di 20 ore (cioè una volta
+          # al giorno, anche se GitHub ritarda o salta qualche esecuzione oraria) o quando cambia il sito; le altre ore si
+          # tiene quello già pubblicato
           mkdir -p _site/serie
           cp sito/serie/index.html sito/serie/serie.js sito/serie/serie.css sito/serie/manifest.webmanifest _site/serie/
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(date -u +%H)" = "06" ] \
-             || ! curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json; then
+          if [ "${{ github.event_name }}" != "schedule" ] \
+             || ! curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
+             || ! python3 sito/serie/recente.py _site/serie/catalogo.json; then
             python3 sito/serie/catalogo.py _site/serie/catalogo.json \
               || curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
               || echo '{"fasce": [], "titles": {}}' > _site/serie/catalogo.json
           fi
-          # sito dei film italiani: come le serie, il catalogo si rilegge alle 6 UTC o quando cambia il sito
+          # sito dei film italiani: come le serie, il catalogo si rilegge quando ha più di 20 ore o quando cambia il sito
           mkdir -p _site/film
           cp sito/film/index.html sito/film/film.js sito/film/film.css sito/film/manifest.webmanifest _site/film/
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(date -u +%H)" = "06" ] \
-             || ! curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json; then
+          if [ "${{ github.event_name }}" != "schedule" ] \
+             || ! curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json \
+             || ! python3 sito/serie/recente.py _site/film/catalogo.json; then
             python3 sito/film/catalogo.py _site/film/catalogo.json \
               || curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json \
               || echo '{"fasce": [], "films": {}}' > _site/film/catalogo.json
