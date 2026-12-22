@@ -82,7 +82,8 @@ async function checkGitHub() {
 
 // --- sincronizzazione: la chiave di GitHub di questo browser e i file nel Gist ---
 const GIST_FILES = { "radiotray-bookmarks.json": "stazioni (app)", "radiotray-brani.json": "brani ★", "radiotray-podcast.json": "podcast",
-  "radiotray-serie.json": "serie seguite e viste", "radiotray-serie-preferiti.json": "serie preferite", "radiotray-film.json": "film, registi e attori" };
+  "radiotray-serie.json": "serie seguite e viste", "radiotray-serie-preferiti.json": "serie preferite", "radiotray-film.json": "film, registi e attori",
+  "radiotray-copia.json": "copia di sicurezza automatica (ogni settimana)" };
 async function checkSync() {
   const box = document.getElementById("sync"), token = load("gh-token", "");
   if (!token) {
@@ -113,12 +114,15 @@ function checkBrowser() {
   let keys = 0, bytes = 0;
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); keys++; bytes += k.length + (localStorage.getItem(k) || "").length; } } catch (e) { /* niente */ }
   const count = (key, f) => Object.values(load(key, {})).filter(v => v && v.on).length;
-  const last = load("bak-last", "");
+  // la copia più recente fra quella scaricata a mano e quella automatica nel Gist
+  const manual = load("bak-last", ""), auto = load("bak-auto-last", "");
+  const last = [manual, auto].filter(Boolean).sort().pop() || "";
   const age = last ? (Date.now() - new Date(last)) / (24 * HOUR) : Infinity;
   const notif = !("Notification" in window) ? "non disponibili" : Notification.permission === "granted" ? "permesse" : Notification.permission === "denied" ? "bloccate" : "non ancora chieste";
   document.getElementById("me").innerHTML = list([
     item("ℹ️", "Dati salvati", `${keys} voci, circa ${Math.round(bytes / 1024)} KB · ${load("preferiti", []).length} programmi radio ★, ${count("tv-follow")} serie seguite, ${count("fm-fav")} film preferiti, ${count("fm-people")} registi e attori`),
-    item(age < 30 ? "✅" : "⚠️", "Copia di sicurezza", last ? `l'ultima è del ${esc(when(last))}${age >= 30 ? " · è passato più di un mese" : ""}` : "mai fatta da questo browser")
+    item(age < 30 && !load("bak-auto-error", "") ? "✅" : "⚠️", "Copia di sicurezza", (last ? `l'ultima è del ${esc(when(last))}${last === auto ? " (automatica, nel Gist)" : " (scaricata)"}${age >= 30 ? " · è passato più di un mese" : ""}` : "mai fatta da questo browser")
+      + (load("bak-auto-error", "") ? ` · copia automatica non riuscita: ${esc(load("bak-auto-error", ""))}` : ""))
       .replace("</small>", ` · <a href="../oggi/#copia">fai una copia</a></small>`),
     item(notif === "bloccate" ? "⚠️" : "ℹ️", "Notifiche (serie e film)", notif),
   ]);

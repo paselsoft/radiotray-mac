@@ -40,11 +40,13 @@ function dayItems(radio, day) {
 
 // --- radio: i programmi ★ di oggi, poi cosa va in onda adesso sulle altre ---
 let radios = [];
+const generated = {};   // quando è stato generato ogni file di dati (per l'avviso dei problemi)
 async function loadRadios() {
   const [pal, rai] = await Promise.all([
     fetch("../palinsesti.json", { cache: "no-cache" }).then(r => r.json()),
     fetch("../rai.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : { radios: [] }).catch(() => ({ radios: [] })),
   ]);
+  generated.rai = rai.generated || "";
   const raiByName = new Map((rai.radios || []).map(x => [x.name, x.days || {}]));
   radios = (pal.radios || []).map(r => ({ name: r.name, shows: r.shows || [],
     rai: raiByName.has(r.name) ? raiByName.get(r.name) : (r.name.startsWith("Rai ") ? {} : null) }));
@@ -76,6 +78,7 @@ let podcasts = [];
 async function loadPodcasts() {
   const j = await fetch("../podcast/episodi.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({ podcasts: [] }));
   podcasts = j.podcasts || [];
+  generated.podcast = j.generated || "";
 }
 
 function renderPodcasts() {
@@ -247,7 +250,7 @@ function daysText(mask) {
 let index = null, films = null, filmsLoaded = null;
 // i film (catalogo grande) si leggono solo alla prima ricerca
 const loadFilms = () => films || (films = fetch("../film/catalogo.json", { cache: "no-cache" }).then(r => r.json())
-  .then(j => ({ films: j.films || {}, added: j.added || {} })).catch(() => ({ films: {}, added: {} }))
+  .then(j => ({ films: j.films || {}, added: j.added || {}, generated: j.generated || "" })).catch(() => ({ films: {}, added: {}, generated: "" }))
   .then(c => { filmsLoaded = c; return c; }));
 function buildIndex(filmMap = {}) {
   const radio = [], pod = [], tv = [], film = [];
@@ -330,11 +333,14 @@ function renderFind() {
 
 // --- copia di sicurezza: i dati dei quattro siti in questo browser, in un file ---
 // tutto tranne la chiave di GitHub (segreta) e le copie delle stagioni lette da RaiPlay (si rileggono da sole)
-const skipKey = k => k === "gh-token" || k.startsWith("tv-set:");
-function backupSave() {
+const skipKey = k => k === "gh-token" || k.startsWith("tv-set:") || k.startsWith("bak-") || k.startsWith("st-");
+function backupFile() {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!skipKey(k)) data[k] = localStorage.getItem(k); }
-  const file = { app: "RadioTray siti", version: 1, created: new Date().toISOString(), data };
+  return { app: "RadioTray siti", version: 1, created: new Date().toISOString(), data };
+}
+function backupSave() {
+  const file = backupFile(), data = file.data;
   const blob = new Blob([JSON.stringify(file, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -348,6 +354,10 @@ async function backupLoad(fileObj) {
   const msg = document.getElementById("bakMsg");
   let file;
   try { file = JSON.parse(await fileObj.text()); } catch (e) { msg.textContent = "Il file non è una copia valida."; return; }
+  backupApply(file);
+}
+function backupApply(file) {
+  const msg = document.getElementById("bakMsg");
   if (!file || file.app !== "RadioTray siti" || typeof file.data !== "object") { msg.textContent = "Il file non è una copia di RadioTray."; return; }
   const keys = Object.keys(file.data).filter(k => !skipKey(k) && typeof file.data[k] === "string");
   const when = file.created ? new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeStyle: "short" }).format(new Date(file.created)) : "data sconosciuta";
@@ -355,7 +365,81 @@ async function backupLoad(fileObj) {
   let n = 0;
   for (const k of keys) { try { localStorage.setItem(k, file.data[k]); n++; } catch (e) { /* spazio finito */ } }
   msg.textContent = `Copia ricaricata: ${n} voci. Gli altri siti la vedono alla prossima apertura.`;
-  tick(); renderUpcoming(); renderSeries(); renderFilms();
+  tick(); renderUpcoming(); renderSeries(); renderFilms(); renderAutoBackup();
+}
+
+// --- copia automatica nel Gist della chiave di GitHub: una volta a settimana, in radiotray-copia.json ---
+const AUTO_FILE = "radiotray-copia.json", AUTO_EVERY = 7 * DAY;
+async function gist(method, body) {
+  const res = await fetch("https://api.github.com/gists/" + load("gh-gist", ""), { method, cache: "no-store",
+    headers: { Authorization: "Bearer " + load("gh-token", ""), Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) throw new Error("la chiave di GitHub non è valida o è scaduta");
+  if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
+  return res.json();
+}
+async function autoBackup(force = false) {
+  if (!load("gh-token", "") || !load("gh-gist", "")) return;
+  const last = load("bak-auto-last", "");
+  if (!force && last && Date.now() - new Date(last) < AUTO_EVERY) return;
+  try {
+    await gist("PATCH", { files: { [AUTO_FILE]: { content: JSON.stringify(backupFile()) } } });
+    localStorage.setItem("bak-auto-last", JSON.stringify(new Date().toISOString()));
+    localStorage.removeItem("bak-auto-error");
+  } catch (e) {
+    try { localStorage.setItem("bak-auto-error", JSON.stringify(e.message)); } catch (x) { /* niente */ }
+  }
+  renderAutoBackup();
+  renderProblems();
+}
+async function autoRestore() {
+  const msg = document.getElementById("bakMsg");
+  msg.textContent = "Leggo la copia dal Gist…";
+  try {
+    const g = await gist("GET"), f = g.files[AUTO_FILE];
+    if (!f) { msg.textContent = "Nel Gist non c'è ancora una copia automatica."; return; }
+    const text = f.truncated && f.raw_url ? await (await fetch(f.raw_url)).text() : f.content;
+    msg.textContent = "";
+    backupApply(JSON.parse(text));
+  } catch (e) { msg.textContent = "Copia non letta: " + e.message; }
+}
+function renderAutoBackup() {
+  const el = document.getElementById("bakAuto");
+  if (!el) return;
+  const on = load("gh-token", "") && load("gh-gist", ""), last = load("bak-auto-last", ""), err = load("bak-auto-error", "");
+  const fmt = d => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+  el.innerHTML = !on ? `Copia automatica: si attiva collegando la chiave di GitHub in <a href="../#brani">Palinsesti radio ▸ Brani ★</a>.`
+    : `Copia automatica nel Gist ogni settimana${last ? `: l'ultima è del ${esc(fmt(last))}` : ""}${err ? ` · ⚠️ non riuscita (${esc(err)})` : ""}.
+       <button type="button" id="bakNow">Fai ora</button> <button type="button" id="bakRestore">⬆ Ricarica dalla copia nel Gist</button>`;
+}
+
+// --- avviso dei problemi: dati in ritardo, segnalazioni sui palinsesti, copie di sicurezza (i dettagli nella pagina Stato) ---
+async function openIssues() {
+  // le segnalazioni aperte su GitHub, rilette al massimo ogni ora
+  const hit = load("st-issues", null);
+  if (hit && Date.now() - hit.t < HOUR_MS) return hit.n;
+  try {
+    const list = await (await fetch("https://api.github.com/repos/paselsoft/radiotray-mac/issues?state=open&per_page=50", { cache: "no-store" })).json();
+    const n = (Array.isArray(list) ? list : []).filter(i => !i.pull_request && /^Palinsesti da controllare/.test(i.title)).length;
+    localStorage.setItem("st-issues", JSON.stringify({ t: Date.now(), n }));
+    return n;
+  } catch (e) { return hit ? hit.n : 0; }
+}
+const HOUR_MS = 3600000;
+async function renderProblems() {
+  const box = document.getElementById("problems"), out = [];
+  const late = (iso, hours) => !iso || Date.now() - new Date(iso) > hours * HOUR_MS;
+  const f = filmsLoaded || {};
+  for (const [name, iso, hours] of [["guida TV", upcoming.generated, 3], ["palinsesti Rai", generated.rai, 3], ["puntate dei podcast", generated.podcast, 3],
+                                    ["catalogo delle serie", catalog.generated, 30], ["catalogo dei film", f.generated, 30]])
+    if (iso !== undefined && (iso || name !== "catalogo dei film" || filmsLoaded) && late(iso, hours)) out.push(`${name} in ritardo`);
+  const issues = await openIssues();
+  if (issues) out.push(issues === 1 ? "una segnalazione sui palinsesti" : `${issues} segnalazioni sui palinsesti`);
+  const auto = load("gh-token", "") && load("gh-gist", "");
+  if (auto && load("bak-auto-error", "")) out.push("copia automatica non riuscita");
+  if (!auto) { const last = load("bak-last", ""); if (!last || late(last, 30 * 24)) out.push("copia di sicurezza da fare"); }
+  box.hidden = !out.length;
+  box.innerHTML = out.length ? `⚠️ ${out.length === 1 ? "Una cosa" : out.length + " cose"} da controllare: ${esc(out.join(", "))} · <a href="../stato/">apri lo stato dei siti →</a>` : "";
 }
 
 // --- avvio ---
@@ -369,18 +453,25 @@ async function start() {
   tick();
   renderUpcoming();
   renderSeries();
-  renderFilms().then(renderUpcoming);   // con il catalogo dei film, i film della guida hanno la loro scheda
+  const filmsReady = renderFilms().then(renderUpcoming);   // con il catalogo dei film, i film della guida hanno la loro scheda
   const find = document.getElementById("find");
   find.addEventListener("input", renderFind);
   find.addEventListener("keydown", e => { if (e.key === "Escape") { find.value = ""; renderFind(); } });
   document.getElementById("found").addEventListener("click", e => { if (e.target.id === "findClear") { find.value = ""; renderFind(); find.focus(); } });
   document.getElementById("bakSave").addEventListener("click", backupSave);
+  document.getElementById("copia").addEventListener("click", e => {
+    if (e.target.id === "bakNow") autoBackup(true);
+    if (e.target.id === "bakRestore") autoRestore();
+  });
+  renderAutoBackup();
+  autoBackup();
+  filmsReady.then(renderProblems);
   document.getElementById("bakLoad").addEventListener("click", () => document.getElementById("bakFile").click());
   document.getElementById("bakFile").addEventListener("change", e => { if (e.target.files[0]) backupLoad(e.target.files[0]); e.target.value = ""; });
   setInterval(tick, 60000);
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); renderFilms(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); renderFilms(); renderProblems(); } });
   setInterval(() => loadUpcoming().then(renderUpcoming), 60 * 60000);
 }
 start();
