@@ -217,7 +217,15 @@ async function renderFilms() {
   const fresh = Object.keys(F).filter(id => added[id] && ago(id) < 7 && !isSeen(id))
     .sort((a, b) => added[b].localeCompare(added[a]) || F[a].title.localeCompare(F[b].title, "it"));
   const when = id => { const d = ago(id); return d <= 0 ? "arrivato oggi" : d === 1 ? "ieri" : `${d} giorni fa`; };
-  box.innerHTML = `<h3>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h3>`
+  // film arrivati negli ultimi 30 giorni dei registi e attori che segui sul sito dei film
+  const pkey = t => fold(t).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const people = Object.entries(load("fm-people", {})).filter(([, v]) => v && v.on).map(([k, v]) => ({ words: k.split(" "), name: v.name || k }));
+  const theirs = people.length ? Object.keys(F).filter(id => added[id] && ago(id) < 30 && !isSeen(id)).map(id => {
+    const hay = " " + pkey(F[id].direction + " , " + F[id].actors) + " ";
+    return { id, who: people.filter(p => p.words.every(w => hay.includes(" " + w + " "))).map(p => p.name) };
+  }).filter(x => x.who.length).sort((a, b) => added[b.id].localeCompare(added[a.id])) : [];
+  box.innerHTML = (theirs.length ? `<h3>Dei registi e attori che segui (${theirs.length})</h3><ul class="list">${theirs.slice(0, 6).map(x => row(x.id, "con " + x.who.join(", "))).join("")}</ul>` : "")
+    + `<h3>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h3>`
     + (fresh.length ? `<ul class="list">${fresh.slice(0, 8).map(id => row(id, when(id))).join("")}</ul>` : `<p class="hint">Nessun film italiano nuovo negli ultimi sette giorni.</p>`)
     + `<h3>I tuoi preferiti da vedere${todo.length ? ` (${todo.length})` : ""}</h3>`
     + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "★ da vedere")).join("")}</ul>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);

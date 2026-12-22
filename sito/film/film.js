@@ -20,13 +20,60 @@ const isNew = id => { const a = addedOf(id); return !!a && (Date.now() - new Dat
 const newIds = () => Object.keys(catalog.films).filter(isNew).sort((a, b) => addedOf(b).localeCompare(addedOf(a)) || byTitle(a, b));
 
 // --- stato: {id: {on, t}} come sul sito delle serie (t = quando è cambiato, per unire i dispositivi) ---
-const state = { fav: load("fm-fav", {}), seen: load("fm-seen", {}) };
+const state = { fav: load("fm-fav", {}), seen: load("fm-seen", {}), people: load("fm-people", {}) };
 const isFav = id => !!(state.fav[id] && state.fav[id].on);
 const isSeen = id => !!(state.seen[id] && state.seen[id].on);
 function setFlag(map, key, on) {
   map[key] = { on, t: Date.now() };
-  save("fm-fav", state.fav); save("fm-seen", state.seen);
+  save("fm-fav", state.fav); save("fm-seen", state.seen); save("fm-people", state.people);
   scheduleSync();
+}
+
+// --- registi e attori che segui: i loro film nuovi in "I miei film" e, se vuoi, una notifica ---
+// (la chiave è il nome in minuscolo e senza accenti, il valore tiene anche il nome da mostrare)
+const personKey = n => fold(n).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const followedPeople = () => Object.entries(state.people).filter(([, v]) => v && v.on).map(([k, v]) => ({ key: k, name: v.name || k }));
+const isPerson = n => !!(state.people[personKey(n)] && state.people[personKey(n)].on);
+const namesOf = text => String(text || "").split(/,|\be con\b|\be\b(?=\s+[A-ZÀ-Ý])/).map(x => x.replace(/^\s*(con|e)\s+/i, "").trim()).filter(x => x.length > 2);
+// i film di una persona: il suo nome (tutte le parole) tra regia e attori
+function filmsOf(key) {
+  const words = key.split(" ");
+  return Object.keys(catalog.films).filter(id => {
+    const m = catalog.films[id], hay = " " + personKey(m.direction + " , " + m.actors) + " ";
+    return words.every(w => hay.includes(" " + w + " "));
+  });
+}
+function followPerson(name, on) {
+  const key = personKey(name);
+  if (!key) return;
+  state.people[key] = { on, t: Date.now(), name: name.trim() };
+  // i film che ci sono già non sono "nuovi": niente notifiche per quelli
+  if (on) { for (const id of filmsOf(key)) notified.add(id); save("fm-notified", [...notified]); }
+  save("fm-people", state.people);
+  scheduleSync();
+}
+// film nuovi (arrivati negli ultimi 30 giorni) delle persone che segui, non ancora visti
+function peopleFresh() {
+  const out = new Map();
+  for (const p of followedPeople()) for (const id of filmsOf(p.key)) {
+    const a = addedOf(id);
+    if (a && (Date.now() - new Date(a + "T00:00:00Z")) / 86400000 < 30 && !isSeen(id)) out.set(id, (out.get(id) || []).concat(p.name));
+  }
+  return [...out.entries()].sort((a, b) => addedOf(b[0]).localeCompare(addedOf(a[0])));
+}
+const notified = new Set(load("fm-notified", []));
+const alertsOn = () => load("fm-alerts", false) && "Notification" in window && Notification.permission === "granted";
+function checkPeopleAlerts() {
+  const fresh = peopleFresh().filter(([id]) => !notified.has(id));
+  for (const [id, who] of fresh) {
+    notified.add(id);
+    if (alertsOn()) {
+      const m = catalog.films[id];
+      const n = new Notification(`🎬 ${m.title}`, { body: `Nuovo su RaiPlay, con ${who.join(", ")}`, tag: "fm-" + id });
+      n.onclick = () => { window.focus(); location.hash = "#f=" + encodeURIComponent(id); n.close(); };
+    }
+  }
+  if (fresh.length) save("fm-notified", [...notified]);
 }
 
 // --- filtri ---
@@ -161,13 +208,17 @@ function renderFilm(id) {
         <div class="tags">${m.genres.concat(m.subgenres).map(g => `<span>${esc(g)}</span>`).join("")}</div>
         ${m.vanity ? `<p class="vanity">${esc(m.vanity)}</p>` : ""}
         ${m.description ? `<p>${esc(m.description)}</p>` : ""}
-        <p class="credits">${m.direction ? `<b>Regia:</b> ${esc(m.direction)}<br>` : ""}${m.actors ? `<b>Con:</b> ${esc(m.actors)}` : ""}</p>
+        <p class="credits">${m.direction ? `<b>Regia:</b> ${peopleHtml(m.direction)}<br>` : ""}${m.actors ? `<b>Con:</b> ${peopleHtml(m.actors)}` : ""}</p>
+        <p class="hint">Premi ☆ accanto a un nome per seguire quella persona: i suoi film nuovi ti aspettano in "I miei film".</p>
         <div class="headact">
           <a class="raiplay" href="${esc(watch)}" target="_blank" rel="noopener">▶ Guarda su RaiPlay</a>
           <button type="button" class="favbtn${isFav(id) ? " on" : ""}" data-fav="${esc(id)}">${isFav(id) ? "★ Preferito" : "☆ Preferito"}</button>
           <button type="button" class="seenfilm${isSeen(id) ? " on" : ""}" data-seen="${esc(id)}">${isSeen(id) ? "✓ Visto" : "Segna come visto"}</button>
         </div></div></div>`;
 }
+
+const personBtn = n => `<button type="button" class="person${isPerson(n) ? " on" : ""}" data-person="${esc(n)}" title="${isPerson(n) ? "Smetti di seguire" : "Segui"} ${esc(n)}">${esc(n)} ${isPerson(n) ? "★" : "☆"}</button>`;
+const peopleHtml = text => namesOf(text).map(personBtn).join(" ");
 
 // --- i miei film: preferiti da vedere, poi i film visti (i più recenti prima) ---
 function renderMine() {
@@ -176,7 +227,17 @@ function renderMine() {
   const todo = ids.filter(id => isFav(id) && !isSeen(id)).sort((a, b) => state.fav[b].t - state.fav[a].t);
   const done = ids.filter(isSeen).sort((a, b) => state.seen[b].t - state.seen[a].t);
   const gone = Object.keys(state.fav).filter(id => isFav(id) && !catalog.films[id]).length;
-  box.innerHTML = `<section class="fascia"><h2>★ Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
+  const people = followedPeople().sort((a, b) => a.name.localeCompare(b.name, "it"));
+  const fresh = peopleFresh();
+  const peopleBox = `<section class="fascia"><h2>👤 Registi e attori che segui (${people.length})</h2>
+    <div class="peoplebar">${people.map(p => `<button type="button" class="person on" data-person="${esc(p.name)}" title="Smetti di seguire ${esc(p.name)}">${esc(p.name)} ✕</button>`).join(" ")}
+      <form id="addPerson" class="addperson"><input id="personName" type="text" placeholder="Aggiungi un nome (per esempio Paola Cortellesi)" autocomplete="off">
+      <button type="submit">+ Segui</button></form>
+      <label class="hint favonly"><input type="checkbox" id="peopleAlerts"${load("fm-alerts", false) ? " checked" : ""}> Avvisami dei loro nuovi film</label></div>
+    ${people.length ? (fresh.length ? `<h2 class="sub">🆕 I loro film arrivati su RaiPlay (ultimi 30 giorni)</h2>${cardsHtml("mine-people", fresh.map(([id]) => id), FASCE_SHOWN)}`
+        : `<p class="hint">Nessun loro film nuovo negli ultimi 30 giorni. Quando ne arriva uno lo trovi qui${load("fm-alerts", false) ? " e ricevi un avviso" : ""}.</p>`)
+      : `<p class="hint">Apri un film e premi ☆ accanto al nome del regista o di un attore, oppure scrivi un nome qui sopra.</p>`}</section>`;
+  box.innerHTML = peopleBox + `<section class="fascia"><h2>★ Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
       : `<p class="hint">Premi ☆ su un film per ritrovarlo qui.</p>`}</section>`
     + (done.length ? `<section class="fascia"><h2>✓ Già visti (${done.length})</h2>${cardsHtml("mine-done", done, 24)}</section>` : "")
     + (gone ? `<p class="hint">${gone === 1 ? "Un preferito non è più" : gone + " preferiti non sono più"} nel catalogo di RaiPlay.</p>` : "");
@@ -228,7 +289,7 @@ async function syncNow() {
       const found = list.find(g => g.files && g.files[GIST_STATIONS]) || list.find(g => g.files && Object.keys(g.files).some(f => f.startsWith("radiotray-")));
       if (found) gist = await gh("GET", "/gists/" + found.id);
     }
-    const body = () => JSON.stringify({ fav: state.fav, seen: state.seen });
+    const body = () => JSON.stringify({ fav: state.fav, seen: state.seen, people: state.people });
     if (!gist) {
       gist = await gh("POST", "/gists", { description: "RadioTray: elenco delle stazioni (sincronizzazione fra i computer)", public: false,
                                           files: { [GIST_FILE]: { content: body() } } });
@@ -243,8 +304,9 @@ async function syncNow() {
       const before = body();
       state.fav = mergeFlags(state.fav, remote.fav);
       state.seen = mergeFlags(state.seen, remote.seen);
-      save("fm-fav", state.fav); save("fm-seen", state.seen);
-      const remoteBody = JSON.stringify({ fav: mergeFlags({}, remote.fav), seen: mergeFlags({}, remote.seen) });
+      state.people = mergeFlags(state.people, remote.people);
+      save("fm-fav", state.fav); save("fm-seen", state.seen); save("fm-people", state.people);
+      const remoteBody = JSON.stringify({ fav: mergeFlags({}, remote.fav), seen: mergeFlags({}, remote.seen), people: mergeFlags({}, remote.people) });
       if ((!file && (Object.keys(state.fav).length || Object.keys(state.seen).length)) || (file && body() !== remoteBody))
         await gh("PATCH", "/gists/" + gist.id, { files: { [GIST_FILE]: { content: body() } } });
       if (before !== body()) refresh();
@@ -336,10 +398,34 @@ async function start() {
     }
     const fav = e.target.closest("[data-fav]");
     if (fav) { e.preventDefault(); setFlag(state.fav, fav.dataset.fav, !isFav(fav.dataset.fav)); refresh(); return; }
+    const person = e.target.closest("[data-person]");
+    if (person) {
+      const n = person.dataset.person;
+      followPerson(n, !isPerson(n));
+      for (const b of document.querySelectorAll("#scheda [data-person]")) b.outerHTML = personBtn(b.dataset.person);
+      if (!document.getElementById("miei").hidden) renderMine();
+      return;
+    }
     const seen = e.target.closest("[data-seen]");
     if (seen) { setFlag(state.seen, seen.dataset.seen, !isSeen(seen.dataset.seen)); refresh(); }
   });
   window.addEventListener("hashchange", () => { openedHere = /^#f=/.test(location.hash); route(); });
+  document.addEventListener("submit", e => {
+    if (e.target.id !== "addPerson") return;
+    e.preventDefault();
+    const n = document.getElementById("personName").value.trim();
+    if (n.length > 2) { followPerson(n, true); renderMine(); }
+  });
+  document.addEventListener("change", async e => {
+    if (e.target.id !== "peopleAlerts") return;
+    const wanted = e.target.checked;
+    let on = wanted && "Notification" in window;
+    if (on && Notification.permission !== "granted") on = (await Notification.requestPermission()) === "granted";
+    e.target.checked = on;
+    save("fm-alerts", on);
+    if (wanted && !on) alert("Le notifiche sono bloccate per questo sito: si sbloccano dal lucchetto accanto all'indirizzo.");
+  });
+  checkPeopleAlerts();
   renderSync();
   syncNow();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); });
