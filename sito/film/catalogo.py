@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Catalogo dei film italiani di RaiPlay per il sito (https://paselsoft.github.io/radiotray-mac/film/).
 
-  python3 sito/film/catalogo.py _site/film/catalogo.json
+  python3 sito/film/catalogo.py _site/film/catalogo.json [catalogo precedente (indirizzo o file)]
 
 Legge la pagina "Film" di RaiPlay (in JSON, con le sue fasce: Novità, Da non perdere, Top 10, …), gli elenchi dalla A
 alla Z delle pagine dei generi (Commedia, Drammatico, …) e la scheda di ogni titolo, e tiene solo i film con l'Italia
 tra i paesi di produzione. Scrive
-{"generated", "fasce": [{"name", "ids"}], "films": {id: {...}}}. Il film si guarda solo su RaiPlay.
+{"generated", "fasce": [{"name", "ids"}], "films": {id: {...}}, "added": {id: "AAAA-MM-GG"}}. Il film si guarda solo
+su RaiPlay. "added" è il giorno in cui il film è comparso per la prima volta nel catalogo: si ricava dal catalogo
+precedente (quello pubblicato) e tiene anche i film usciti da RaiPlay, così uno che torna non risulta nuovo.
 """
 import concurrent.futures
 import datetime
@@ -20,6 +22,7 @@ BASE = "https://www.raiplay.it"
 PAGE = "/tipologia/film/index.json"
 UA = "RadioTray-Film (https://github.com/paselsoft/radiotray-mac)"
 PROGRAM_ITEM = "RaiPlay Programma Item"
+PUBLISHED = "https://paselsoft.github.io/radiotray-mac/film/catalogo.json"
 
 
 def get(path):
@@ -87,8 +90,28 @@ def film(sid):
     }
 
 
+def previous_added(source):
+    """Le date di arrivo del catalogo precedente; None se non si legge (allora nessun film risulta nuovo)."""
+    try:
+        if source.startswith("https://"):
+            req = urllib.request.Request(source, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                old = json.loads(r.read().decode("utf-8"))
+        else:
+            with open(source, encoding="utf-8") as f:
+                old = json.load(f)
+    except Exception as ex:  # noqa: BLE001
+        print("catalogo precedente non letto: %s" % ex)
+        return None
+    added = dict(old.get("added") or {})
+    if not added:   # catalogo di prima delle date di arrivo: i suoi film c'erano già
+        added = {i: "" for i in old.get("films") or {}}
+    return added
+
+
 def main():
     dest = sys.argv[1]
+    before = previous_added(sys.argv[2] if len(sys.argv) > 2 else PUBLISHED)
     page = get(PAGE)
     fasce = []
     for block in page.get("contents") or []:
@@ -130,9 +153,16 @@ def main():
     print("film letti: %d, italiani: %d, fasce: %d" % (len(wanted), len(films), len(fasce)))
     if len(films) < 20:
         raise SystemExit("troppo pochi film: RaiPlay non risponde come previsto")
+    # giorno di arrivo: quello già noto, oggi per i film mai visti; senza il catalogo precedente nessuno è "nuovo"
+    today = datetime.date.today().isoformat()
+    added = dict(before or {})
+    for sid in films:
+        if sid not in added:
+            added[sid] = today if before is not None else ""
+    print("film arrivati oggi: %d" % sum(1 for sid in films if added.get(sid) == today))
     with open(dest, "w", encoding="utf-8") as f:
         json.dump({"generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-                   "fasce": fasce, "films": films}, f, ensure_ascii=False, separators=(",", ":"))
+                   "fasce": fasce, "films": films, "added": added}, f, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

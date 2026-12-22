@@ -286,10 +286,10 @@ function renderTitle(id, bi, si) {
         <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay ↗</a></div></div>
     </div>
     ${t.blocks.length ? `<div class="blocks">${t.blocks.length > 1 ? `<select id="blockSel" aria-label="Sezione">${t.blocks.map((b, i) =>
-        `<option value="${i}"${i === bi ? " selected" : ""}>${esc(b.name)}</option>`).join("")}</select>` : `<b>${esc(block.name)}</b>`}
+        `<option value="${i}"${i === bi ? " selected" : ""}>${esc(b.name)}${b.sets.every(x => x.fresh) ? " · nuova" : ""}</option>`).join("")}</select>` : `<b>${esc(block.name)}</b>`}
       ${year ? `<label class="hint onlyyear"><input type="checkbox" id="onlyYear"${onlyYear ? " checked" : ""}> Solo le stagioni ${esc(yearName)}</label>` : ""}
       <div class="sets">${block.sets.map((s, i) => showSet(s) || i === si ? `<button data-set="${i}" aria-pressed="${i === si}"${yearMatch(s.years, year) && year ? ' class="inyear"' : ""}>${esc(s.name)}${
-        s.years && s.years.length && !/\d{4}/.test(s.name) ? ` · ${esc(yearsText(s.years))}` : ""}${s.count ? ` (${s.count})` : ""}</button>` : "").join("")}</div></div>
+        s.years && s.years.length && !/\d{4}/.test(s.name) ? ` · ${esc(yearsText(s.years))}` : ""}${s.count ? ` (${s.count})` : ""}${s.fresh ? ` <span class="newset">nuova</span>` : ""}</button>` : "").join("")}</div></div>
     <div id="eps" class="eps"><p class="hint">Caricamento degli episodi da RaiPlay…</p></div>`
     : `<p class="hint">Nessun episodio su RaiPlay.</p>`}`;
   box.dataset.id = id;
@@ -300,6 +300,38 @@ function renderTitle(id, bi, si) {
   const only = document.getElementById("onlyYear");
   if (only) only.addEventListener("change", () => { save("tv-only-year", only.checked); renderTitle(id, bi, si); });
   if (set) loadSet(set.path);
+}
+// le sezioni (stagioni, speciali…) si rileggono da RaiPlay all'apertura della scheda: una sezione aggiunta dopo il
+// catalogo del giorno compare subito (senza gli anni, che arrivano con il catalogo del giorno dopo)
+const liveChecked = new Set();
+async function refreshBlocks(id) {
+  const t = catalog.titles[id];
+  if (!t || liveChecked.has(id)) return;
+  liveChecked.add(id);
+  let d;
+  try {
+    const res = await fetch(`${RAI}/programmi/${encodeURIComponent(id)}.json`);
+    if (!res.ok) return;
+    d = await res.json();
+  } catch (e) { return; }
+  const known = new Map();
+  for (const b of t.blocks) for (const s of b.sets) known.set(s.path, s);
+  const blocks = (d.blocks || []).map(b => ({ name: String(b.name || "Video").trim(), sets: (b.sets || [])
+    .filter(s => String(s.path_id || "").startsWith("/programmi/"))
+    .map(s => {
+      const old = known.get(s.path_id), count = (s.episode_size && s.episode_size.number) || 0;
+      return old ? { ...old, count: count || old.count } : { name: String(s.name || "Video").trim(), path: s.path_id, count, years: [], fresh: true };
+    }) })).filter(b => b.sets.length);
+  const shape = bs => JSON.stringify(bs.map(b => [b.name, b.sets.map(s => [s.path, s.count])]));
+  if (!blocks.length || shape(blocks) === shape(t.blocks)) return;
+  // la sezione aperta resta aperta (cercata per indirizzo), se c'è ancora
+  const box = document.getElementById("scheda");
+  const open = box.dataset.id === id && t.blocks[box.dataset.block] && t.blocks[box.dataset.block].sets[box.dataset.set];
+  t.blocks = blocks;
+  if (box.hidden || box.dataset.id !== id) return;
+  let bi, si;
+  if (open) blocks.forEach((b, i) => b.sets.forEach((x, j) => { if (x.path === open.path) { bi = i; si = j; } }));
+  renderTitle(id, bi, si);
 }
 const defaultSetIn = (t, bi) => t.kind === "serie" ? Math.max(0, t.blocks[bi].sets.length - 1) : 0;
 
@@ -610,7 +642,7 @@ function select(view) {
 
 function route() {
   const m = /^#t=([^&]+)/.exec(location.hash);
-  if (m) { renderTitle(decodeURIComponent(m[1])); select("scheda"); window.scrollTo(0, 0); }
+  if (m) { const id = decodeURIComponent(m[1]); renderTitle(id); select("scheda"); window.scrollTo(0, 0); refreshBlocks(id); }
   else select(lastView);
 }
 

@@ -95,6 +95,8 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **63. Palinsesti di m2o e Radio Siena** (m2o: feriali e sabato dal sito; Radio Siena: i programmi principali dal nuovo sito radiosienatv.it)
 - [x] **64. Sito dei film italiani di RaiPlay** (`sito/film/`: catalogo giornaliero dei film con l'Italia tra i paesi, dalle fasce della pagina Film e dagli elenchi A–Z dei generi, circa 1200 film; filtri per genere, decennio, durata, visione e preferiti, ordinamenti, ricerca, scheda con "Guarda su RaiPlay", preferiti e visti sincronizzati nel Gist in `radiotray-film.json`; anche nella ricerca unica della pagina Oggi)
 - [x] **65. Logo grande della stazione da TuneIn** (1.43 / Windows 0.30: se il logo di Radio Browser è sotto i 100 pixel, il logo 600×600 di TuneIn cercato per nome e per sito; i loghi piccoli in cache si riprovano una volta al mese)
+- [ ] 🚧 **66. Sezioni nuove subito nella scheda delle serie** (all'apertura la scheda rilegge da RaiPlay stagioni e sezioni: una sezione aggiunta dopo il catalogo del giorno compare subito, segnata "nuova")
+- [ ] 🚧 **67. Film appena arrivati** (il catalogo dei film ricorda il giorno in cui ogni film è comparso, `added`; fascia "🆕 Appena arrivati su RaiPlay" degli ultimi 7 giorni, segno "arrivato oggi/ieri" sulle locandine, ordinamento "arrivati di recente")
 
 ## Da fare
 

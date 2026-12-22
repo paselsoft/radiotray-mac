@@ -13,6 +13,11 @@ function load(key, fallback) { try { const v = localStorage.getItem(key); return
 function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* niente */ } }
 const fold = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const byTitle = (a, b) => catalog.films[a].title.localeCompare(catalog.films[b].title, "it");
+// arrivati di recente: il giorno in cui il film è comparso nel catalogo ("" = c'era già quando si è cominciato a contare)
+const NEW_DAYS = 7;
+const addedOf = id => (catalog.added || {})[id] || "";
+const isNew = id => { const a = addedOf(id); return !!a && (Date.now() - new Date(a + "T00:00:00Z")) / 86400000 < NEW_DAYS; };
+const newIds = () => Object.keys(catalog.films).filter(isNew).sort((a, b) => addedOf(b).localeCompare(addedOf(a)) || byTitle(a, b));
 
 // --- stato: {id: {on, t}} come sul sito delle serie (t = quando è cambiato, per unire i dispositivi) ---
 const state = { fav: load("fm-fav", {}), seen: load("fm-seen", {}) };
@@ -40,13 +45,18 @@ function sortIds(ids, how) {
   const F = catalog.films;
   if (how === "new") return ids.sort((a, b) => (F[b].year || 0) - (F[a].year || 0) || byTitle(a, b));
   if (how === "old") return ids.sort((a, b) => (F[a].year || 9999) - (F[b].year || 9999) || byTitle(a, b));
+  if (how === "added") return ids.sort((a, b) => addedOf(b).localeCompare(addedOf(a)) || (F[b].year || 0) - (F[a].year || 0) || byTitle(a, b));
   if (how === "short") return ids.sort((a, b) => (F[a].minutes || 999) - (F[b].minutes || 999) || byTitle(a, b));
   return ids.sort(byTitle);
 }
-const SORT_NAMES = { new: "dal più recente", old: "dal più vecchio", short: "dal più corto" };
+const SORT_NAMES = { added: "arrivati di recente", new: "dal più recente", old: "dal più vecchio", short: "dal più corto" };
 const WATCH_NAMES = { todo: "da vedere", done: "già visti" };
 
 // --- locandine ---
+const arrivedText = id => {
+  const days = Math.floor((Date.now() - new Date(addedOf(id) + "T00:00:00Z")) / 86400000);
+  return days <= 0 ? "oggi" : days === 1 ? "ieri" : `${days} giorni fa`;
+};
 const meta = m => [m.year, m.minutes ? m.minutes + " min" : "", m.genres[0]].filter(Boolean).join(" · ");
 const starHtml = id => `<button type="button" class="star${isFav(id) ? " on" : ""}" data-fav="${esc(id)}" title="${isFav(id) ? "Togli dai preferiti" : "Aggiungi ai preferiti"}"
   aria-label="${isFav(id) ? "Togli dai preferiti" : "Aggiungi ai preferiti"}">${isFav(id) ? "★" : "☆"}</button>`;
@@ -55,7 +65,7 @@ function card(id) {
   if (!m) return "";
   return `<a class="card${isSeen(id) ? " watched" : ""}" href="#f=${encodeURIComponent(id)}">${starHtml(id)}
     ${m.image ? `<img src="${esc(img(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">🎬</span>`}
-    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : ""}</a>`;
+    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : isNew(id) ? `<span class="wbadge">🆕 arrivato ${esc(arrivedText(id))}</span>` : ""}</a>`;
 }
 // un elenco lungo si mostra a pezzi: "Mostra altri 60"
 const lists = new Map();
@@ -78,7 +88,9 @@ function renderFilms() {
   }
   // le fasce di RaiPlay (Novità, Top 10, …), poi tutti i film dalla A alla Z
   const favs = all.filter(isFav).sort(byTitle);
+  const fresh = newIds();
   const fasce = (favs.length ? [{ name: `★ I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
+    .concat(fresh.length ? [{ name: `🆕 Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)`, ids: fresh }] : [])
     .concat(catalog.fasce, [{ name: `Tutti dalla A alla Z (${all.length})`, ids: all.sort(byTitle), all: true }]);
   list.innerHTML = fasce.map((x, i) => `<section class="fascia"><h2>${esc(x.name)}</h2>
     ${cardsHtml("fascia" + i, x.ids, x.all ? PAGE : FASCE_SHOWN)}</section>`).join("");

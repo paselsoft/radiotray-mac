@@ -102,3 +102,7 @@ h2.sub { font-size: 16px; margin: 6px 0 10px; }
 .cnext .eact { margin-top: 0; }
 @media (max-width: 760px) { .mine.compact { grid-template-columns: 1fr; } }
 .cnext .watch { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--accent); text-decoration: none; }
+
+/* sezione comparsa su RaiPlay dopo il catalogo del giorno */
+.sets .newset { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.sets button[aria-pressed="true"] .newset { background: var(--bg); }
