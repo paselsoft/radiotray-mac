@@ -6,7 +6,8 @@
 - la prima serata dei prossimi 7 giorni su Rai 1, Rai 2 e Rai 3, dalla guida TV ufficiale di RaiPlay
   (/palinsesto/app/<canale>/<gg-mm-aaaa>.json);
 - le ultime notizie sulle fiction di TV Sorrisi e Canzoni (feed RSS della sezione fiction).
-Scrive {"generated", "prime": [{"date", "hour", "channel", "name", "episode", "program", "typology", "link", "image"}],
+Scrive {"generated", "prime": [{"date", "hour", "channel", "name", "episode", "program", "typology", "minutes", "film",
+"link", "image"}],
 "news": [{"title", "link", "date"}]}. Una fonte che non risponde non ferma l'altra.
 """
 import datetime
@@ -30,6 +31,13 @@ def get(url):
         return r.read()
 
 
+def is_film(e, name, typology, prog, minutes):
+    """La guida non dice quali sono film: lo è un evento lungo (almeno 75 minuti) senza tipologia, senza scheda del
+    programma e senza episodio o puntata (così restano fuori concerti, dirette e programmi a puntate)."""
+    return (minutes >= 75 and not typology and not prog.get("path_id") and not (e.get("episode_title") or "").strip()
+            and not e.get("season") and not re.search(r"puntata|\d{2}/\d{2}/\d{4}|live", name, re.I))
+
+
 def prime_time(today):
     out = []
     for k in range(7):
@@ -50,13 +58,18 @@ def prime_time(today):
                 m = re.match(r"^/programmi/([^/]+)\.json$", prog.get("path_id") or "")
                 link = e.get("weblink") or e.get("event_weblink") or prog.get("weblink") or ""
                 image = e.get("image") or ""
+                typology = (e.get("dfp") or {}).get("escaped_typology_name") or ""
+                dm = re.match(r"\d+", e.get("duration_in_minutes") or "")
+                minutes = int(dm.group()) if dm else 0
                 out.append({
                     "date": day.isoformat(), "hour": hour, "channel": e.get("channel") or ch,
                     "name": re.sub(r"\s+", " ", prog.get("name") or name).strip(),
                     "episode": re.sub(r"\s+", " ", e.get("episode_title") or "").strip(),
                     "season": e.get("season") or "", "number": e.get("episode") or "",
                     "program": m.group(1) if m else None,
-                    "typology": ((e.get("dfp") or {}).get("escaped_typology_name") or ""),
+                    "typology": typology,
+                    "minutes": minutes,
+                    "film": is_film(e, name, typology, prog, minutes),
                     "link": RAI + link if link.startswith("/") else None,
                     "image": image if image.startswith("/dl/") else None,
                 })

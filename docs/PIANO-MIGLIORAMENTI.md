@@ -98,6 +98,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **66. Sezioni nuove subito nella scheda delle serie** (all'apertura la scheda rilegge da RaiPlay stagioni e sezioni: una sezione aggiunta dopo il catalogo del giorno compare subito, segnata "nuova")
 - [x] **67. Film appena arrivati** (il catalogo dei film ricorda il giorno in cui ogni film è comparso, `added`; fascia "🆕 Appena arrivati su RaiPlay" degli ultimi 7 giorni, segno "arrivato oggi/ieri" sulle locandine, ordinamento "arrivati di recente")
 - [x] **68. Film nella pagina Oggi** (riquadro 🎬 Film italiani: appena arrivati su RaiPlay negli ultimi 7 giorni e preferiti ancora da vedere, con il collegamento alla scheda)
+- [ ] 🚧 **69. Film in prima serata** (pagina Oggi, In arrivo su Rai: i film della settimana su Rai 1, 2 e 3 segnati 🎬 con la durata, riconosciuti dalla guida, cioè lunghi, senza tipologia, scheda né puntata, o dal titolo nel catalogo dei film italiani, con il collegamento alla scheda)
 
 ## Da fare
 

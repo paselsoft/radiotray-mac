@@ -170,7 +170,19 @@ function renderUpcoming() {
   const follow = load("tv-follow", {}), fav = load("tv-fav", {});
   const mine = id => id && ((follow[id] && follow[id].on) || (fav[id] && fav[id].on));
   const prime = (upcoming.prime || []).filter(e => e.date >= today);
+  // film: riconosciuti dalla guida (e.film) o dal titolo nel catalogo dei film italiani di RaiPlay (con la scheda)
+  const filmCat = filmsLoaded ? filmsLoaded.films : {};
+  const filmByTitle = new Map(Object.entries(filmCat).map(([id, m]) => [fold(m.title).replace(/[^a-z0-9]/g, ""), id]));
+  const filmId = e => filmByTitle.get(fold(e.name).replace(/[^a-z0-9]/g, "")) || null;
+  const isFilmEv = e => !!e.film || !!filmId(e);
   const line = e => {
+    const fid = filmId(e);
+    if (isFilmEv(e)) {
+      const name = fid ? `<a href="../film/#f=${encodeURIComponent(fid)}">${esc(e.name)}</a>`
+                 : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
+      return `<li><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
+        <span class="what">🎬 ${name} <small>· film${e.minutes ? " · " + e.minutes + " min" : ""}${fid ? " · italiano, anche su RaiPlay" : ""}</small></span></li>`;
+    }
     const what = e.episode && !/^puntata del/i.test(e.episode) && e.episode !== e.name ? ` <small>· ${esc(e.episode)}</small>` : "";
     const name = e.program && catalog.titles[e.program] ? `<a href="../serie/#t=${encodeURIComponent(e.program)}">${esc(e.name)}</a>`
                : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
@@ -179,10 +191,13 @@ function renderUpcoming() {
   };
   // in cima, se ci sono, le serie e i programmi che segui o che hai tra i preferiti
   const yours = prime.filter(e => mine(e.program));
+  const filmsWeek = prime.filter(isFilmEv);
   const days = [...new Set(prime.map(e => e.date))].slice(0, 4);
   const news = (upcoming.news || []).slice(0, 5).map(n => `<li><span class="when">${n.date ? esc(new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(n.date))) : ""}</span>
     <span class="what"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a></span></li>`).join("");
-  box.innerHTML = (yours.length ? `<h3>Le tue serie e i tuoi programmi</h3><ul class="list">${yours.map(e => line({ ...e, hour: shortDay(e.date, today) + " " + e.hour })).join("")}</ul>` : "")
+  const withDay = e => ({ ...e, hour: shortDay(e.date, today) + " " + e.hour });
+  box.innerHTML = (yours.length ? `<h3>Le tue serie e i tuoi programmi</h3><ul class="list">${yours.map(e => line(withDay(e))).join("")}</ul>` : "")
+    + (filmsWeek.length ? `<h3>🎬 Film in prima serata</h3><ul class="list">${filmsWeek.map(e => line(withDay(e))).join("")}</ul>` : "")
     + (days.length ? days.map(d => `<h3>${esc(dayName(d, today))}, prima serata</h3><ul class="list">${prime.filter(e => e.date === d).map(line).join("")}</ul>`).join("")
                    : `<p class="hint">Guida TV non disponibile.</p>`)
     + (news ? `<h3>Notizie sulle fiction <small>(TV Sorrisi e Canzoni)</small></h3><ul class="list">${news}</ul>` : "");
@@ -221,10 +236,11 @@ function daysText(mask) {
   return DAYS.filter((d, i) => mask & (1 << i)).join(", ");
 }
 // l'indice si costruisce una volta sola, quando si scrive la prima volta
-let index = null, films = null;
+let index = null, films = null, filmsLoaded = null;
 // i film (catalogo grande) si leggono solo alla prima ricerca
 const loadFilms = () => films || (films = fetch("../film/catalogo.json", { cache: "no-cache" }).then(r => r.json())
-  .then(j => ({ films: j.films || {}, added: j.added || {} })).catch(() => ({ films: {}, added: {} })));
+  .then(j => ({ films: j.films || {}, added: j.added || {} })).catch(() => ({ films: {}, added: {} }))
+  .then(c => { filmsLoaded = c; return c; }));
 function buildIndex(filmMap = {}) {
   const radio = [], pod = [], tv = [], film = [];
   for (const r of radios) {
@@ -344,7 +360,7 @@ async function start() {
   tick();
   renderUpcoming();
   renderSeries();
-  renderFilms();
+  renderFilms().then(renderUpcoming);   // con il catalogo dei film, i film della guida hanno la loro scheda
   const find = document.getElementById("find");
   find.addEventListener("input", renderFind);
   find.addEventListener("keydown", e => { if (e.key === "Escape") { find.value = ""; renderFind(); } });
