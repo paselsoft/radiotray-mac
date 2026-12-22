@@ -188,6 +188,26 @@ function renderUpcoming() {
     + (news ? `<h3>Notizie sulle fiction <small>(TV Sorrisi e Canzoni)</small></h3><ul class="list">${news}</ul>` : "");
 }
 
+// --- film: i preferiti ancora da vedere e quelli appena arrivati su RaiPlay (dal sito dei film) ---
+async function renderFilms() {
+  const box = document.getElementById("film"), { films: F, added } = await loadFilms();
+  if (!Object.keys(F).length) { box.innerHTML = `<p class="hint">Catalogo dei film non disponibile.</p>`; return; }
+  const fav = load("fm-fav", {}), seen = load("fm-seen", {});
+  const isSeen = id => !!(seen[id] && seen[id].on);
+  const row = (id, note) => `<li><span class="when">${esc(note)}</span><span class="what"><a href="../film/#f=${encodeURIComponent(id)}">${esc(F[id].title)}</a>
+    <small>${esc([F[id].year, F[id].minutes ? F[id].minutes + " min" : "", F[id].genres && F[id].genres[0]].filter(Boolean).join(" · "))}</small></span></li>`;
+  const todo = Object.keys(fav).filter(id => fav[id].on && F[id] && !isSeen(id)).sort((a, b) => fav[b].t - fav[a].t);
+  const today = new Date(rome().day + "T00:00:00Z");
+  const ago = id => Math.round((today - new Date(added[id] + "T00:00:00Z")) / DAY);
+  const fresh = Object.keys(F).filter(id => added[id] && ago(id) < 7 && !isSeen(id))
+    .sort((a, b) => added[b].localeCompare(added[a]) || F[a].title.localeCompare(F[b].title, "it"));
+  const when = id => { const d = ago(id); return d <= 0 ? "arrivato oggi" : d === 1 ? "ieri" : `${d} giorni fa`; };
+  box.innerHTML = `<h3>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h3>`
+    + (fresh.length ? `<ul class="list">${fresh.slice(0, 8).map(id => row(id, when(id))).join("")}</ul>` : `<p class="hint">Nessun film italiano nuovo negli ultimi sette giorni.</p>`)
+    + `<h3>I tuoi preferiti da vedere${todo.length ? ` (${todo.length})` : ""}</h3>`
+    + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "★ da vedere")).join("")}</ul>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);
+}
+
 // --- ricerca unica: radio e programmi, podcast e puntate, serie e programmi TV ---
 const fold = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // il testo in cui cercare: le parole separate da spazi, così "rai" trova "Rai Radio 1" ma non "Trailer"
@@ -203,7 +223,8 @@ function daysText(mask) {
 // l'indice si costruisce una volta sola, quando si scrive la prima volta
 let index = null, films = null;
 // i film (catalogo grande) si leggono solo alla prima ricerca
-const loadFilms = () => films || (films = fetch("../film/catalogo.json", { cache: "no-cache" }).then(r => r.json()).then(j => j.films || {}).catch(() => ({})));
+const loadFilms = () => films || (films = fetch("../film/catalogo.json", { cache: "no-cache" }).then(r => r.json())
+  .then(j => ({ films: j.films || {}, added: j.added || {} })).catch(() => ({ films: {}, added: {} })));
 function buildIndex(filmMap = {}) {
   const radio = [], pod = [], tv = [], film = [];
   for (const r of radios) {
@@ -260,7 +281,7 @@ function renderFind() {
   if (!words.length || words.join("").length < 2) { box.hidden = true; today.hidden = false; return; }
   if (!index) {
     buildIndex();
-    loadFilms().then(map => { buildIndex(map); renderFind(); });
+    loadFilms().then(c => { buildIndex(c.films); renderFind(); });
   }
   const pick = list => list.filter(x => words.every(w => x.hay.includes(" " + w)))
     // prima i titoli che cominciano con la parola cercata, poi quelli che la contengono
@@ -309,7 +330,7 @@ async function backupLoad(fileObj) {
   let n = 0;
   for (const k of keys) { try { localStorage.setItem(k, file.data[k]); n++; } catch (e) { /* spazio finito */ } }
   msg.textContent = `Copia ricaricata: ${n} voci. Gli altri siti la vedono alla prossima apertura.`;
-  tick(); renderUpcoming(); renderSeries();
+  tick(); renderUpcoming(); renderSeries(); renderFilms();
 }
 
 // --- avvio ---
@@ -323,6 +344,7 @@ async function start() {
   tick();
   renderUpcoming();
   renderSeries();
+  renderFilms();
   const find = document.getElementById("find");
   find.addEventListener("input", renderFind);
   find.addEventListener("keydown", e => { if (e.key === "Escape") { find.value = ""; renderFind(); } });
@@ -333,7 +355,7 @@ async function start() {
   setInterval(tick, 60000);
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); renderFilms(); } });
   setInterval(() => loadUpcoming().then(renderUpcoming), 60 * 60000);
 }
 start();
