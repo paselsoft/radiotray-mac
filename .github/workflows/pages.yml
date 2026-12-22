@@ -54,6 +54,9 @@ jobs:
               || curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
               || echo '{"fasce": [], "titles": {}}' > _site/serie/catalogo.json
           fi
+          # pagina "Stato dei siti": solo pagine, legge i dati degli altri siti e GitHub
+          mkdir -p _site/stato
+          cp sito/stato/index.html sito/stato/stato.js sito/stato/stato.css sito/stato/manifest.webmanifest _site/stato/
           # sito dei film italiani: come le serie, il catalogo si rilegge quando ha più di 20 ore o quando cambia il sito
           mkdir -p _site/film
           cp sito/film/index.html sito/film/film.js sito/film/film.css sito/film/manifest.webmanifest _site/film/

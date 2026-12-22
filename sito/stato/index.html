@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stato dei siti</title>
+  <meta name="description" content="Quando sono stati aggiornati i dati dei siti di RadioTray e se la sincronizzazione con GitHub funziona.">
+  <meta name="theme-color" content="#14532d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../oggi/oggi.css">
+  <link rel="stylesheet" href="stato.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Stato dei siti</h1>
+      <a class="other" href="../oggi/">☀️ Oggi</a>
+      <a class="other" href="../">📻 Palinsesti radio</a>
+      <a class="other" href="../podcast/">🎧 Podcast</a>
+      <a class="other" href="../serie/">📺 Serie TV</a>
+      <a class="other" href="../film/">🎬 Film</a>
+      <button type="button" id="again" class="again">↻ Controlla di nuovo</button>
+    </div>
+  </header>
+  <main class="stato">
+    <section class="box" aria-labelledby="hData"><h2 id="hData">📦 Dati dei siti</h2><div id="data"><p class="hint">Controllo…</p></div></section>
+    <section class="box" aria-labelledby="hGh"><h2 id="hGh">⚙️ Lavori automatici su GitHub</h2><div id="gh"><p class="hint">Controllo…</p></div></section>
+    <section class="box" aria-labelledby="hSync"><h2 id="hSync">🔄 Sincronizzazione fra i dispositivi</h2><div id="sync"><p class="hint">Controllo…</p></div></section>
+    <section class="box" aria-labelledby="hMe"><h2 id="hMe">💻 Questo browser</h2><div id="me"></div></section>
+  </main>
+  <footer>
+    <p>✅ tutto a posto · ⚠️ in ritardo o da guardare · ❌ non funziona. I dati si aggiornano da soli su GitHub: ogni ora la
+      guida TV, i palinsesti Rai e le puntate dei podcast, una volta al giorno i cataloghi delle serie e dei film.</p>
+  </footer>
+  <script src="stato.js"></script>
+</body>
+</html>

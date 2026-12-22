@@ -1,0 +1,8 @@
+/* Stato dei siti: usa ../style.css e i riquadri della pagina Oggi */
+main.stato { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.again { margin-left: auto; font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px; align-items: baseline; }
+.checks .what b { display: block; }
+.checks small { color: var(--muted); }
+@media (max-width: 520px) { main.stato { grid-template-columns: 1fr; } }

@@ -342,6 +342,7 @@ function backupSave() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   document.getElementById("bakMsg").textContent = `Copia scaricata: ${Object.keys(data).length} voci.`;
+  try { localStorage.setItem("bak-last", JSON.stringify(new Date().toISOString())); } catch (e) { /* niente */ }   // per la pagina Stato
 }
 async function backupLoad(fileObj) {
   const msg = document.getElementById("bakMsg");
