@@ -82,8 +82,7 @@ async function checkGitHub() {
 
 // --- sincronizzazione: la chiave di GitHub di questo browser e i file nel Gist ---
 const GIST_FILES = { "radiotray-bookmarks.json": "stazioni (app)", "radiotray-brani.json": "brani ★", "radiotray-podcast.json": "podcast",
-  "radiotray-serie.json": "serie seguite e viste", "radiotray-serie-preferiti.json": "serie preferite", "radiotray-film.json": "film, registi e attori",
-  "radiotray-copia.json": "copia di sicurezza automatica (ogni settimana)" };
+  "radiotray-serie.json": "serie seguite e viste", "radiotray-serie-preferiti.json": "serie preferite", "radiotray-film.json": "film, registi e attori" };
 async function checkSync() {
   const box = document.getElementById("sync"), token = load("gh-token", "");
   if (!token) {
@@ -103,6 +102,12 @@ async function checkSync() {
       rows.push(f ? item("✅", esc(what), `${esc(file)} · ${Math.max(1, Math.round((f.size || 0) / 1024))} KB`)
                   : item("➖", esc(what), `${esc(file)} non ancora presente (si crea al primo uso)`));
     }
+    // copie di sicurezza automatiche: una per browser (radiotray-copia-<codice>.json), più quella unica di prima
+    const mine = load("bak-device", "");
+    const copies = Object.entries(g.files).filter(([n]) => /^radiotray-copia(-[a-z0-9]{6})?\.json$/.test(n));
+    rows.push(copies.length
+      ? item("✅", `copie di sicurezza automatiche (${copies.length})`, copies.map(([n, f]) => `${esc(n)}${n === `radiotray-copia-${mine}.json` ? " (questo browser)" : n === "radiotray-copia.json" ? " (di prima, unica)" : ""} · ${Math.max(1, Math.round((f.size || 0) / 1024))} KB`).join("<br>"))
+      : item("➖", "copie di sicurezza automatiche", "nessuna ancora (si fanno aprendo la pagina Oggi)"));
     box.innerHTML = list(rows);
   } catch (e) {
     box.innerHTML = list([item("❌", "Sincronizzazione non riuscita", esc(e.message))]);

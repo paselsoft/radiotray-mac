@@ -50,7 +50,24 @@ async function translate(request, env) {
   return new Response(JSON.stringify({ text: out.join("\n") }), { headers: cors });
 }
 
+// Aggiornamento del sito ogni ora: GitHub esegue il suo orario solo ogni 4-8 ore, il cron di Cloudflare è puntuale.
+// Serve un "Cron Trigger" (Settings ▸ Triggers, per esempio "23 * * * *") e il segreto GH_DISPATCH_TOKEN: una chiave
+// di GitHub che può solo avviare i lavori (Actions: Read and write) del repository paselsoft/radiotray-mac.
+async function updateSite(env) {
+  if (!env.GH_DISPATCH_TOKEN) return "manca il segreto GH_DISPATCH_TOKEN";
+  const res = await fetch("https://api.github.com/repos/paselsoft/radiotray-mac/actions/workflows/pages.yml/dispatches", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env.GH_DISPATCH_TOKEN, Accept: "application/vnd.github+json",
+               "User-Agent": "radiotray-titoli", "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: "main" }),
+  });
+  return res.status === 204 ? "avviato" : "GitHub ha risposto " + res.status + ": " + (await res.text()).slice(0, 200);
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(updateSite(env).then(r => console.log("aggiornamento del sito: " + r)));
+  },
   async fetch(request, env, ctx) {
     if (new URL(request.url).pathname === "/translate") return translate(request, env);
     const cors = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json; charset=utf-8" };

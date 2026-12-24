@@ -37,3 +37,4 @@ main[hidden], .box[hidden] { display: none; }
 .problems a { font-weight: 600; }
 .bakauto { margin: 10px 0 0; }
 .bakauto button { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; margin-left: 4px; }
+.bakauto .list { margin-top: 8px; } .bakauto .list button { margin-left: 6px; }

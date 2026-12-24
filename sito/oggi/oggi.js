@@ -368,8 +368,25 @@ function backupApply(file) {
   tick(); renderUpcoming(); renderSeries(); renderFilms(); renderAutoBackup();
 }
 
-// --- copia automatica nel Gist della chiave di GitHub: una volta a settimana, in radiotray-copia.json ---
-const AUTO_FILE = "radiotray-copia.json", AUTO_EVERY = 7 * DAY;
+// --- copia automatica nel Gist della chiave di GitHub: una volta a settimana, un file per ogni browser
+// (radiotray-copia-<codice del browser>.json), così la copia di un browser non sostituisce quella di un altro ---
+const AUTO_EVERY = 7 * DAY;
+function deviceId() {
+  let id = load("bak-device", "");
+  if (!/^[a-z0-9]{6}$/.test(id)) {
+    id = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+    try { localStorage.setItem("bak-device", JSON.stringify(id)); } catch (e) { /* niente */ }
+  }
+  return id;
+}
+function deviceName() {
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "computer";
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "browser";
+  return `${br} su ${os}`;
+}
+const autoFile = () => `radiotray-copia-${deviceId()}.json`;
+const isCopy = name => /^radiotray-copia(-[a-z0-9]{6})?\.json$/.test(name);
 async function gist(method, body) {
   const res = await fetch("https://api.github.com/gists/" + load("gh-gist", ""), { method, cache: "no-store",
     headers: { Authorization: "Bearer " + load("gh-token", ""), Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -383,7 +400,8 @@ async function autoBackup(force = false) {
   const last = load("bak-auto-last", "");
   if (!force && last && Date.now() - new Date(last) < AUTO_EVERY) return;
   try {
-    await gist("PATCH", { files: { [AUTO_FILE]: { content: JSON.stringify(backupFile()) } } });
+    const file = { ...backupFile(), device: { id: deviceId(), name: deviceName() } };
+    await gist("PATCH", { files: { [autoFile()]: { content: JSON.stringify(file) } } });
     localStorage.setItem("bak-auto-last", JSON.stringify(new Date().toISOString()));
     localStorage.removeItem("bak-auto-error");
   } catch (e) {
@@ -392,16 +410,30 @@ async function autoBackup(force = false) {
   renderAutoBackup();
   renderProblems();
 }
-async function autoRestore() {
-  const msg = document.getElementById("bakMsg");
-  msg.textContent = "Leggo la copia dal Gist…";
+// le copie nel Gist (una per browser, più quella di prima, unica): si sceglie quale ricaricare
+let gistCopies = [];
+async function listCopies() {
+  const msg = document.getElementById("bakMsg"), box = document.getElementById("bakList");
+  msg.textContent = "Leggo le copie dal Gist…";
   try {
-    const g = await gist("GET"), f = g.files[AUTO_FILE];
-    if (!f) { msg.textContent = "Nel Gist non c'è ancora una copia automatica."; return; }
-    const text = f.truncated && f.raw_url ? await (await fetch(f.raw_url)).text() : f.content;
+    const g = await gist("GET");
+    gistCopies = await Promise.all(Object.entries(g.files).filter(([n]) => isCopy(n)).map(async ([name, f]) => {
+      const text = f.truncated && f.raw_url ? await (await fetch(f.raw_url)).text() : f.content;
+      let file = null;
+      try { file = JSON.parse(text); } catch (e) { /* copia rovinata */ }
+      return { name, file };
+    }));
+    gistCopies = gistCopies.filter(c => c.file && c.file.data).sort((a, b) => String(b.file.created).localeCompare(String(a.file.created)));
     msg.textContent = "";
-    backupApply(JSON.parse(text));
-  } catch (e) { msg.textContent = "Copia non letta: " + e.message; }
+    if (!gistCopies.length) { box.innerHTML = `<p class="hint">Nel Gist non c'è ancora nessuna copia.</p>`; return; }
+    const fmt = d => d ? new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d)) : "data sconosciuta";
+    box.innerHTML = `<ul class="list">${gistCopies.map((c, i) => {
+      const f = c.file, mine = f.device && f.device.id === deviceId();
+      const who = f.device ? esc(f.device.name) + (mine ? " (questo browser)" : "") : "copia di prima (unica per tutti i browser)";
+      return `<li><span class="when">${esc(fmt(f.created))}</span><span class="what">${who} <small>· ${Object.keys(f.data).length === 1 ? "1 voce" : Object.keys(f.data).length + " voci"}</small>
+        <button type="button" data-copy="${i}">⬆ Ricarica</button></span></li>`;
+    }).join("")}</ul>`;
+  } catch (e) { msg.textContent = "Copie non lette: " + e.message; }
 }
 function renderAutoBackup() {
   const el = document.getElementById("bakAuto");
@@ -409,8 +441,9 @@ function renderAutoBackup() {
   const on = load("gh-token", "") && load("gh-gist", ""), last = load("bak-auto-last", ""), err = load("bak-auto-error", "");
   const fmt = d => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
   el.innerHTML = !on ? `Copia automatica: si attiva collegando la chiave di GitHub in <a href="../#brani">Palinsesti radio ▸ Brani ★</a>.`
-    : `Copia automatica nel Gist ogni settimana${last ? `: l'ultima è del ${esc(fmt(last))}` : ""}${err ? ` · ⚠️ non riuscita (${esc(err)})` : ""}.
-       <button type="button" id="bakNow">Fai ora</button> <button type="button" id="bakRestore">⬆ Ricarica dalla copia nel Gist</button>`;
+    : `Copia automatica nel Gist ogni settimana, una per ogni browser (questo è «${esc(deviceName())}»)${last ? `: l'ultima di questo browser è del ${esc(fmt(last))}` : ""}${err ? ` · ⚠️ non riuscita (${esc(err)})` : ""}.
+       <button type="button" id="bakNow">Fai ora</button> <button type="button" id="bakRestore">⬆ Ricarica da una copia nel Gist…</button>
+       <span id="bakList"></span>`;
 }
 
 // --- avviso dei problemi: dati in ritardo, segnalazioni sui palinsesti, copie di sicurezza (i dettagli nella pagina Stato) ---
@@ -461,7 +494,9 @@ async function start() {
   document.getElementById("bakSave").addEventListener("click", backupSave);
   document.getElementById("copia").addEventListener("click", e => {
     if (e.target.id === "bakNow") autoBackup(true);
-    if (e.target.id === "bakRestore") autoRestore();
+    if (e.target.id === "bakRestore") listCopies();
+    const pick = e.target.closest("[data-copy]");
+    if (pick) backupApply(gistCopies[Number(pick.dataset.copy)].file);
   });
   renderAutoBackup();
   autoBackup();

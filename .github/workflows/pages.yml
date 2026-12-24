@@ -2,7 +2,8 @@ name: sito
 
 # Dashboard dei palinsesti su GitHub Pages (https://paselsoft.github.io/radiotray-mac/): la cartella sito/ con
 # resources/palinsesti.json (con le copertine dei podcast di Radio 24, sito/copertine.py) e il palinsesto Rai dei prossimi giorni (sito/rai.py), ripubblicata quando cambiano
-# i palinsesti o il sito e ogni ora (per la Rai e i podcast).
+# i palinsesti o il sito e ogni ora (per la Rai e i podcast). GitHub esegue l'orario solo ogni tanto: ogni ora lo avvia
+# anche il ponte su Cloudflare (ponte-titoli/worker.js, con workflow_dispatch), che invece è puntuale.
 on:
   push:
     branches: [main]
@@ -44,10 +45,10 @@ jobs:
           python3 sito/oggi/inarrivo.py _site/oggi/inarrivo.json || echo '{"prime": [], "news": []}' > _site/oggi/inarrivo.json
           # sito delle serie TV: il catalogo di RaiPlay si rilegge quando quello pubblicato ha più di 20 ore (cioè una volta
           # al giorno, anche se GitHub ritarda o salta qualche esecuzione oraria) o quando cambia il sito; le altre ore si
-          # tiene quello già pubblicato
+          # tiene quello già pubblicato (lo rifà subito solo un push, cioè un cambio del sito)
           mkdir -p _site/serie
           cp sito/serie/index.html sito/serie/serie.js sito/serie/serie.css sito/serie/manifest.webmanifest _site/serie/
-          if [ "${{ github.event_name }}" != "schedule" ] \
+          if [ "${{ github.event_name }}" = "push" ] \
              || ! curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
              || ! python3 sito/serie/recente.py _site/serie/catalogo.json; then
             python3 sito/serie/catalogo.py _site/serie/catalogo.json \
@@ -60,7 +61,7 @@ jobs:
           # sito dei film italiani: come le serie, il catalogo si rilegge quando ha più di 20 ore o quando cambia il sito
           mkdir -p _site/film
           cp sito/film/index.html sito/film/film.js sito/film/film.css sito/film/manifest.webmanifest _site/film/
-          if [ "${{ github.event_name }}" != "schedule" ] \
+          if [ "${{ github.event_name }}" = "push" ] \
              || ! curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json \
              || ! python3 sito/serie/recente.py _site/film/catalogo.json; then
             python3 sito/film/catalogo.py _site/film/catalogo.json \
