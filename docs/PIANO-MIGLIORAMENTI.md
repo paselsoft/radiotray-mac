@@ -105,7 +105,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **73. Avviso dei problemi nella pagina Oggi** (in cima: dati in ritardo, segnalazioni aperte sui palinsesti, copia automatica non riuscita o copia di sicurezza da fare, con il collegamento alla pagina Stato)
 - [x] **74. Copia di sicurezza automatica** (con la chiave di GitHub, la pagina Oggi salva una volta a settimana la copia completa nel Gist, `radiotray-copia.json`; pulsanti "Fai ora" e "Ricarica dalla copia nel Gist"; data dell'ultima copia anche nella pagina Stato)
 - [x] **75. Copia automatica separata per ogni browser** (`radiotray-copia-<codice>.json` con il nome del browser, così la copia di un browser quasi vuoto non sostituisce quella di un altro; "Ricarica da una copia nel Gist…" elenca le copie con data e numero di voci; elenco anche nella pagina Stato)
-- [ ] 🚧 **76. Aggiornamento orario puntuale del sito** (GitHub esegue l'orario solo ogni 4-8 ore: il ponte su Cloudflare lo avvia ogni ora con un Cron Trigger e una chiave che può solo avviare i lavori, `GH_DISPATCH_TOKEN`; istruzioni in `ponte-titoli/LEGGIMI.md`; i cataloghi si rifanno subito solo dopo un push)
+- [x] **76. Aggiornamento orario puntuale del sito** (GitHub esegue l'orario solo ogni 4-8 ore: il ponte su Cloudflare lo avvia ogni ora con un Cron Trigger e una chiave che può solo avviare i lavori, `GH_DISPATCH_TOKEN`; istruzioni in `ponte-titoli/LEGGIMI.md`; i cataloghi si rifanno subito solo dopo un push)
 
 ## Da fare
 
