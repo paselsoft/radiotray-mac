@@ -127,7 +127,7 @@ async function icyTitle(url) {
 }
 
 function decode(bytes) {
-  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch (e) { return new TextDecoder("latin1").decode(bytes); }
+  try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes); } catch (e) { return new TextDecoder("latin1").decode(bytes); }
 }
 
 // radio Mediaset: "ARTISTA~TITOLO~ALBUM~ANNO~ISRC~DURATA~inizio~fine~STAZIONE"; a volte "~ARTISTA - TITOLO~…";
