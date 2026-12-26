@@ -8,6 +8,10 @@ static int failures = 0;
 #define EXPECT(got, want) do { NSString *g = (got) ?: @"(nil)", *w = (want); if (![g isEqualToString:w]) { failures++; \
     printf("ERRORE riga %d: \"%s\" invece di \"%s\"\n", __LINE__, g.UTF8String, w.UTF8String); } } while (0)
 
+@interface RTNowPlayingWindowController (Prove)
+- (void)windowDidResize:(NSNotification *)notification;
+@end
+
 @interface Recorder : NSObject <RTNowPlayingDelegate>
 @property (nonatomic, copy, nullable) NSString *last;
 @end
