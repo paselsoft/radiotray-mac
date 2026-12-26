@@ -80,13 +80,13 @@
         _plate = NSMakeRect(NSMaxX(_cover) + 20, NSMinY(_cover), _w - 36 - NSMaxX(_cover) - 20, side);
         CGFloat top = 16 + cloth;
         _glass = NSMakeRect(18, top, _w - 36, 112);
-        _dialX0 = 132;
-        _dialX1 = _w - 132;
+        _dialX0 = 142;
+        _dialX1 = _w - 142;
         _dialY = top + 15;
         _knobR = 27;
-        _volumeKnob = NSMakePoint(66, top + 46);
-        _stationKnob = NSMakePoint(_w - 66, top + 46);
-        _scaleRect = NSMakeRect(_dialX0, top + 82, _dialX1 - _dialX0, 16);
+        _volumeKnob = NSMakePoint(63, top + 46);
+        _stationKnob = NSMakePoint(_w - 63, top + 46);
+        _scaleRect = NSMakeRect(_dialX0 + 16, top + 82, _dialX1 - _dialX0 - 32, 16);
         _updateRect = NSMakeRect(_w - 218, _h - 32, 200, 24);
         _keys = @[@"prev", @"play", @"next", @"fav", @"follow", @"lyrics"];
         [self placeKeys:NSMakeRect((_w - 352) / 2, top + 119, 352, 28)];
@@ -131,7 +131,7 @@
 /// Le stazioni che stanno sulla scala adesso.
 - (NSRange)shown
 {
-    NSUInteger visible = _big ? MAX((NSUInteger)3, (NSUInteger)((_dialX1 - _dialX0) / 28) + 1) : 13;
+    NSUInteger visible = _big ? MAX((NSUInteger)3, (NSUInteger)((_dialX1 - _dialX0) / 26) + 1) : 13;
     NSUInteger center = _pending != NSNotFound && _pendingFromKnob ? _pending : self.current;
     return [RTRadioDial rangeForCount:self.stations.count current:center visible:visible];
 }
@@ -446,7 +446,7 @@
 
 - (CGFloat)width:(NSString *)s font:(NSFont *)font { return ceil([s sizeWithAttributes:@{ NSFontAttributeName: font }].width); }
 
-/// Una riga di testo, troncata se non ci sta; y è il centro della riga.
+/// Una riga di testo, troncata se non ci sta; y è il centro delle maiuscole.
 - (void)text:(NSString *)s x:(CGFloat)x width:(CGFloat)w middle:(CGFloat)y font:(NSFont *)font color:(NSColor *)color align:(NSTextAlignment)align
 {
     if (!s.length || w < 4) return;
@@ -454,8 +454,8 @@
     p.alignment = align;
     p.lineBreakMode = NSLineBreakByTruncatingTail;
     p.allowsDefaultTighteningForTruncation = YES;
-    CGFloat h = ceil(font.ascender - font.descender + font.leading) + 2;
-    [s drawInRect:NSMakeRect(x, y - h / 2, w, h) withAttributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p }];
+    CGFloat h = ceil(font.ascender - font.descender + font.leading) + 8;   // con margine: le lettere come g e y non si tagliano
+    [s drawInRect:NSMakeRect(x, y + font.capHeight / 2 - font.ascender, w, h) withAttributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p }];
 }
 
 - (void)line:(NSPoint)a to:(NSPoint)b width:(CGFloat)w color:(NSColor *)c
@@ -632,11 +632,12 @@
         NSString *name = [RTRadioDial shortName:self.stations[r.location + i]];
         NSFont *font = [self narrow:on ? 14.5 : 13 bold:on];
         NSRect n = [self nameRect:i of:r.length];
-        if (on) {   // la lancetta passa dietro al nome
-            CGFloat w = MIN(NSWidth(n) + 20, [self width:name font:font] + 8);
-            n = NSMakeRect(NSMidX(n) - w / 2, NSMinY(n), w, NSHeight(n));
+        if (on) n = NSInsetRect(n, -10, 0);
+        // la lancetta passa dietro ai nomi
+        CGFloat half = MIN(NSWidth(n), [self width:name font:font]) / 2 + 3;
+        if (_needle >= 0 && fabs(_dialX0 + (_dialX1 - _dialX0) * _needle - NSMidX(n)) < half + 1) {
             [[self color:@"glass"] setFill];
-            NSRectFill(NSInsetRect(n, 1, 1));
+            NSRectFill(NSMakeRect(NSMidX(n) - half, NSMinY(n) + 1, 2 * half, NSHeight(n) - 2));
         }
         [self text:name x:NSMinX(n) width:NSWidth(n) middle:NSMidY(n) font:font color:on ? ink : soft align:NSTextAlignmentCenter];
     }
@@ -672,8 +673,8 @@
         NSString *name = dot.location == NSNotFound ? self.station : [self.station substringToIndex:dot.location];
         NSString *rest = dot.location == NSNotFound ? @"" : [self.station substringFromIndex:NSMaxRange(dot)];
         CGFloat y = NSMidY(_plate) - 65;
-        [self text:self.title x:x width:w middle:y + 28 font:[self narrow:25 bold:YES] color:ink align:NSTextAlignmentLeft];
-        [self text:self.artist x:x width:w middle:y + 53 font:[NSFont systemFontOfSize:16] color:ink align:NSTextAlignmentLeft];
+        [self text:self.title x:x width:w middle:y + 27 font:[self narrow:25 bold:YES] color:ink align:NSTextAlignmentLeft];
+        [self text:self.artist x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:16] color:ink align:NSTextAlignmentLeft];
         [self text:name x:x width:w middle:y + 86 font:[NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold] color:ink align:NSTextAlignmentLeft];
         [self text:rest x:x width:w middle:y + 106 font:[NSFont systemFontOfSize:13] color:soft align:NSTextAlignmentLeft];
     } else {

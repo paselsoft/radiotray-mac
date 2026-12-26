@@ -529,6 +529,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 {
     self.radio.stations = names;
     self.radio.current = index;
+    [self.radio reload];
 }
 
 - (void)setShowStart:(NSString *)start end:(NSString *)end at:(double)at
