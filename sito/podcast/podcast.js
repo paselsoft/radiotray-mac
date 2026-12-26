@@ -571,12 +571,13 @@ function cycleSleep() {
   if (sleep.minutes) sleep.timer = setInterval(sleepTick, 15000);
   sleepTick();
 }
+const SLEEP_ICON = window.RADIOTRAY_TV ? "🌙" : "⏾";   // la Fire TV non ha il disegno di ⏾
 function sleepTick() {
   const b = document.getElementById("pSleep");
-  if (!sleep.until) { b.textContent = "⏾"; b.classList.remove("on"); b.title = "Timer di spegnimento: spento (clic: 15 minuti)"; return; }
+  if (!sleep.until) { b.textContent = SLEEP_ICON; b.classList.remove("on"); b.title = "Timer di spegnimento: spento (clic: 15 minuti)"; return; }
   const left = Math.ceil((sleep.until - Date.now()) / 60000);
   if (left <= 0) { sleep.minutes = 0; sleep.until = 0; clearInterval(sleep.timer); audio().pause(); sleepTick(); return; }
-  b.textContent = "⏾ " + left + "′"; b.classList.add("on"); b.title = `Si spegne tra ${left} minuti`;
+  b.textContent = SLEEP_ICON + " " + left + "′"; b.classList.add("on"); b.title = `Si spegne tra ${left} minuti`;
 }
 
 function setupPlayer() {
@@ -617,6 +618,7 @@ function setupPlayer() {
     set("seekto", d => { a.currentTime = d.seekTime; savePosition(true); });
   }
   document.addEventListener("keydown", e => {
+    if (window.RADIOTRAY_TV && e.key.startsWith("Arrow")) return;   // sulla TV le frecce spostano la selezione
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, select, textarea") || !player.id) return;
     if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); a.paused ? a.play().catch(() => {}) : a.pause(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-15); }
