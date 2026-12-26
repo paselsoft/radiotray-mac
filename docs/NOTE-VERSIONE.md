@@ -9,7 +9,13 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
-### Novità della 1.44 (Mac; Windows resta alla 0.30.0)
+### Novità della 1.44.1 (Windows 0.31.0; sul Mac niente di nuovo)
+- **Radio d'epoca anche su Windows**: lo stesso aspetto della finestra In riproduzione arrivato sul Mac con la 1.44, con la
+  scala delle stazioni, la lancetta, le manopole e la seconda scala. Si sceglie in **Preferenze ▸ Aspetto della finestra In
+  riproduzione**: chiara o scura come Windows, sempre chiara, sempre scura
+- Anche da tastiera, con la finestra attiva: spazio accende e spegne, ← → cambiano stazione, ↑ ↓ regolano il volume
+
+### Novità della 1.44 (Mac)
 - **Radio d'epoca**: un nuovo aspetto, facoltativo, per la finestra In riproduzione. Legno, tela, vetro chiaro o scuro,
   la **scala con le tue stazioni** e la lancetta rossa su quella accesa: un clic su un nome, o trascinando la lancetta, e si
   cambia radio
