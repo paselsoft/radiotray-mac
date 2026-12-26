@@ -70,7 +70,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Stazioni di cui ignorare i titoli (sbagliati o vecchi): si mostra il logo.
 @property (nonatomic, copy) NSArray<NSString *> *ignoredTitleStations;
 
-/// Aspetto della finestra In riproduzione: @"auto" (skin del mese, predefinito), @"classic", @"1"…@"12" (mese fisso).
+/// Aspetto della finestra In riproduzione: @"auto" (skin del mese, predefinito), @"classic", @"1"…@"12" (mese fisso),
+/// @"radio" (radio d'epoca, chiara o scura come il Mac), @"radio-light", @"radio-dark".
 @property (nonatomic, copy) NSString *nowPlayingSkin;
 // telecomando dal telefono
 @property (nonatomic) BOOL remoteControl;                     // predefinito NO

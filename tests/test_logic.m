@@ -25,6 +25,7 @@
 #import "../src/RTArtistWatcher.h"
 #import "../src/RTRemote.h"
 #import "../src/RTSkin.h"
+#import "../src/RTRadioDial.h"
 #import "../src/RTBookmarksSync.h"
 #import "../src/RTPodcasts.h"
 #import "../src/RTPodcastLibrary.h"
@@ -1047,6 +1048,33 @@ static void testSeriesLibrary(void)
     CHECK([[RTSeriesState merge:other with:st] isSameAs:m]);
 }
 
+static void testRadioDial(void)
+{
+    CHECK_EQ([RTRadioDial styleForSetting:@"radio"], @"radio");
+    CHECK_EQ([RTRadioDial styleForSetting:@"radio-dark"], @"radio-dark");
+    CHECK([RTRadioDial styleForSetting:@"auto"] == nil && [RTRadioDial styleForSetting:nil] == nil && [RTRadioDial styleForSetting:@"radio-x"] == nil);
+    CHECK([RTSkin skinForSetting:@"radio" date:[NSDate date] calendar:[NSCalendar currentCalendar]] == nil);
+    for (NSNumber *dark in @[@NO, @YES]) {
+        NSDictionary<NSString *, NSString *> *c = [RTRadioDial colorsDark:dark.boolValue];
+        CHECK([RTSkin contrastBetween:c[@"ink"] and:c[@"glass"]] >= 7);
+        CHECK([RTSkin contrastBetween:c[@"soft"] and:c[@"glass"]] >= 4.5);
+        CHECK([RTSkin contrastBetween:c[@"needle"] and:c[@"glass"]] >= 3);
+        CHECK([RTSkin contrastBetween:c[@"key"] and:c[@"knob2"]] >= 4.5);
+        CHECK([RTSkin contrastBetween:c[@"badge"] and:c[@"wood2"]] >= 4.5);
+    }
+    CHECK_EQ([RTRadioDial shortName:@"Radio 105"], @"Radio 105");
+    CHECK_EQ([RTRadioDial shortName:@"Radio Monte Carlo"], @"Monte Carlo");
+    CHECK_EQ([RTRadioDial shortName:@"RDS 100% Grandi Successi"], @"RDS 100%");
+    CHECK_EQ([RTRadioDial shortName:@"Supercalifragilistic"], @"Supercalifrag…");
+    CHECK_EQ([RTRadioDial shortName:@""], @"");
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:5 current:4 visible:13], NSMakeRange(0, 5)));
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:20 visible:13], NSMakeRange(14, 13)));
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:1 visible:13], NSMakeRange(0, 13)));
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:39 visible:13], NSMakeRange(27, 13)));
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:NSNotFound visible:13], NSMakeRange(0, 13)));
+    CHECK(NSEqualRanges([RTRadioDial rangeForCount:0 current:NSNotFound visible:13], NSMakeRange(0, 0)));
+}
+
 static void testSkins(void)
 {
     NSArray<RTSkin *> *all = [RTSkin allSkins];
@@ -1265,6 +1293,7 @@ int main(int argc, const char *argv[])
         testBackup();
         testRemote();
         testSkins();
+        testRadioDial();
         testPodcastLibrary();
         testSeriesLibrary();
         // 1.4.1: formato "Titolo * Artista * codice" e scambio

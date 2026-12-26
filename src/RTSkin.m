@@ -59,7 +59,7 @@
 + (RTSkin *)skinForSetting:(NSString *)setting date:(NSDate *)date calendar:(NSCalendar *)calendar
 {
     NSString *s = [setting stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].lowercaseString ?: @"";
-    if ([s isEqualToString:@"classic"]) return nil;
+    if ([s isEqualToString:@"classic"] || [s hasPrefix:@"radio"]) return nil;   // radio d'epoca: vedi RTRadioDial
     NSInteger m = s.integerValue;
     if (m >= 1 && m <= 12 && [s isEqualToString:[NSString stringWithFormat:@"%ld", (long)m]]) return [self allSkins][(NSUInteger)m - 1];
     NSInteger month = [calendar component:NSCalendarUnitMonth fromDate:date];

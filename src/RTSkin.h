@@ -15,7 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Le 12 skin, da gennaio a dicembre.
 + (NSArray<RTSkin *> *)allSkins;
-/// La skin da usare: @"auto" (o nil) = quella del mese di date, @"classic" = nessuna (nil), @"1"…@"12" = un mese fisso.
+/// La skin da usare: @"auto" (o nil) = quella del mese di date, @"classic" e @"radio…" = nessuna (nil), @"1"…@"12" = un mese fisso.
 + (nullable RTSkin *)skinForSetting:(nullable NSString *)setting date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Rapporto di contrasto WCAG tra due colori "#RRGGBB" (1…21).
 + (double)contrastBetween:(NSString *)a and:(NSString *)b;

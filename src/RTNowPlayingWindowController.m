@@ -1,7 +1,9 @@
 #import "RTNowPlayingWindowController.h"
 #import "RTStatusIcon.h"
+#import "RTRadioView.h"
+#import "RTRadioDial.h"
 
-@interface RTNowPlayingWindowController () <NSWindowDelegate>
+@interface RTNowPlayingWindowController () <NSWindowDelegate, RTRadioViewDelegate>
 @property (nonatomic, strong) NSImageView *artworkView;
 @property (nonatomic, strong) NSTextField *titleLabel;
 @property (nonatomic, strong) NSTextField *artistLabel;
@@ -28,7 +30,10 @@
 @property (nonatomic) BOOL titleHidden;                    // barra del titolo solo con il mouse in alto
 @property (nonatomic, strong) NSView *titleBack;           // fondo della barra quando appare
 @property (nonatomic, strong, nullable) NSTrackingArea *topArea;
-@property (nonatomic, strong) NSMenuItem *hideTitleItem;
+@property (nonatomic, strong) NSMenuItem *hideTitleItem, *floatingItem, *atLaunchItem;
+@property (nonatomic) NSInteger followState;
+@property (nonatomic, copy, nullable) NSString *radioStyle;   // nil = finestra normale
+@property (nonatomic, strong, nullable) RTRadioView *radio;    // radio d'epoca: copre tutti gli altri comandi
 @end
 
 static NSColor *RTColor(NSString *hex);
@@ -49,6 +54,10 @@ static NSColor *RTColor(NSString *hex);
     panel.contentMinSize = NSMakeSize(300, 112);   // la più piccola: titolo, comandi e volume
     if ((self = [super initWithWindow:panel])) {
         panel.delegate = self;
+        _followState = -1;
+        // "radio": chiara o scura come il Mac (macOS 10.14 e successivi; prima il tema scuro riguarda solo barra dei menu e Dock)
+        [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(themeChanged:)
+                                                                name:@"AppleInterfaceThemeChangedNotification" object:nil];
         [panel registerForDraggedTypes:@[NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString]];
         [self buildContent];
         [self setFloating:floating];
@@ -63,11 +72,15 @@ static NSString *const kSizeKey = @"now-playing-size";
 /// La dimensione scelta trascinando i bordi (quella predefinita la prima volta).
 - (NSSize)savedContentSize
 {
-    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:kSizeKey];
-    NSSize size = saved.length ? NSSizeFromString(saved) : NSZeroSize;
-    if (size.width < 300 || size.height < 112) size = NSMakeSize(440, 170);
+    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:[self sizeKey]];
+    NSSize size = saved.length ? NSSizeFromString(saved) : NSZeroSize, least = [self leastSize];
+    if (size.width < least.width || size.height < least.height) size = self.radioStyle ? NSMakeSize(600, 372) : NSMakeSize(440, 170);
     return size;
 }
+
+/// La radio d'epoca ha una sua dimensione, ricordata a parte.
+- (NSString *)sizeKey { return self.radioStyle ? @"now-playing-radio-size" : kSizeKey; }
+- (NSSize)leastSize { return self.radioStyle ? NSMakeSize(360, 140) : NSMakeSize(300, 112); }
 
 - (void)windowDidResize:(NSNotification *)notification
 {
@@ -77,14 +90,14 @@ static NSString *const kSizeKey = @"now-playing-size";
 - (void)windowDidEndLiveResize:(NSNotification *)notification
 {
     NSSize size = [self.window contentRectForFrameRect:self.window.frame].size;
-    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromSize(size) forKey:kSizeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromSize(size) forKey:[self sizeKey]];
     [[NSUserDefaults standardUserDefaults] setObject:NSStringFromPoint(self.window.frame.origin) forKey:kOriginKey];
 }
 
 /// Rimette la dimensione predefinita (tasto destro sulla finestra).
 - (void)resetSize:(id)sender
 {
-    [[NSUserDefaults standardUserDefaults] removeObjectForKey:kSizeKey];
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:[self sizeKey]];
     [self.window setContentSize:[self savedContentSize]];
     [self layoutContent];
 }
@@ -96,6 +109,11 @@ static NSString *const kSizeKey = @"now-playing-size";
     NSView *content = self.window.contentView;
     CGFloat W = NSWidth(content.bounds), H = NSHeight(content.bounds);
     if (W < 10 || H < 10) return;
+    if (self.radioStyle) {
+        self.radio.frame = content.bounds;
+        [self updateTopArea];
+        return;
+    }
     CGFloat m = 14;
     CGFloat side = MIN(H - 2 * m, (W - 3 * m) / 2);
     BOOL picture = side >= 64 && W - side - 3 * m >= 220;
@@ -337,6 +355,10 @@ static NSString *const kSizeKey = @"now-playing-size";
     [menu addItem:[NSMenuItem separatorItem]];
     self.hideTitleItem = [menu addItemWithTitle:@"Barra del titolo solo al passaggio del mouse" action:@selector(toggleHideTitle:) keyEquivalent:@""];
     self.hideTitleItem.target = self;
+    self.floatingItem = [menu addItemWithTitle:@"Sempre in primo piano" action:@selector(toggleFloating:) keyEquivalent:@""];
+    self.floatingItem.target = self;
+    self.atLaunchItem = [menu addItemWithTitle:@"Apri all'avvio" action:@selector(toggleAtLaunch:) keyEquivalent:@""];
+    self.atLaunchItem.target = self;
     [menu addItemWithTitle:@"Dimensione predefinita" action:@selector(resetSize:) keyEquivalent:@""].target = self;
     content.menu = menu;
 }
@@ -356,7 +378,7 @@ static NSString *const kSizeKey = @"now-playing-size";
     NSSize size = [self savedContentSize];
     if (hide) w.styleMask |= NSWindowStyleMaskFullSizeContentView;
     else w.styleMask &= ~NSWindowStyleMaskFullSizeContentView;
-    w.titlebarAppearsTransparent = hide || self.skin != nil;
+    w.titlebarAppearsTransparent = hide || self.skin != nil || self.radioStyle != nil;
     w.movableByWindowBackground = hide;
     [w setContentSize:size];   // l'angolo in basso resta dov'era (la posizione salvata non si sposta a ogni avvio)
     NSView *content = w.contentView;
@@ -374,7 +396,7 @@ static NSString *const kSizeKey = @"now-playing-size";
     w.titleVisibility = show ? NSWindowTitleVisible : NSWindowTitleHidden;
     self.titleBack.hidden = !show || !self.titleHidden;
     if (!self.titleBack.hidden) {
-        self.titleBack.layer.backgroundColor = (self.skin ? RTColor(self.skin.bar) : [NSColor windowBackgroundColor]).CGColor;
+        self.titleBack.layer.backgroundColor = (self.radioStyle ? [self wood] : self.skin ? RTColor(self.skin.bar) : [NSColor windowBackgroundColor]).CGColor;
     }
 }
 
@@ -441,6 +463,83 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     [self restylePlayButton];
 }
 
+/// Il tema scuro del Mac, senza dipendere da macOS 10.14.
+- (BOOL)radioIsDark
+{
+    if ([self.radioStyle isEqualToString:@"radio"]) return [[[NSUserDefaults standardUserDefaults] stringForKey:@"AppleInterfaceStyle"] isEqualToString:@"Dark"];
+    return [self.radioStyle isEqualToString:@"radio-dark"];
+}
+
+- (NSColor *)wood { return RTColor([RTRadioDial colorsDark:[self radioIsDark]][@"wood1"]); }
+
+- (void)themeChanged:(NSNotification *)notification
+{
+    if ([self.radioStyle isEqualToString:@"radio"]) [self setRadioStyle:self.radioStyle];
+}
+
+- (void)setRadioStyle:(NSString *)style
+{
+    BOOL changed = (style != nil) != (_radioStyle != nil);
+    _radioStyle = [style copy];
+    NSWindow *w = self.window;
+    NSView *content = w.contentView;
+    if (style) {
+        if (!self.radio) {
+            self.radio = [[RTRadioView alloc] initWithFrame:content.bounds];
+            self.radio.delegate = self;
+            self.radio.menu = content.menu;
+            [content addSubview:self.radio positioned:NSWindowBelow relativeTo:self.titleBack];
+        }
+        BOOL dark = [self radioIsDark];
+        self.radio.dark = dark;
+        w.titlebarAppearsTransparent = YES;
+        w.backgroundColor = [self wood];
+        w.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameVibrantDark : NSAppearanceNameAqua];
+        w.title = @"In riproduzione";
+        if (!self.titleBack.hidden) self.titleBack.layer.backgroundColor = [self wood].CGColor;
+    }
+    if (changed) {
+        // i comandi normali spariscono tutti; tornando indietro layoutContent rimette solo quelli che servono
+        for (NSView *v in content.subviews) {
+            if (v != self.radio && v != self.titleBack && v != self.band) v.hidden = style != nil;
+        }
+        if (style) self.band.hidden = YES;
+        else self.followButton.hidden = self.followState < 0;
+        self.radio.hidden = style == nil;
+        w.contentMinSize = [self leastSize];
+        [w setContentSize:[self savedContentSize]];
+        [self keepOnScreen];
+    }
+    [self layoutContent];
+    [self.radio reload];
+}
+
+/// La radio è più grande della finestra normale: se esce dallo schermo si sposta quanto basta.
+- (void)keepOnScreen
+{
+    NSWindow *w = self.window;
+    NSRect screen = (w.screen ?: NSScreen.mainScreen).visibleFrame, f = w.frame;
+    if (NSIsEmptyRect(screen) || NSContainsRect(screen, f)) return;
+    f.origin.x = MAX(NSMinX(screen), MIN(NSMinX(f), NSMaxX(screen) - NSWidth(f)));
+    f.origin.y = MAX(NSMinY(screen), MIN(NSMinY(f), NSMaxY(screen) - NSHeight(f)));
+    [w setFrameOrigin:f.origin];
+}
+
+- (void)setStations:(NSArray<NSString *> *)names current:(NSUInteger)index
+{
+    self.radio.stations = names;
+    self.radio.current = index;
+}
+
+- (void)setShowStart:(NSString *)start end:(NSString *)end at:(double)at
+{
+    if (self.progressShown) return;   // con una puntata la scala è quella del tempo
+    self.radio.scaleStart = start;
+    self.radio.scaleEnd = end;
+    self.radio.scaleAt = at;
+    self.radio.scaleSeconds = 0;
+}
+
 - (void)restylePlayButton
 {
     RTSetTitleColor(self.playButton, self.skin ? RTColor(self.skin.accentText) : nil);
@@ -451,6 +550,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     self.window.level = floating ? NSFloatingWindowLevel : NSNormalWindowLevel;
     ((NSPanel *)self.window).floatingPanel = floating;
     self.floatingBox.state = floating ? NSControlStateValueOn : NSControlStateValueOff;
+    self.floatingItem.state = self.floatingBox.state;
 }
 
 - (void)showWithoutActivating
@@ -484,10 +584,28 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     self.favoriteButton.toolTip = favorite ? @"Già nei brani preferiti" : @"Aggiungi ai brani preferiti (⌃⌥F)";
     if (self.volumeSlider.integerValue != volume) self.volumeSlider.integerValue = volume;
     self.volumeValue.stringValue = [NSString stringWithFormat:@"%ld%%", (long)volume];
+
+    RTRadioView *r = self.radio;
+    if (!r) return;
+    r.title = title ?: @"";
+    r.artist = artist ?: @"";
+    r.station = self.stationLabel.stringValue;
+    r.artwork = self.artworkView.image;
+    r.active = active;
+    r.favorite = favorite;
+    r.canFavorite = r.canLyrics = canFavorite;
+    r.hasPrevious = hasPrevious;
+    r.hasNext = hasNext;
+    r.volume = volume;
+    [r reload];
 }
 
 - (void)setFollowState:(NSInteger)state
 {
+    _followState = state;
+    self.radio.followState = state;
+    self.radio.needsDisplay = YES;
+    if (self.radioStyle) return;
     BOOL wasHidden = self.followButton.hidden;
     self.followButton.hidden = state < 0;
     if (wasHidden != self.followButton.hidden) [self layoutContent];
@@ -527,6 +645,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 - (void)setOpensAtLaunch:(BOOL)atLaunch
 {
     self.atLaunchBox.state = atLaunch ? NSControlStateValueOn : NSControlStateValueOff;
+    self.atLaunchItem.state = self.atLaunchBox.state;
 }
 
 - (void)setVersion:(NSString *)version update:(NSString *)newVersion installing:(BOOL)installing
@@ -534,6 +653,9 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     NSString *label = version.length ? [@"RadioTray " stringByAppendingString:version] : @"";
     NSString *title = !newVersion.length ? @"" : installing ? @"Aggiornamento in corso…"
                                                            : [@"⬆︎ Aggiorna a " stringByAppendingString:newVersion];
+    self.radio.version = version ?: @"";
+    self.radio.updateTitle = title;
+    self.radio.updateEnabled = !installing;
     if ([label isEqualToString:self.versionLabel.stringValue] && [title isEqualToString:self.updateButton.title]
         && self.updateButton.enabled == !installing) return;
     self.versionLabel.stringValue = label;
@@ -555,6 +677,35 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
     [self setFloating:floating];
     [self.delegate nowPlayingFloatingChanged:floating];
 }
+
+- (void)toggleFloating:(id)sender
+{
+    self.floatingBox.state = self.floatingBox.state == NSControlStateValueOn ? NSControlStateValueOff : NSControlStateValueOn;
+    [self floatingChanged:self.floatingBox];
+}
+
+- (void)toggleAtLaunch:(id)sender
+{
+    [self setOpensAtLaunch:self.atLaunchBox.state != NSControlStateValueOn];
+    [self atLaunchChanged:self.atLaunchBox];
+}
+
+#pragma mark - Radio d'epoca
+
+- (void)radioPressed:(NSString *)key
+{
+    if ([key isEqualToString:@"prev"]) [self previous:nil];
+    else if ([key isEqualToString:@"play"]) [self togglePlay:nil];
+    else if ([key isEqualToString:@"next"]) [self next:nil];
+    else if ([key isEqualToString:@"fav"]) [self favorite:nil];
+    else if ([key isEqualToString:@"follow"]) [self follow:nil];
+    else if ([key isEqualToString:@"lyrics"]) [self lyrics:nil];
+    else if ([key isEqualToString:@"update"]) [self update:nil];
+}
+
+- (void)radioVolume:(NSInteger)volume { [self.delegate nowPlayingVolumeChanged:volume]; }
+- (void)radioStation:(NSString *)name { [self.delegate nowPlayingChooseStation:name]; }
+- (void)radioSeek:(NSTimeInterval)seconds { [self.delegate nowPlayingSeekTo:seconds]; }
 
 - (void)windowWillClose:(NSNotification *)notification
 {
@@ -587,6 +738,12 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
         self.progressSlider.doubleValue = MIN(MAX(0, position), duration);
     }
     if (relayout) [self layoutContent];
+    if (shown) {
+        self.radio.scaleStart = pos;
+        self.radio.scaleEnd = dur;
+        self.radio.scaleAt = duration > 0 ? MIN(1, MAX(0, position / duration)) : -1;
+        self.radio.scaleSeconds = duration;
+    }
 }
 
 - (NSString *)clock:(NSTimeInterval)seconds
@@ -603,6 +760,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 
 - (void)setSeekMode:(BOOL)seek
 {
+    self.radio.seekMode = seek;
     self.previousButton.title = seek ? @"−30" : @"◀︎";
     self.nextButton.title = seek ? @"+30" : @"▶︎▶︎";
     self.previousButton.toolTip = seek ? @"Indietro di 30 secondi" : @"Stazione precedente";

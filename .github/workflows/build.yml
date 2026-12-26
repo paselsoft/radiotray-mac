@@ -52,6 +52,15 @@ jobs:
         run: python3 palinsesti/genera.py --check
       - name: Test della logica (preferiti, playlist, titoli)
         run: make test
+      - name: Finestra In riproduzione (clic sulla radio d'epoca, immagini tra gli artifact)
+        run: make window
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finestra
+          path: build/finestra
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Compilazione (x86_64, macOS 10.13)
         run: make app ARCH=x86_64 VERSION=$VERSION
       - name: Verifica del binario (architettura, versione minima, firma)

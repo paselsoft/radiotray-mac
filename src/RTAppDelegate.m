@@ -40,6 +40,7 @@
 #import "RTRemote.h"
 #import "RTRemoteController.h"
 #import "RTSkin.h"
+#import "RTRadioDial.h"
 #import "RTBookmarksSync.h"
 #import "RTPodcasts.h"
 #import "RTPodcastLibrary.h"
@@ -158,6 +159,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 @property (nonatomic, strong, nullable) NSMenuItem *remoteItem;
 @property (nonatomic, copy, nullable) NSString *remoteMenuAddress;  // indirizzo per cui è fatto il sottomenu
 @property (nonatomic, strong, nullable) RTNowPlayingWindowController *nowPlayingWindow;
+@property (nonatomic, copy, nullable) NSString *dialGroup;            // gruppo delle stazioni sulla scala della radio d'epoca
 @property (nonatomic, strong) RTAudioWatcher *audioWatcher;
 @property (nonatomic, strong) RTNetworkWatcher *networkWatcher;
 @property (nonatomic, strong, nullable) RTLyricsWindowController *lyricsWindow;
@@ -821,6 +823,10 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     skinMenu.autoenablesItems = NO;
     [self addItem:@"Skin del mese (automatica)" action:@selector(skinChosen:) to:skinMenu].representedObject = @"auto";
     [self addItem:@"Classica (colori di macOS)" action:@selector(skinChosen:) to:skinMenu].representedObject = @"classic";
+    [skinMenu addItem:[NSMenuItem separatorItem]];
+    [self addItem:@"Radio d'epoca (chiara o scura come il Mac)" action:@selector(skinChosen:) to:skinMenu].representedObject = @"radio";
+    [self addItem:@"Radio d'epoca chiara" action:@selector(skinChosen:) to:skinMenu].representedObject = @"radio-light";
+    [self addItem:@"Radio d'epoca scura" action:@selector(skinChosen:) to:skinMenu].representedObject = @"radio-dark";
     [skinMenu addItem:[NSMenuItem separatorItem]];
     for (RTSkin *k in [RTSkin allSkins]) {
         NSMenuItem *m = [self addItem:[NSString stringWithFormat:@"Sempre %@ (%@)", k.name, k.theme] action:@selector(skinChosen:) to:skinMenu];
@@ -2672,6 +2678,9 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     NSDate *now = [NSDate date];
     self.skinMonth = [[NSCalendar currentCalendar] component:NSCalendarUnitMonth fromDate:now];
     [self.nowPlayingWindow applySkin:[RTSkin skinForSetting:self.settings.nowPlayingSkin date:now calendar:[NSCalendar currentCalendar]]];
+    [self.nowPlayingWindow setRadioStyle:[RTRadioDial styleForSetting:self.settings.nowPlayingSkin]];
+    [self updateNowPlayingVersion];
+    [self updateNowPlaying];
     [self updateNowPlaying];
 }
 
@@ -2903,6 +2912,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
 {
     if (!self.nowPlayingWindow.window.isVisible && !self.settings.nowPlayingVisible) return;
     [self.nowPlayingWindow setSeekMode:self.episodeStation != nil];
+    [self updateDialStations];
     if (self.episodeStation && self.episodeInfo) {
         BOOL on = self.player.state != RTPlayerStateStopped;
         NSTimeInterval duration = self.player.duration > 0 ? self.player.duration : [self.episodeInfo[@"duration"] doubleValue];
@@ -2915,6 +2925,15 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         return;
     }
     [self.nowPlayingWindow setProgress:-1 duration:0];
+    NSArray<NSNumber *> *slot = self.player.state == RTPlayerStatePlaying && self.currentShow
+        ? [RTShows currentSlotForShow:self.currentShow date:[NSDate date] calendar:[NSCalendar currentCalendar]] : nil;
+    if (slot) {
+        NSInteger a = slot[0].integerValue, b = slot[1].integerValue, length = (b - a + 1440) % 1440 ?: 1440;
+        NSString *(^time)(NSInteger) = ^(NSInteger m) { return [NSString stringWithFormat:@"%ld:%02ld", (long)(m == 1440 ? 24 : m / 60 % 24), (long)(m % 60)]; };
+        [self.nowPlayingWindow setShowStart:time(a) end:time(b) at:1 - slot[2].doubleValue / length];
+    } else {
+        [self.nowPlayingWindow setShowStart:@"" end:@"" at:-1];
+    }
     RTPlayerState state = self.player.state;
     BOOL active = state != RTPlayerStateStopped, playing = state == RTPlayerStatePlaying;
     NSString *title, *artist = nil;
@@ -2953,6 +2972,25 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
                                 volume:self.player.volume];
     BOOL showOnAir = playing && self.track.isEmpty && self.currentShow;
     [self.nowPlayingWindow setFollowState:showOnAir ? ([self isFollowing:self.currentShow] ? 1 : 0) : -1];
+}
+
+/// Le stazioni sulla scala della radio d'epoca: quelle del gruppo in ascolto, o del primo gruppo se non c'è.
+- (void)updateDialStations
+{
+    RTGroup *group = self.currentGroup ? [self.bookmarks groupNamed:self.currentGroup] : nil;
+    for (RTGroup *g in self.bookmarks.groups) {
+        if (group.stations.count) break;
+        group = g;
+    }
+    self.dialGroup = group.name;
+    NSArray<NSString *> *names = [group.stations valueForKey:@"name"] ?: @[];
+    NSUInteger index = self.currentStation && [group.name isEqualToString:self.currentGroup ?: @""] ? [names indexOfObject:self.currentStation] : NSNotFound;
+    [self.nowPlayingWindow setStations:names current:index];
+}
+
+- (void)nowPlayingChooseStation:(NSString *)name
+{
+    if (self.dialGroup) [self playStationNamed:name inGroup:self.dialGroup];
 }
 
 - (void)nowPlayingPrevious { if (self.episodeStation) [self seekBack:nil]; else [self previousStation:nil]; }

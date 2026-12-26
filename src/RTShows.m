@@ -199,7 +199,7 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
     return nil;
 }
 
-+ (NSString *)describeTimesForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar
++ (NSArray<NSNumber *> *)currentSlotForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar
 {
     if (![show isKindOfClass:[NSDictionary class]] || ![show[@"slots"] isKindOfClass:[NSString class]]) return nil;
     NSDateComponents *c = [calendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:date];
@@ -212,10 +212,18 @@ static NSUInteger RTDayBit(NSDate *date, NSCalendar *cal)
         if (!on) continue;
         NSInteger left = ((b % 1440) - now + 1440) % 1440;
         if (left == 0) left = 1440;
-        return [NSString stringWithFormat:@"%02ld:%02ld–%02ld:%02ld · mancano %ld min", (long)(a / 60 % 24), (long)(a % 60),
-                                          (long)(b / 60 % 24), (long)(b % 60), (long)left];
+        return @[@(a), @(b), @(left)];
     }
     return nil;
+}
+
++ (NSString *)describeTimesForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar
+{
+    NSArray<NSNumber *> *slot = [self currentSlotForShow:show date:date calendar:calendar];
+    if (!slot) return nil;
+    NSInteger a = slot[0].integerValue, b = slot[1].integerValue;
+    return [NSString stringWithFormat:@"%02ld:%02ld–%02ld:%02ld · mancano %ld min", (long)(a / 60 % 24), (long)(a % 60),
+                                      (long)(b / 60 % 24), (long)(b % 60), (long)slot[2].integerValue];
 }
 
 + (NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar

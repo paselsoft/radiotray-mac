@@ -28,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSData *)mergeSchedules:(nullable NSData *)bundled downloaded:(nullable NSData *)downloaded;
 /// Il primo programma che inizia dopo date, nelle prossime 24 ore: {"show": programma, "start": NSDate}; nil se nessuno (testabile).
 /// "21:00–22:00 · mancano 55 min" del programma in onda; nil se non è in onda (testabile).
+/// L'orario in corso del programma: minuti di inizio e di fine (da mezzanotte) e minuti che mancano; nil se non è in onda.
++ (nullable NSArray<NSNumber *> *)currentSlotForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar;
 + (nullable NSString *)describeTimesForShow:(NSDictionary *)show date:(NSDate *)date calendar:(NSCalendar *)calendar;
 + (nullable NSDictionary *)nextShow:(NSArray<NSDictionary *> *)shows date:(NSDate *)date calendar:(NSCalendar *)calendar;
 /// Chiave di un programma seguito, uguale su Windows: "gruppo\tstazione\tnome"; per i palinsesti già pronti il

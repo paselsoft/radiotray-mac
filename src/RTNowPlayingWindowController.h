@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)nowPlayingUpdate;
 /// Barra della puntata: salta a quel punto (in secondi).
 - (void)nowPlayingSeekTo:(NSTimeInterval)seconds;
+/// Radio d'epoca: una stazione scelta sulla scala.
+- (void)nowPlayingChooseStation:(NSString *)name;
 @end
 
 @interface RTNowPlayingWindowController : NSWindowController
@@ -34,6 +36,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showWithoutActivating;
 /// Colori del mese (nil = classica, i colori di macOS).
 - (void)applySkin:(nullable RTSkin *)skin;
+/// Aspetto "Radio d'epoca": @"radio" (chiara o scura come il Mac), @"radio-light", @"radio-dark"; nil = la finestra normale.
+- (void)setRadioStyle:(nullable NSString *)style;
+/// Le stazioni sulla scala della radio d'epoca (NSNotFound = nessuna scelta).
+- (void)setStations:(NSArray<NSString *> *)names current:(NSUInteger)index;
+/// Il programma in onda sulla seconda scala: inizio, fine e punto a cui è (0…1; negativo = non si sa).
+- (void)setShowStart:(NSString *)start end:(NSString *)end at:(double)at;
 /// Barra del titolo solo al passaggio del mouse (sopra il contenuto) invece che sempre.
 - (void)setHidesTitleBar:(BOOL)hide;
 /// Pulsante 🔔 del programma in onda: -1 nascosto (nessun programma da seguire), 0 da seguire, 1 seguito.
