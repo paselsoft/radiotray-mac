@@ -91,7 +91,8 @@ namespace RadioTray
         /// <param name="hideTitle">senza la barra di Windows: una barra sottile appare solo con il mouse in alto</param>
         public NowPlayingWindow(bool onTop, Rectangle? bounds, bool hideTitle = false, string radioStyle = null)
         {
-            Size normal = radioStyle != null ? RadioClientSize : DefaultClientSize;
+            float zoom = DeviceDpi / 96f;   // la radio è un disegno: segue l'ingrandimento dello schermo
+            Size normal = radioStyle != null ? new Size((int)(RadioClientSize.Width * zoom), (int)(RadioClientSize.Height * zoom)) : DefaultClientSize;
             _hideTitle = hideTitle;
             Text = "In riproduzione - RadioTray";
             Icon = Icons.App;

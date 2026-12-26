@@ -118,6 +118,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **81. Nuova grafica di Serie TV, Film, Podcast e Stato** (stesso stile di Oggi e Palinsesti: locandine senza riquadri, titoli condensati, elenchi con righe sottili; nei podcast la scala con la lancetta per le puntate iniziate e la puntata in ascolto illuminata; lettore in basso allineato al contenuto)
 - [x] **82. Novità sulle serie seguite** (pagina Oggi: notizie degli ultimi tre mesi da TV Sorrisi e Canzoni, TVBlog e DavideMaggio sulle serie e sui programmi seguiti o preferiti, e la loro prossima messa in onda su Rai 1, 2 e 3 a qualsiasi ora; `inarrivo.py` raccoglie i dati per tutto il catalogo, la scelta resta nel browser)
 - [x] **83. Radio d'epoca** (1.44: aspetto facoltativo della finestra In riproduzione, su Mac: legno, tela, vetro chiaro o scuro, scala con le stazioni e lancetta, seconda scala per il programma in onda o la puntata, manopole del volume e delle stazioni, tasti; forma compatta rimpicciolendo; Preferenze ▸ Aspetto della finestra In riproduzione)
-- [ ] **84. Radio d'epoca su Windows** (lo stesso aspetto della finestra In riproduzione, dopo la 1.44 del Mac)
+- 🚧 **84. Radio d'epoca su Windows** (lo stesso aspetto della finestra In riproduzione, dopo la 1.44 del Mac: scala, lancetta, manopole, cinque tasti; anche da tastiera con spazio e frecce)
 
 Il prossimo punto nuovo è l'85 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).

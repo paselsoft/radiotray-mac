@@ -11,7 +11,7 @@ namespace RadioTray
     /// <summary>
     /// La finestra In riproduzione come una radio d'epoca: legno, tela, vetro con la scala delle stazioni e la lancetta, due
     /// manopole (volume e stazioni) e i tasti. Tutto disegnato in codice, come nella versione per Mac (src/RTRadioView.m);
-    /// sotto i 480 × 298 pixel passa alla forma compatta. Si impostano le proprietà e si chiama Reload.
+    /// sotto i 480 × 298 pixel (al 100%) passa alla forma compatta. Si impostano le proprietà e si chiama Reload.
     /// </summary>
     internal sealed class RadioView : Control
     {
@@ -99,7 +99,8 @@ namespace RadioTray
         private void ComputeLayout()
         {
             float W = Math.Max(50, Width), H = Math.Max(30, Height);
-            _big = W >= 480 && H >= 298;
+            float zoom = DeviceDpi / 96f;
+            _big = W >= 480 * zoom && H >= 298 * zoom;
             _scale = _big ? Math.Min(W / 600, H / 372) : Math.Min(W / 440, H / 170);
             _w = W / _scale;
             _h = H / _scale;
@@ -476,9 +477,10 @@ namespace RadioTray
         private static readonly string NarrowName = new[] { "Bahnschrift SemiBold Condensed", "Bahnschrift Condensed", "Arial Narrow" }
             .FirstOrDefault(n => FontFamily.Families.Any(f => f.Name == n));
         private static readonly float Squeeze = NarrowName == null ? 0.84f : 1;
+        private static readonly float Larger = NarrowName != null && NarrowName.StartsWith("Bahnschrift") ? 1.13f : 1;   // a parità di misura è più minuto
         public static string NarrowFont => NarrowName ?? "Segoe UI (stretto)";
 
-        private static Font Narrow(float size, bool bold) => new Font(NarrowName ?? "Segoe UI", size, bold || NarrowName == null || NarrowName == "Arial Narrow" ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+        private static Font Narrow(float size, bool bold) => new Font(NarrowName ?? "Segoe UI", size * Larger, bold || NarrowName == null || NarrowName == "Arial Narrow" ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
         private static Font Plain(float size, bool semibold = false) => new Font(semibold ? "Segoe UI Semibold" : "Segoe UI", size, GraphicsUnit.Pixel);
 
         private static readonly Bitmap MeasureBitmap = new Bitmap(1, 1);
