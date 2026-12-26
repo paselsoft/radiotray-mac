@@ -1,0 +1,66 @@
+# RadioTray: istruzioni per Claude
+
+Il repository è **pubblico**: qui e negli altri file non vanno mai chiavi, token o dati personali.
+
+## Regole di lavoro
+
+- Rispondi sempre in italiano, dando del tu e in modo conciso. Per le funzioni grandi, prima un breve piano.
+- Lavora sul ramo `claude/youthful-wozniak-48oyeu`, salvo indicazione diversa dell'utente.
+- **Mai push su `main` senza che l'utente scriva "pubblica".**
+- Pochi messaggi di attesa; controlla la compilazione in CI una volta sola, a fine lavoro.
+- Il piano è in `docs/PIANO-MIGLIORAMENTI.md`: i punti sono numerati, e si spuntano dopo la pubblicazione.
+- Il ramo `modalita-tv` contiene la modalità TV del sito (punto 77). Non rifarla e non unirla a `main` senza
+  chiederlo. Finché non è unita, prima di modificare `sito/app.js`, `podcast.js`, `oggi.js`, `style.css`, le pagine
+  `index.html` o `pages.yml`, guarda `git diff origin/main...origin/modalita-tv` per evitare conflitti.
+
+## Che cosa vuol dire "pubblica"
+
+**App (Mac e Windows)**
+1. Aggiorna `VERSION` nel `Makefile`, `<Version>` in `windows/RadioTray/RadioTray.csproj` e `docs/NOTE-VERSIONE.md`.
+2. Porta il codice su `main` (`git push origin HEAD:main`).
+3. Avvia la release:
+   `gh api -X POST repos/paselsoft/radiotray-mac/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[versione]=X.Y.Z'`
+4. Verifica con `gh api repos/paselsoft/radiotray-mac/releases/latest`, poi spunta il punto nel piano.
+
+**Solo sito**: `git push origin HEAD:main` avvia il workflow "sito". Poi verifica il file online. Stato:
+`gh api "repos/paselsoft/radiotray-mac/actions/runs?head_sha=$sha" --jq '[.workflow_runs[]|select(.name=="sito")][0]|"\(.status) \(.conclusion)"'`
+
+Nelle sessioni cloud funziona solo `gh api` (REST): `gh pr`, `gh run` e gli altri comandi GraphQL sono rifiutati.
+
+## Le parti del progetto
+
+- **App Mac** (`src/`, `mac/`, `tests/`): Objective-C, macOS 10.13, x86_64. Si compila solo in CI (`build.yml`).
+- **App Windows** (`windows/`): C# WinForms, .NET Framework 4.8. Usa il proxy di sistema, senza aggirarlo.
+- **Palinsesti** (`palinsesti/`): dopo una modifica rigenera con `genera.py`; la CI esegue `genera.py --check`.
+  `controlla.py` confronta ogni lunedì i siti delle radio e apre una segnalazione se qualcosa è cambiato.
+- **Sito** (`sito/`): https://paselsoft.github.io/radiotray-mac/ con palinsesti (radice), `/podcast/`, `/serie/`,
+  `/film/`, `/oggi/` e `/stato/`.
+- **Ponte** (`ponte-titoli/worker.js`): Worker Cloudflare "radiotray-titoli" per i titoli dei brani; al minuto 23 di
+  ogni ora avvia anche il workflow "sito". Istruzioni in `ponte-titoli/LEGGIMI.md`.
+
+## Prove
+
+```bash
+dotnet run --project windows/RadioTray.Tests -c Release -- resources/bookmarks.json resources/stazioni-italiane.json resources/palinsesti.json
+timeout 300 dotnet build windows/RadioTray/RadioTray.csproj -c Release
+python3 palinsesti/genera.py --check
+```
+
+I test del Mac (`make test`) girano in CI.
+
+## Workflow
+
+- `build.yml`: un push su un ramo di sviluppo aggiorna la release "anteprima". Le modifiche solo a `sito/`,
+  `ponte-titoli/`, `docs/` o ai file `.md` non avviano la compilazione.
+- `pages.yml` ("sito"): push su `main` che toccano il sito, ogni ora e a mano. I cataloghi di serie e film si rifanno
+  a ogni push o quando hanno più di 20 ore (`sito/serie/recente.py`).
+- `palinsesti-controllo.yml`: ogni lunedì.
+
+## Dati del sito
+
+- Tutto è nel `localStorage`: prefissi `pc-` (podcast), `tv-` (serie), `fm-` (film), `bak-` (copie), `st-` (stato).
+- `gh-token` resta solo nel browser. Le copie di sicurezza escludono `gh-token`, `tv-set:*`, `bak-*` e `st-*`: ogni
+  nuova chiave riservata o temporanea va esclusa allo stesso modo.
+- La sincronizzazione passa da un Gist segreto: `radiotray-bookmarks.json`, `-brani`, `-podcast`, `-serie`,
+  `-serie-preferiti`, `-film`, più `radiotray-copia-<deviceId>.json` per ogni browser.
+- `GH_DISPATCH_TOKEN` è un secret di Cloudflare e può solo avviare i workflow.
