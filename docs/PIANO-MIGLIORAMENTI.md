@@ -112,4 +112,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ## Da fare
 
-Niente in programma per ora. Il prossimo punto nuovo è il 78 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).
+- 🚧 **78. App per Fire TV** (`firetv/`: prototipo 0.1 portato dall'iMac nel repository; 0.2: pagine aggiornate da sole dal sito, radio che continua se Android chiude la parte web, compilazione su GitHub, versione definitiva firmata con una chiave fuori dal repository; da provare sulla Fire TV)
+
+Il prossimo punto nuovo è il 79 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).

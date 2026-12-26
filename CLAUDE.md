@@ -32,6 +32,8 @@ Nelle sessioni cloud funziona solo `gh api` (REST): `gh pr`, `gh run` e gli altr
   `controlla.py` confronta ogni lunedì i siti delle radio e apre una segnalazione se qualcosa è cambiato.
 - **Sito** (`sito/`): https://paselsoft.github.io/radiotray-mac/ con palinsesti (radice), `/podcast/`, `/serie/`,
   `/film/`, `/oggi/` e `/stato/`.
+- **App per Fire TV** (`firetv/`): Android, Java, Media3; mostra le pagine del sito e le aggiorna da sola. `lettore.js` usa
+  funzioni e id delle pagine: prima di rinominarli nel sito leggi `firetv/LEGGIMI.md`. La chiave di firma sta fuori dal repository.
 - **Ponte** (`ponte-titoli/worker.js`): Worker Cloudflare "radiotray-titoli" per i titoli dei brani; al minuto 23 di
   ogni ora avvia anche il workflow "sito". Istruzioni in `ponte-titoli/LEGGIMI.md`.
 
@@ -48,7 +50,8 @@ I test del Mac (`make test`) girano in CI.
 ## Workflow
 
 - `build.yml`: un push su un ramo di sviluppo aggiorna la release "anteprima". Le modifiche solo a `sito/`,
-  `ponte-titoli/`, `docs/` o ai file `.md` non avviano la compilazione.
+  `ponte-titoli/`, `docs/`, `firetv/` o ai file `.md` non avviano la compilazione.
+- `firetv.yml`: prova e compila l'app per Fire TV; su `main`, con la chiave nei secret, aggiorna la release "firetv".
 - `pages.yml` ("sito"): push su `main` che toccano il sito, ogni ora e a mano. I cataloghi di serie e film si rifanno
   a ogni push o quando hanno più di 20 ore (`sito/serie/recente.py`).
 - `palinsesti-controllo.yml`: ogni lunedì.

@@ -9,8 +9,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -27,7 +30,10 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
-import java.util.Map;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -35,19 +41,35 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final String HOST = "paselsoft.github.io", BASE = "/radiotray-mac/", HOME = "https://" + HOST + BASE;
     private static final String RAIPLAY = "it.rainet.androidtv";
-    private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css",
-            "png", "image/png", "webmanifest", "application/manifest+json");
+    private static final long HOUR = 3_600_000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private WebView web;
+    private final ExecutorService net = Executors.newSingleThreadExecutor();
+    private Pagine pages;
+    private volatile long checked;         // ultimo controllo delle pagine (0: da fare)
+    private WebView web;                   // null se Android ha chiuso la parte web e l'app non è in primo piano
+    private String lastUrl = HOME;
+    private boolean started, opened;
+    private long lost;                     // quando la parte web è stata chiusa l'ultima volta
     private ListenableFuture<MediaController> connecting;
     private MediaController player;
     private volatile String state = "{}";   // letto da JavaScript in un altro thread
     private String error = "";
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        pages = new Pagine(getFilesDir(), version(), f -> getAssets().open("sito/" + f));
+        createWeb();
+        connect();
+    }
+
+    private int version() {
+        try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void createWeb() {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -59,9 +81,12 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         setContentView(web);
         web.requestFocus();
+    }
 
+    private void connect() {
         connecting = new MediaController.Builder(this, new SessionToken(this, new ComponentName(this, PlayerService.class))).buildAsync();
         connecting.addListener(() -> {
+            if (isDestroyed()) return;
             try { player = connecting.get(); } catch (Exception e) { error = "lettore non disponibile"; }
             if (player != null) player.addListener(new Player.Listener() {
                 @Override public void onEvents(Player p, Player.Events events) {
@@ -73,9 +98,41 @@ public class MainActivity extends Activity {
                 }
             });
             push();
-            web.loadUrl(HOME);   // dopo il lettore: la pagina deve sapere se una radio sta già suonando
+            opened = true;
+            if (web != null) web.loadUrl(lastUrl);   // dopo il lettore: la pagina deve sapere se una radio sta già suonando
         }, getMainExecutor());
         main.postDelayed(tick, 1000);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        started = true;
+        reopen();
+        long now = SystemClock.elapsedRealtime();
+        if (checked != 0 && now - checked < HOUR) return;
+        checked = now;
+        net.execute(() -> {
+            try { if (pages.update(MainActivity::download)) Log.i("RadioTray", "pagine nuove: dalla prossima pagina aperta"); }
+            catch (IOException e) { checked = 0; Log.w("RadioTray", "pagine non aggiornate: " + e.getMessage()); }
+        });
+    }
+
+    @Override protected void onStop() { started = false; super.onStop(); }
+
+    private static InputStream download(String file) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(HOME + file).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(15000);
+        c.setInstanceFollowRedirects(false);
+        if (c.getResponseCode() != 200) { c.disconnect(); throw new IOException(file + ": " + c.getResponseCode()); }
+        return c.getInputStream();
+    }
+
+    /** Riapre l'ultima pagina se Android aveva chiuso la parte web. */
+    private void reopen() {
+        if (web != null || !started) return;
+        createWeb();
+        if (opened) web.loadUrl(lastUrl);
     }
 
     private final Runnable tick = new Runnable() {
@@ -104,7 +161,7 @@ public class MainActivity extends Activity {
             s.put("error", error);
         } catch (JSONException e) { return; }
         state = s.toString();
-        web.evaluateJavascript("window.__lettore&&__lettore(" + state + ")", null);
+        if (web != null) web.evaluateJavascript("window.__lettore&&__lettore(" + state + ")", null);
     }
 
     /** Comandi della pagina: arrivano in un altro thread, il lettore si usa solo da quello principale. */
@@ -146,7 +203,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Le pagine stanno nell'app (con la modalità TV), i dati arrivano dal sito pubblicato. */
+    /** Le pagine arrivano da Pagine, i dati (.json) direttamente dal sito. */
     private class Pages extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
@@ -154,15 +211,31 @@ public class MainActivity extends Activity {
             if (!HOST.equals(u.getHost()) || path == null || !path.startsWith(BASE)) return null;
             String file = path.substring(BASE.length());
             if (file.isEmpty() || file.endsWith("/")) file += "index.html";
-            String type = TYPES.get(file.substring(file.lastIndexOf('.') + 1));
-            if (type == null || file.contains("..")) return null;
+            String type = Pagine.type(file);
+            if (type == null) return null;
             try {
-                InputStream in = getAssets().open("sito/" + file);
+                InputStream in = pages.open(file, req.isForMainFrame());
                 // tutte le pagine caricano tv.js per primo: il lettore dell'app si aggiunge in fondo
                 if (file.equals("tv.js")) in = new SequenceInputStream(in, getAssets().open("lettore.js"));
                 return new WebResourceResponse(type, "utf-8", in);
             }
             catch (IOException e) { return null; }
+        }
+
+        @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { if (url.startsWith(HOME)) lastUrl = url; }
+
+        /** Con poca memoria Android chiude la parte web: senza questo si chiuderebbe tutta l'app, radio compresa. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            Log.w("RadioTray", "parte web chiusa" + (d.didCrash() ? " per un errore" : " per liberare memoria"));
+            if (v != web) return true;
+            setContentView(new android.view.View(MainActivity.this));
+            web = null;
+            v.destroy();
+            long now = SystemClock.elapsedRealtime();
+            if (lost != 0 && now - lost < 15000) { lastUrl = HOME; moveTaskToBack(true); }   // non insiste: si riapre tornando nell'app
+            else main.post(MainActivity.this::reopen);
+            lost = now;
+            return true;
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -193,18 +266,19 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: case KeyEvent.KEYCODE_MEDIA_NEXT: js = "tasto('avanti')"; break;
             case KeyEvent.KEYCODE_MEDIA_REWIND: case KeyEvent.KEYCODE_MEDIA_PREVIOUS: js = "tasto('indietro')"; break;
             case KeyEvent.KEYCODE_BACK:
-                if (e.getAction() == KeyEvent.ACTION_UP) { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+                if (e.getAction() == KeyEvent.ACTION_UP) { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
                 return true;
             default: return super.dispatchKeyEvent(e);
         }
-        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) web.evaluateJavascript("window.__lettore&&__lettore." + js, null);
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && web != null) web.evaluateJavascript("window.__lettore&&__lettore." + js, null);
         return true;
     }
 
     @Override protected void onDestroy() {
         main.removeCallbacksAndMessages(null);
         MediaController.releaseFuture(connecting);
-        web.destroy();
+        net.shutdownNow();
+        if (web != null) web.destroy();
         super.onDestroy();
     }
 }

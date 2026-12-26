@@ -1,13 +1,16 @@
 plugins { id "com.android.application" }
 
-// Le pagine del sito arrivano dal progetto radiotray-mac (ramo modalita-tv), che qui viene solo letto.
-def sito = file(providers.gradleProperty("sito").getOrElse("${rootDir}/../radiotray-mac/sito"))
+// Le pagine del sito di questo repository finiscono dentro l'app: servono al primo avvio e senza rete (vedi Pagine.java).
+def sito = file(providers.gradleProperty("sito").getOrElse("${rootDir}/../sito"))
 def pagine = layout.buildDirectory.dir("pagine")
 def copiaPagine = tasks.register("copiaPagine", Sync) {
-    doFirst { if (!new File(sito, "tv.js").exists()) throw new GradleException("Manca tv.js in ${sito}: serve il ramo modalita-tv di radiotray-mac") }
+    doFirst { if (!new File(sito, "tv.js").exists()) throw new GradleException("Manca tv.js in ${sito}") }
     from(sito) { include "**/*.html", "**/*.js", "**/*.css", "**/*.png", "**/*.webmanifest" }
     into pagine.map { it.dir("sito") }
 }
+
+// La firma della versione definitiva sta fuori dal repository: percorso e password arrivano dall'ambiente (LEGGIMI.md).
+def chiave = System.getenv("FIRETV_CHIAVE")
 
 android {
     namespace "it.paselsoft.radiotray.tv"
@@ -16,9 +19,18 @@ android {
         applicationId "it.paselsoft.radiotray.tv"
         minSdk 28          // Fire OS 7
         targetSdk 34
-        versionCode 1
-        versionName "0.1"
+        versionCode((providers.gradleProperty("numero").getOrElse("1")) as int)
+        versionName "0.2"
     }
+    if (chiave) signingConfigs {
+        definitiva {
+            storeFile file(chiave)
+            storePassword System.getenv("FIRETV_PASSWORD")
+            keyAlias "radiotray"
+            keyPassword System.getenv("FIRETV_PASSWORD")
+        }
+    }
+    buildTypes { release { if (chiave) signingConfig signingConfigs.definitiva } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -31,4 +43,5 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer:1.4.1"
     implementation "androidx.media3:media3-exoplayer-hls:1.4.1"
     implementation "androidx.media3:media3-session:1.4.1"
+    testImplementation "junit:junit:4.13.2"
 }

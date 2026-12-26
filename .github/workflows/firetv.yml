@@ -1,0 +1,49 @@
+name: firetv
+
+# App per Fire TV (firetv/): prova e compila a ogni modifica. Con la chiave di firma nei secret prepara l'APK definitivo:
+# sui rami resta tra gli artifact, su main diventa la release "firetv" (prerelease: "latest" resta quella di Mac e Windows).
+on:
+  push:
+    branches: ["**"]
+    paths: ["firetv/**", "!firetv/**.md", .github/workflows/firetv.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      CHIAVE: ${{ secrets.FIRETV_CHIAVE_BASE64 }}
+      FIRETV_PASSWORD: ${{ secrets.FIRETV_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Prove e compilazione
+        working-directory: firetv
+        run: |
+          if [ -n "$CHIAVE" ]; then
+            export FIRETV_CHIAVE="$RUNNER_TEMP/firetv.jks"
+            echo "$CHIAVE" | base64 -d > "$FIRETV_CHIAVE"
+          else
+            echo "::notice::Manca la chiave di firma (firetv/LEGGIMI.md): l'APK si compila ma non si può installare"
+          fi
+          ./gradlew --console=plain testReleaseUnitTest lintRelease assembleRelease -Pnumero=$((100 + GITHUB_RUN_NUMBER))
+          rm -f "$RUNNER_TEMP/firetv.jks"
+          if [ -n "$CHIAVE" ]; then cp app/build/outputs/apk/release/app-release.apk ../RadioTray-FireTV.apk; fi
+      - uses: actions/upload-artifact@v4
+        if: env.CHIAVE != ''
+        with:
+          name: RadioTray-FireTV
+          path: RadioTray-FireTV.apk
+          retention-days: 14
+      - name: Release "firetv"
+        if: env.CHIAVE != '' && github.ref_name == 'main'
+        run: |
+          v=$(sed -n 's/.*versionName "\(.*\)"/\1/p' firetv/app/build.gradle)
+          gh release delete firetv --cleanup-tag -y 2>/dev/null || true
+          gh release create firetv RadioTray-FireTV.apk --prerelease --target "$GITHUB_SHA" \
+            --title "RadioTray per Fire TV $v" --notes "Istruzioni in firetv/LEGGIMI.md. Commit $GITHUB_SHA."
