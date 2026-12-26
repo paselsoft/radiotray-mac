@@ -8,9 +8,9 @@ on:
   push:
     branches: ["**"]
     tags: ["v*"]
-    # le modifiche che toccano solo i siti, il ponte o la documentazione non ricompilano le app
+    # le modifiche che toccano solo i siti, il ponte, l'app per Fire TV o la documentazione non ricompilano le app
     # (i filtri sui file non valgono per le etichette vX.Y.Z: le versioni stabili si pubblicano sempre)
-    paths-ignore: ["sito/**", "ponte-titoli/**", "docs/**", "**.md"]
+    paths-ignore: ["sito/**", "ponte-titoli/**", "docs/**", "**.md", "firetv/**", ".github/workflows/firetv.yml"]
   schedule:
     - cron: "17 6 * * 1"   # ogni lunedì mattina: controllo che le stazioni rispondano ancora
   workflow_dispatch:

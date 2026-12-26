@@ -68,6 +68,12 @@ jobs:
               || curl -sfo _site/film/catalogo.json https://paselsoft.github.io/radiotray-mac/film/catalogo.json \
               || echo '{"fasce": [], "films": {}}' > _site/film/catalogo.json
           fi
+      - name: Elenco delle pagine per l'app della Fire TV
+        run: |
+          cd _site
+          find . -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.png' -o -name '*.webmanifest' \) \
+            | LC_ALL=C sort | xargs sha256sum > pagine.txt
+          cat pagine.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
