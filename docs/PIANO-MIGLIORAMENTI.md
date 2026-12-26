@@ -111,9 +111,4 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ## Da fare
 
-### Funzioni nuove
-- [ ] **7. Pausa e riprendi ("pausa live")** fino a 30 minuti, e registrazione per uso personale
-
-### Idee nuove
-- [ ] **38. Frequenze FM dei comuni** delle province di Roma e Siena (Poggibonsi, Montepulciano…) e verifica di quelle trovate con manus.ai
-- [ ] **17. Comandi AppleScript**
+Niente in programma per ora. Il prossimo punto nuovo è il 78 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).
