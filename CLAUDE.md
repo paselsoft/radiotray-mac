@@ -9,9 +9,6 @@ Il repository è **pubblico**: qui e negli altri file non vanno mai chiavi, toke
 - **Mai push su `main` senza che l'utente scriva "pubblica".**
 - Pochi messaggi di attesa; controlla la compilazione in CI una volta sola, a fine lavoro.
 - Il piano è in `docs/PIANO-MIGLIORAMENTI.md`: i punti sono numerati, e si spuntano dopo la pubblicazione.
-- Il ramo `modalita-tv` contiene la modalità TV del sito (punto 77). Non rifarla e non unirla a `main` senza
-  chiederlo. Finché non è unita, prima di modificare `sito/app.js`, `podcast.js`, `oggi.js`, `style.css`, le pagine
-  `index.html` o `pages.yml`, guarda `git diff origin/main...origin/modalita-tv` per evitare conflitti.
 
 ## Che cosa vuol dire "pubblica"
 
@@ -56,10 +53,16 @@ I test del Mac (`make test`) girano in CI.
   a ogni push o quando hanno più di 20 ore (`sito/serie/recente.py`).
 - `palinsesti-controllo.yml`: ogni lunedì.
 
+## Modalità TV del sito
+
+`sito/tv.js` (caricato prima degli altri script) e il fondo di `sito/style.css` (`html.tv`): si attiva da sola con Silk
+sulla Fire TV, altrove con `?tv=1` (`?tv=0` la spegne). Con `window.RADIOTRAY_TV` le frecce restano al telecomando:
+le nuove scorciatoie da tastiera non devono usarle. Una pagina nuova deve caricare `tv.js`.
+
 ## Dati del sito
 
 - Tutto è nel `localStorage`: prefissi `pc-` (podcast), `tv-` (serie), `fm-` (film), `bak-` (copie), `st-` (stato).
-- `gh-token` resta solo nel browser. Le copie di sicurezza escludono `gh-token`, `tv-set:*`, `bak-*` e `st-*`: ogni
+- `gh-token` resta solo nel browser. Le copie di sicurezza escludono `gh-token`, `modalita-tv`, `tv-set:*`, `bak-*` e `st-*`: ogni
   nuova chiave riservata o temporanea va esclusa allo stesso modo.
 - La sincronizzazione passa da un Gist segreto: `radiotray-bookmarks.json`, `-brani`, `-podcast`, `-serie`,
   `-serie-preferiti`, `-film`, più `radiotray-copia-<deviceId>.json` per ogni browser.
