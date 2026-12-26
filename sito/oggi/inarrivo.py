@@ -31,6 +31,11 @@ def get(url):
         return r.read()
 
 
+def duration(e):
+    m = re.match(r"\d+", e.get("duration_in_minutes") or "")
+    return int(m.group()) if m else 0
+
+
 def is_film(e, name, typology, prog, minutes):
     """La guida non dice quali sono film: lo è un evento lungo (almeno 75 minuti) senza tipologia, senza scheda del
     programma e senza episodio o puntata (così restano fuori concerti, dirette e programmi a puntate)."""
@@ -48,8 +53,10 @@ def prime_time(today):
             except Exception as ex:  # noqa: BLE001 - un giorno o un canale che non risponde non ferma gli altri
                 print("%s %s: %s" % (ch, day, ex))
                 continue
-            # la prima serata: il primo programma che comincia tra le 21:00 e le 21:59 (dopo quiz e telegiornali)
-            for e in data.get("events") or []:
+            # la prima serata: il primo programma di almeno 45 minuti che comincia tra le 21:00 e le 21:59 (dopo quiz,
+            # telegiornali, cartoni e strisce); se non ce n'è nessuno, il primo e basta
+            events = data.get("events") or []
+            for e in [x for x in events if duration(x) >= 45] + events:
                 hour = e.get("hour") or ""
                 name = (e.get("name") or "").strip()
                 if not ("21:00" <= hour <= "21:59") or not name or SKIP.match(name):
@@ -59,8 +66,7 @@ def prime_time(today):
                 link = e.get("weblink") or e.get("event_weblink") or prog.get("weblink") or ""
                 image = e.get("image") or ""
                 typology = (e.get("dfp") or {}).get("escaped_typology_name") or ""
-                dm = re.match(r"\d+", e.get("duration_in_minutes") or "")
-                minutes = int(dm.group()) if dm else 0
+                minutes = duration(e)
                 out.append({
                     "date": day.isoformat(), "hour": hour, "channel": e.get("channel") or ch,
                     "name": re.sub(r"\s+", " ", prog.get("name") or name).strip(),

@@ -145,7 +145,7 @@ function renderCards() {
     return `<article class="card${fav ? " fav" : ""}${playing}">${pic}<div class="body">${radioLine}
       <div class="show"><span>${esc(s.name)}</span><button class="star${fav ? " on" : ""}" data-radio="${esc(r.name)}" data-name="${esc(s.name)}" title="Segna il programma" aria-label="Segna ${esc(s.name)}">${fav ? "★" : "☆"}</button></div>
       ${s.host ? `<div class="host">con ${esc(s.host)}</div>` : ""}
-      <div class="time">${hhmm(cur.s)}–${hhmm(cur.e)} · mancano ${cur.e - now.min} min</div>
+      <div class="time">${hhmm(cur.s)}–${hhmm(cur.e)}, mancano ${cur.e - now.min} min</div>
       <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
       ${listen}${episodesOf(r.name, s.name).length ? `<button class="replay" data-radio="${esc(r.name)}" data-day="${now.day}" data-s="${cur.s}">⟲ Riascolta le puntate</button>` : ""}
       <div class="next">${nextText}</div></div></article>`;
@@ -157,16 +157,17 @@ function renderGrid() {
   const now = rome();
   const sel = document.getElementById("giorno");
   const day = sel.value || now.day;
-  const scale = Array.from({ length: 25 }, (_, h) => `<span style="left:${h / 24 * 100}%">${h % 24}</span>`).join("");
+  const scale = Array.from({ length: 24 }, (_, h) => `<span style="left:${h / 24 * 100}%">${h}</span>`).join("");
   let html = `<div class="hours"><div class="name"></div><div class="scale">${scale}</div></div>`;
   for (const r of radios.filter(hasData)) {
     const fm = fmFor(r);
     const blocks = dayItems(r, day).map(i => {
       const isNow = day === now.day && i.s <= now.min && now.min < i.e;
       const fav = favorites.has(favKey(r.name, i.show.name));
-      return `<button class="blk${isNow ? " now" : ""}${fav ? " fav" : ""}" style="left:${i.s / 1440 * 100}%;width:calc(${(i.e - i.s) / 1440 * 100}% - 2px)"
-        data-radio="${esc(r.name)}" data-day="${day}" data-s="${i.s}" title="${esc(i.show.name)} ${hhmm(i.s)}–${hhmm(i.e)}">
-        <b>${esc(i.show.name)}</b><i>${hhmm(i.s)}${i.show.host ? " · " + esc(i.show.host) : ""}</i></button>`;
+      const brief = i.e - i.s < 20;   // sotto i 20 minuti il nome non ci sta: resta una tacca
+      return `<button class="blk${brief ? " brief" : ""}${isNow ? " now" : ""}${fav ? " fav" : ""}" style="left:${i.s / 1440 * 100}%;width:calc(${(i.e - i.s) / 1440 * 100}% - 2px)"
+        data-radio="${esc(r.name)}" data-day="${day}" data-s="${i.s}" title="${esc(i.show.name)} ${hhmm(i.s)}–${hhmm(i.e)}"${brief ? ` aria-label="${esc(i.show.name)} ${hhmm(i.s)}"` : ""}>
+        ${brief ? "" : `<b>${fav ? "★ " : ""}${esc(i.show.name)}</b><i>${hhmm(i.s)}${i.show.host ? ", " + esc(i.show.host) : ""}</i>`}</button>`;
     }).join("");
     html += `<div class="row"><div class="name">${esc(r.name)}${fm ? `<small>${esc(fm)}</small>` : ""}</div><div class="lane">${blocks}</div></div>`;
   }
@@ -192,7 +193,7 @@ function renderWeek() {
   for (let k = 0; k < 7; k++) {
     const day = addDays(now.day, k);
     const items = dayItems(r, day);
-    html += `<div class="day${k === 0 ? " today" : ""}"><h3>${esc(dayLabel(day, now.day))}${k > 1 ? "" : " · " + DAYS[dowOf(day)]}</h3><ul>` +
+    html += `<div class="day${k === 0 ? " today" : ""}"><h3>${esc(dayLabel(day, now.day))}${k > 1 ? "" : ", " + DAYS[dowOf(day)].toLowerCase()}</h3><ul>` +
       (items.length ? items.map(i => {
         const isNow = k === 0 && i.s <= now.min && now.min < i.e;
         return `<li class="${isNow ? "now" : ""}"><span class="t">${hhmm(i.s)}–${hhmm(i.e)}</span><span>${esc(i.show.name)}${i.show.host ? `<br><small class="host">${esc(i.show.host)}</small>` : ""}</span></li>`;
@@ -236,7 +237,9 @@ function renderSearch() {
 function renderAll() {
   const now = rome();
   updatePlayerInfo();
-  document.getElementById("clock").textContent = `${DAYS[dowOf(now.day)]} ${now.hhmm}`;
+  document.getElementById("clock").textContent = now.hhmm;
+  document.getElementById("date").textContent = DAYS[dowOf(now.day)] + " "
+    + new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(now.day + "T12:00:00Z"));
   renderCards();
   if (!document.getElementById("oggi").hidden) renderGrid();
   if (!document.getElementById("settimana").hidden) renderWeek();

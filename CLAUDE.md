@@ -62,6 +62,12 @@ I test del Mac (`make test`) girano in CI.
 sulla Fire TV, altrove con `?tv=1` (`?tv=0` la spegne). Con `window.RADIOTRAY_TV` le frecce restano al telecomando:
 le nuove scorciatoie da tastiera non devono usarle. Una pagina nuova deve caricare `tv.js`.
 
+## Grafica del sito
+
+La "scala parlante" delle vecchie radio: colori (`--glass`, `--ink`, `--needle`) e carattere condensato (`--narrow`) sono in
+`sito/style.css`. Il color paglia è solo della scala e della radio in ascolto, il rosso solo di "adesso". Pagine già
+rifatte: Oggi (`body.giornata`) e Palinsesti (`body.palinsesti`); le altre hanno ancora lo stile di prima.
+
 ## Dati del sito
 
 - Tutto è nel `localStorage`: prefissi `pc-` (podcast), `tv-` (serie), `fm-` (film), `bak-` (copie), `st-` (stato).

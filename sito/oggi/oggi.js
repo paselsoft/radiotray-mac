@@ -151,6 +151,8 @@ async function setItems(path) {
   } catch (e) { return hit ? hit.items : []; }
 }
 const epTitle = e => e.season && e.episode && e.episode_title ? `S${e.season} E${e.episode} · ${e.episode_title}` : e.name || "Episodio";
+// "Report - Puntata del 20/12/2026" accanto al nome del programma: basta "Puntata del 20/12/2026"
+const short = (name, title) => name.startsWith(title + " - ") ? name.slice(title.length + 3) : name;
 const epLink = e => RAI + String(e.weblink).replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
 
 // il riquadro "Serie TV" ha solo le serie, quello "Programmi TV" solo i programmi (Report, Mi manda RaiTre…)
@@ -177,7 +179,7 @@ async function renderTv(kind, boxId) {
     if (n) next.push({ id, e: n });
   }));
   const row = x => `<li><span class="when"><a href="../serie/#t=${encodeURIComponent(x.id)}">${esc(catalog.titles[x.id].title)}</a></span>
-    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">${esc(epTitle(x.e))}</a></span></li>`;
+    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">${esc(short(epTitle(x.e), catalog.titles[x.id].title))}</a></span></li>`;
   const order = id => ids.indexOf(id);
   next.sort((a, b) => order(a.id) - order(b.id));
   box.innerHTML = (fresh.length ? `<h4>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h4><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
@@ -219,8 +221,8 @@ function renderUpcoming() {
     const what = e.episode && !/^puntata del/i.test(e.episode) && e.episode !== e.name ? ` <small>${esc(e.episode)}</small>` : "";
     const name = e.program && catalog.titles[e.program] ? `<a href="../serie/#t=${encodeURIComponent(e.program)}">${esc(e.name)}</a>`
                : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
-    return `<li class="${mine(e.program) ? "live" : ""}"><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
-      <span class="what">${mine(e.program) ? "★ " : ""}${name}${what}</span></li>`;
+    return `<li><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
+      <span class="what">${mine(e.program) ? `<span class="st1">★</span> ` : ""}${name}${what}</span></li>`;
   };
   // in cima, se ci sono, le serie e i programmi che segui o che hai tra i preferiti
   const yours = prime.filter(e => mine(e.program));

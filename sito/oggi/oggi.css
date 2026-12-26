@@ -40,21 +40,9 @@ main[hidden], .box[hidden] { display: none; }
 .bakauto .list { margin-top: 8px; } .bakauto .list button { margin-left: 6px; }
 
 /* --- la pagina Oggi (body.giornata): le regole qui sopra valgono anche per la pagina Stato ---
-   L'idea è la "scala parlante" delle vecchie radio: il vetro illuminato con le stazioni e la lancetta su adesso.
-   Il color paglia è solo del vetro, il rosso solo della lancetta e di quello che è in onda. */
-.giornata {
-  --ink: #17352b; --glass: #f3e7a6; --glass-line: #b9a95c; --glass-soft: #6a6130; --needle: #c62f1d;
-  --narrow: "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Bahnschrift", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  .giornata { --ink: #f4e6a8; --glass: #37320f; --glass-line: #8c7f3a; --glass-soft: #c9bb77; --needle: #ff6a55; }
-}
+   I colori della scala e il carattere condensato sono in ../style.css. */
 .giornata .wrap, .giornata > .backup { max-width: 1400px; margin: 0 auto; padding: 0 16px; }
 .giornata .problems { margin: 16px 0 0; }
-.giornata .dayhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 24px; margin: 20px 0 10px; }
-.giornata .dayhead p { margin: 0; font: 600 clamp(32px, 5vw, 52px)/1.05 var(--narrow); font-stretch: condensed; color: var(--text); }
-.giornata .dayhead .clock { color: var(--needle); font-variant-numeric: tabular-nums; }
-
 /* la scala */
 .dial { background: var(--glass); color: var(--ink); border-radius: 4px; overflow-x: auto; overscroll-behavior-x: contain; margin-bottom: 16px; }
 .dial .scale { --st: 128px; position: relative; min-width: max(100%, calc(var(--st) + var(--h) * 104px)); padding-bottom: 8px; }
@@ -112,3 +100,4 @@ main[hidden], .box[hidden] { display: none; }
 }
 html.tv .dial b { font-size: 16px; } html.tv .dial small { font-size: 14px; }
 html.tv .dial .tr a:focus { outline-offset: -4px; }
+.giornata .st1 { color: var(--star); }
