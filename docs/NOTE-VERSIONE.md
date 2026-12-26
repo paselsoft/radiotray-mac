@@ -9,6 +9,18 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.44 (Mac; Windows resta alla 0.30.0)
+- **Radio d'epoca**: un nuovo aspetto, facoltativo, per la finestra In riproduzione. Legno, tela, vetro chiaro o scuro,
+  la **scala con le tue stazioni** e la lancetta rossa su quella accesa: un clic su un nome, o trascinando la lancetta, e si
+  cambia radio
+- **Manopole** del volume e delle stazioni, da girare trascinando o con la rotella del mouse; tasti che restano abbassati
+- **Seconda scala**: a che punto è il programma in onda, quando la radio ha un palinsesto; con una puntata è la barra del
+  tempo, trascinabile
+- Rimpicciolendo la finestra passa a una forma compatta; la sua dimensione è ricordata a parte
+- Si sceglie in **Preferenze ▸ Aspetto della finestra In riproduzione**: chiara o scura come il Mac, sempre chiara, sempre
+  scura. La skin del mese e l'aspetto classico restano
+- Tasto destro sulla finestra: anche "Sempre in primo piano" e "Apri all'avvio"
+
 ### Novità della 1.43 (Mac e Windows 0.30.0)
 - **Logo della stazione più nitido**: quando l'archivio delle radio ha solo un'icona piccola (una favicon, che
   ingrandita si vede sgranata), RadioTray cerca il logo ufficiale su TuneIn, in 600×600, per nome e per sito della
