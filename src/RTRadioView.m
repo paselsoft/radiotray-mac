@@ -525,7 +525,7 @@
         [g stroke];
     }
 
-    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:1 alpha:0.2] endingColor:[NSColor colorWithWhite:1 alpha:0]]
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:1 alpha:0.07] endingColor:[NSColor colorWithWhite:1 alpha:0]]
         drawInRect:NSMakeRect(0, 0, _w, _h * 0.3) angle:90];   // legno lucido
 
     CGFloat radius = _big ? 20 : 10;
