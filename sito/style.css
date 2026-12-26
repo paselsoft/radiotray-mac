@@ -143,12 +143,12 @@ main { padding: 16px; max-width: 1400px; margin: 0 auto; }
 body.with-player { padding-bottom: 76px; }
 .player {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
-  padding: 8px 16px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.12);
+  padding: 8px max(16px, calc((100% - 1400px) / 2 + 16px)); background: var(--card); border-top: 3px solid var(--text);
 }
 .player[hidden] { display: none; }
-.ppic { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex: none; }
+.ppic { width: 52px; height: 52px; border-radius: 4px; object-fit: cover; flex: none; }
 .pinfo { min-width: 0; flex: 1; }
-.pradio { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.pradio { font-size: 13px; color: var(--muted); }
 .pshow { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pshow.err { color: var(--now); font-weight: 500; }
 .pbtn { font-size: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; flex: none; }
@@ -160,7 +160,7 @@ body.with-player { padding-bottom: 76px; }
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 8px 0;
 }
 .phistory[hidden] { display: none; }
-.hhead { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 4px 14px 8px; }
+.hhead { font: 600 18px/1.2 var(--narrow); font-stretch: condensed; padding: 6px 14px 8px; }
 .hrow { display: flex; gap: 10px; align-items: center; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .hrow .ht { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 .hrow .hn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -218,6 +218,9 @@ footer { color: var(--muted); font-size: 12px; padding: 8px 16px 24px; max-width
 .dayhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 24px; margin: 20px 0 10px; }
 .dayhead p { margin: 0; font: 600 clamp(32px, 5vw, 52px)/1.05 var(--narrow); font-stretch: condensed; color: var(--text); }
 .dayhead .clock { color: var(--needle); font-variant-numeric: tabular-nums; }
+
+/* titoli delle sezioni: riga spessa e carattere della scala (Serie TV, Film, Stato) */
+.fascia h2, h2.sub, main.stato .box h2 { font: 600 28px/1.1 var(--narrow); font-stretch: condensed; margin: 0 0 12px; padding: 10px 0 0; border-top: 3px solid var(--text); }
 
 /* --- i palinsesti (body.palinsesti): le regole qui sopra valgono anche per le altre pagine --- */
 .palinsesti .dayhead { margin-top: 4px; }

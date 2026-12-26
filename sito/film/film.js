@@ -112,7 +112,7 @@ function card(id) {
   if (!m) return "";
   return `<a class="card${isSeen(id) ? " watched" : ""}" href="#f=${encodeURIComponent(id)}">${starHtml(id)}
     ${m.image ? `<img src="${esc(img(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">🎬</span>`}
-    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : isNew(id) ? `<span class="wbadge">🆕 arrivato ${esc(arrivedText(id))}</span>` : ""}</a>`;
+    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : isNew(id) ? `<span class="wbadge">arrivato ${esc(arrivedText(id))}</span>` : ""}</a>`;
 }
 // un elenco lungo si mostra a pezzi: "Mostra altri 60"
 const lists = new Map();
@@ -127,11 +127,11 @@ function renderFilms() {
   const all = Object.keys(catalog.films);
   if (f.genre || f.decade || f.length || f.watch || f.favOnly || f.sort !== "fasce") {
     const ids = sortIds(all.filter(id => match(id, f)), f.sort === "fasce" ? "az" : f.sort);
-    const label = [f.favOnly ? "★ Preferiti" : "", f.genre, decadeLabel(f.decade), f.length === "short" ? "cortometraggi" : f.length ? "lungometraggi" : "",
+    const label = [f.favOnly ? "Preferiti" : "", f.genre, decadeLabel(f.decade), f.length === "short" ? "cortometraggi" : f.length ? "lungometraggi" : "",
       WATCH_NAMES[f.watch] || ""].filter(Boolean).join(" · ") || "Tutti i film";
     // anche con i filtri, in cima i film appena arrivati che li rispettano (tranne se l'ordine è già "arrivati di recente")
     const fresh = f.sort === "added" ? [] : newIds().filter(id => match(id, f));
-    list.innerHTML = (fresh.length ? `<section class="fascia"><h2>🆕 Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)</h2>
+    list.innerHTML = (fresh.length ? `<section class="fascia"><h2>Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)</h2>
       ${cardsHtml("filtro-nuovi", fresh, FASCE_SHOWN)}</section>` : "")
       + `<section class="fascia"><h2>${esc(label)} (${ids.length})${SORT_NAMES[f.sort] ? " · " + SORT_NAMES[f.sort] : ""}</h2>
       ${ids.length ? cardsHtml("filtro", ids) : `<p class="hint">${f.favOnly && !Object.keys(state.fav).some(isFav) ? "Nessun preferito: premi ☆ su una locandina o nella scheda." : "Nessun film."}</p>`}</section>`;
@@ -140,8 +140,8 @@ function renderFilms() {
   // le fasce di RaiPlay (Novità, Top 10, …), poi tutti i film dalla A alla Z
   const favs = all.filter(isFav).sort(byTitle);
   const fresh = newIds();
-  const fasce = (favs.length ? [{ name: `★ I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
-    .concat(fresh.length ? [{ name: `🆕 Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)`, ids: fresh }] : [])
+  const fasce = (favs.length ? [{ name: `I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
+    .concat(fresh.length ? [{ name: `Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)`, ids: fresh }] : [])
     .concat(catalog.fasce, [{ name: `Tutti dalla A alla Z (${all.length})`, ids: all.sort(byTitle), all: true }]);
   list.innerHTML = fasce.map((x, i) => `<section class="fascia"><h2>${esc(x.name)}</h2>
     ${cardsHtml("fascia" + i, x.ids, x.all ? PAGE : FASCE_SHOWN)}</section>`).join("");
@@ -229,17 +229,17 @@ function renderMine() {
   const gone = Object.keys(state.fav).filter(id => isFav(id) && !catalog.films[id]).length;
   const people = followedPeople().sort((a, b) => a.name.localeCompare(b.name, "it"));
   const fresh = peopleFresh();
-  const peopleBox = `<section class="fascia"><h2>👤 Registi e attori che segui (${people.length})</h2>
+  const peopleBox = `<section class="fascia"><h2>Registi e attori che segui (${people.length})</h2>
     <div class="peoplebar">${people.map(p => `<button type="button" class="person on" data-person="${esc(p.name)}" title="Smetti di seguire ${esc(p.name)}">${esc(p.name)} ✕</button>`).join(" ")}
       <form id="addPerson" class="addperson"><input id="personName" type="text" placeholder="Aggiungi un nome (per esempio Paola Cortellesi)" autocomplete="off">
       <button type="submit">+ Segui</button></form>
       <label class="hint favonly"><input type="checkbox" id="peopleAlerts"${load("fm-alerts", false) ? " checked" : ""}> Avvisami dei loro nuovi film</label></div>
-    ${people.length ? (fresh.length ? `<h2 class="sub">🆕 I loro film arrivati su RaiPlay (ultimi 30 giorni)</h2>${cardsHtml("mine-people", fresh.map(([id]) => id), FASCE_SHOWN)}`
+    ${people.length ? (fresh.length ? `<h2 class="sub">I loro film arrivati su RaiPlay (ultimi 30 giorni)</h2>${cardsHtml("mine-people", fresh.map(([id]) => id), FASCE_SHOWN)}`
         : `<p class="hint">Nessun loro film nuovo negli ultimi 30 giorni. Quando ne arriva uno lo trovi qui${load("fm-alerts", false) ? " e ricevi un avviso" : ""}.</p>`)
       : `<p class="hint">Apri un film e premi ☆ accanto al nome del regista o di un attore, oppure scrivi un nome qui sopra.</p>`}</section>`;
-  box.innerHTML = peopleBox + `<section class="fascia"><h2>★ Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
+  box.innerHTML = peopleBox + `<section class="fascia"><h2>Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
       : `<p class="hint">Premi ☆ su un film per ritrovarlo qui.</p>`}</section>`
-    + (done.length ? `<section class="fascia"><h2>✓ Già visti (${done.length})</h2>${cardsHtml("mine-done", done, 24)}</section>` : "")
+    + (done.length ? `<section class="fascia"><h2>Già visti (${done.length})</h2>${cardsHtml("mine-done", done, 24)}</section>` : "")
     + (gone ? `<p class="hint">${gone === 1 ? "Un preferito non è più" : gone + " preferiti non sono più"} nel catalogo di RaiPlay.</p>` : "");
 }
 

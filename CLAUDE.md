@@ -65,8 +65,9 @@ le nuove scorciatoie da tastiera non devono usarle. Una pagina nuova deve carica
 ## Grafica del sito
 
 La "scala parlante" delle vecchie radio: colori (`--glass`, `--ink`, `--needle`) e carattere condensato (`--narrow`) sono in
-`sito/style.css`. Il color paglia è solo della scala e della radio in ascolto, il rosso solo di "adesso". Pagine già
-rifatte: Oggi (`body.giornata`) e Palinsesti (`body.palinsesti`); le altre hanno ancora lo stile di prima.
+`sito/style.css`. Il color paglia è solo della scala e di quello che stai ascoltando, il rosso solo di "adesso" (anche il
+punto a cui sei in una puntata). Niente riquadri: righe sottili tra le voci, riga spessa sopra i titoli delle sezioni.
+Oggi usa `body.giornata`, Palinsesti `body.palinsesti`; `serie.css` vale anche per i Film.
 
 ## Dati del sito
 

@@ -174,7 +174,7 @@ function renderKind(kind) {
       return t.kind === kind && (!genre || t.genres.includes(genre)) && yearMatch(t.years, year) && (!onlyFav || isFav(id)) && watchMatch(id, watch);
     });
     sortIds(ids, sort === "fasce" ? "az" : sort);
-    const label = [onlyFav ? "★ Preferiti" : "", genre, yearLabel(year), WATCH_NAMES[watch] || ""].filter(Boolean).join(" · ")
+    const label = [onlyFav ? "Preferiti" : "", genre, yearLabel(year), WATCH_NAMES[watch] || ""].filter(Boolean).join(" · ")
       || (kind === "serie" ? "Tutte le serie" : "Tutti i programmi");
     const sortLabel = sort !== "fasce" && sort !== "az" ? ` · ${SORT_NAMES[sort]}` : "";
     list.innerHTML = `<section class="fascia"><h2>${esc(label)} (${ids.length})${esc(sortLabel)}</h2>${ids.length ? `<div class="cards">${ids.map(card).join("")}</div>`
@@ -185,7 +185,7 @@ function renderKind(kind) {
   const all = Object.keys(catalog.titles).filter(id => catalog.titles[id].kind === kind)
     .sort((a, b) => catalog.titles[a].title.localeCompare(catalog.titles[b].title, "it"));
   const favs = favIds(kind);
-  const fasce = (favs.length ? [{ name: `★ I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
+  const fasce = (favs.length ? [{ name: `I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
     .concat(catalog.fasce.filter(f => f.kind === kind), [{ name: `Tutti dalla A alla Z (${all.length})`, ids: all, all: true }]);
   list.innerHTML = fasce.map((f, i) => `<section class="fascia"><h2>${esc(f.name)}</h2>
     <div class="cards">${f.ids.slice(0, f.all ? 1e9 : FASCE_SHOWN).map(card).join("")}</div>
@@ -283,7 +283,7 @@ function renderTitle(id, bi, si) {
         ${credits.map(c => `<p class="credits">${esc(c)}</p>`).join("")}
         <div class="headact"><button type="button" class="follow${following(id) ? " on" : ""}" data-follow="${esc(id)}">${following(id) ? "✓ La segui" : "+ Segui"}</button>
         <button type="button" class="favbtn${isFav(id) ? " on" : ""}" data-fav="${esc(id)}">${isFav(id) ? "★ Preferita" : "☆ Preferita"}</button>
-        <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay ↗</a></div></div>
+        <a class="raiplay" href="${RAI}/programmi/${encodeURIComponent(id)}" target="_blank" rel="noopener">Apri su RaiPlay</a></div></div>
     </div>
     ${t.blocks.length ? `<div class="blocks">${t.blocks.length > 1 ? `<select id="blockSel" aria-label="Sezione">${t.blocks.map((b, i) =>
         `<option value="${i}"${i === bi ? " selected" : ""}>${esc(b.name)}${b.sets.every(x => x.fresh) ? " · nuova" : ""}</option>`).join("")}</select>` : `<b>${esc(block.name)}</b>`}
@@ -434,11 +434,11 @@ async function renderMine() {
   const count = k => rows[k].length + hidden[k];
   const seg = (v, text) => `<button type="button" data-minekind="${v}" aria-pressed="${only === v}">${text}</button>`;
   const bar = `<div class="minebar"><div class="seg" role="group" aria-label="Mostra">${seg("", `Tutto (${count("serie") + count("programmi")})`)}${
-    seg("serie", `📺 Serie (${count("serie")})`)}${seg("programmi", `🎙 Programmi (${count("programmi")})`)}</div>
+    seg("serie", `Serie (${count("serie")})`)}${seg("programmi", `Programmi (${count("programmi")})`)}</div>
     <label class="hint favonly"><input type="checkbox" id="compactBox"${compact ? " checked" : ""}> Vista compatta</label></div>`;
   const shownFresh = fresh.filter(e => !only || (catalog.titles[e.title] || {}).kind === only);
   box.innerHTML = bar + (shownFresh.length ? `<h2 class="sub">Nuovi episodi (${shownFresh.length})</h2><div class="eps">${shownFresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
-    + (only !== "programmi" ? group("serie", "📺 Le mie serie") : "") + (only !== "serie" ? group("programmi", "🎙 I miei programmi") : "");
+    + (only !== "programmi" ? group("serie", "Le mie serie") : "") + (only !== "serie" ? group("programmi", "I miei programmi") : "");
   document.getElementById("compactBox").addEventListener("change", e => { save("tv-compact", e.target.checked); renderMine(); });
 }
 

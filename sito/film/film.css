@@ -2,11 +2,11 @@
 .head .credits b { color: var(--text); font-weight: 600; }
 .seenfilm { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
 .seenfilm.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-.tags span { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--block); color: var(--muted); }
+.tags { margin: 2px 0 8px; font-size: 14px; color: var(--muted); }
+.tags span + span::before { content: ", "; }
 /* registi e attori che segui */
 .person { font: inherit; font-size: 13px; padding: 2px 10px; margin: 2px 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
-.person.on { border-color: #d97706; color: #b45309; }
+.person.on { border-color: var(--star); color: var(--star); }
 .peoplebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .addperson { display: inline-flex; gap: 6px; }
 .addperson input { font: inherit; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); width: 280px; max-width: 70vw; }
