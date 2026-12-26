@@ -1066,7 +1066,17 @@ namespace RadioTray
             {
                 _settings.Skin = value;
                 _settings.Save();
-                if (_nowPlaying != null && !_nowPlaying.IsDisposed) _nowPlaying.ApplySkin(MonthSkin.For(value, DateTime.Now));
+                if (_nowPlaying == null || _nowPlaying.IsDisposed) return;
+                string radio = RadioDial.StyleFor(value);
+                if (_nowPlaying.IsRadio == (radio != null))
+                {
+                    _nowPlaying.ApplySkin(MonthSkin.For(value, DateTime.Now));
+                    _nowPlaying.SetRadioStyle(radio);
+                    return;
+                }
+                bool visible = _nowPlaying.Visible;   // dalla finestra normale alla radio, o al contrario: si riapre con la sua dimensione
+                _nowPlaying.Close();
+                if (visible) ShowNowPlaying();
             }
             var current = MonthSkin.All[DateTime.Now.Month - 1];
             var auto = Item($"Skin del mese (automatica: ora {current.Name})", () => Choose("auto"));
@@ -1075,6 +1085,13 @@ namespace RadioTray
             classic.Checked = _settings.Skin == "classic";
             menu.DropDownItems.Add(auto);
             menu.DropDownItems.Add(classic);
+            menu.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var (text, value) in new[] { ("Radio d'epoca (chiara o scura come Windows)", "radio"), ("Radio d'epoca chiara", "radio-light"), ("Radio d'epoca scura", "radio-dark") })
+            {
+                var item = Item(text, () => Choose(value));
+                item.Checked = _settings.Skin == value;
+                menu.DropDownItems.Add(item);
+            }
             menu.DropDownItems.Add(new ToolStripSeparator());
             foreach (var k in MonthSkin.All)
             {
@@ -1115,9 +1132,13 @@ namespace RadioTray
         {
             if (_nowPlaying == null || _nowPlaying.IsDisposed)
             {
-                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, _settings.NowPlayingBounds, _settings.NowPlayingHideTitle);
+                string radio = RadioDial.StyleFor(_settings.Skin);
+                _nowPlaying = new NowPlayingWindow(_settings.NowPlayingOnTop, radio != null ? _settings.NowPlayingRadioBounds : _settings.NowPlayingBounds,
+                                                   _settings.NowPlayingHideTitle, radio);
+                _nowPlaying.SetRadioStyle(radio);
+                _nowPlaying.StationChosen += name => { var st = _bookmarks.StationNamed(name, _dialGroup); if (st != null) PlayStation(_dialGroup, st); };
                 _nowPlaying.HideTitleChanged += SetHideTitle;
-                _nowPlaying.BoundsSaved += b => { _settings.NowPlayingBounds = b; _settings.Save(); };
+                _nowPlaying.BoundsSaved += b => { if (radio != null) _settings.NowPlayingRadioBounds = b; else _settings.NowPlayingBounds = b; _settings.Save(); };
                 _nowPlaying.ApplySkin(MonthSkin.For(_settings.Skin, DateTime.Now));
                 _skinMonth = DateTime.Now.Month;
                 _nowPlaying.Favorite += () => { if (!_track.IsEmpty) AddFavorite(_track.Title, _track.Artist, _station); UpdateNowPlaying(); };
@@ -1136,7 +1157,8 @@ namespace RadioTray
                 {
                     // anche chiudendo (o uscendo) si ricorda dove era e quanto era grande
                     var w = (NowPlayingWindow)s;
-                    _settings.NowPlayingBounds = w.WindowState == FormWindowState.Normal ? w.Bounds : w.RestoreBounds;
+                    var bounds = w.WindowState == FormWindowState.Normal ? w.Bounds : w.RestoreBounds;
+                    if (w.IsRadio) _settings.NowPlayingRadioBounds = bounds; else _settings.NowPlayingBounds = bounds;
                     _settings.Save();
                 };
                 _nowPlaying.FormClosed += (s, e) =>
@@ -1158,6 +1180,7 @@ namespace RadioTray
             var state = _player.State;
             _nowPlaying.SetSeekButtons(_episode != null);
             if (_episode == null) _nowPlaying.SetProgress(-1, 0);
+            UpdateDial(state);
             if (_episode != null)
             {
                 _nowPlaying.SetProgress(state == PlayerState.Playing ? _player.Position : _episodeStart,
@@ -1184,6 +1207,33 @@ namespace RadioTray
             string stationLine = state == PlayerState.Playing && _currentShow != null && !_track.IsEmpty ? StationWithFm() + " · " + _currentShow.Name : StationWithFm();
             _nowPlaying.Show(state == PlayerState.Playing ? _track.Title : "", state == PlayerState.Playing ? _track.Artist : "",
                              stationLine, _player.Format, stateText, state == PlayerState.Playing, state != PlayerState.Stopped, favorite, _player.Volume);
+        }
+
+        private string _dialGroup;   // gruppo delle stazioni sulla scala della radio d'epoca
+
+        /// <summary>Radio d'epoca: le stazioni del gruppo in ascolto (o del primo che ne ha) e l'orario del programma in onda.</summary>
+        private void UpdateDial(PlayerState state)
+        {
+            if (!_nowPlaying.IsRadio) return;
+            var group = _bookmarks.Groups.FirstOrDefault(g => !_openedUrl && g.Name == _group && g.Stations.Count > 0) ?? _bookmarks.Groups.FirstOrDefault(g => g.Stations.Count > 0);
+            _dialGroup = group?.Name;
+            var names = group?.Stations.Select(s => s.Name).ToList() ?? new List<string>();
+            int current = !_openedUrl && _dialGroup == _group ? names.IndexOf(_station) : -1;
+            string start = "", end = "";
+            double at = -1;
+            var now = DateTime.Now;
+            var slot = state == PlayerState.Playing && _currentShow != null ? Shows.SlotOnAir(_currentShow, now) : null;
+            if (slot != null)
+            {
+                var (a, b) = slot.Value;
+                int length = (b - a + 1440) % 1440, passed = (now.Hour * 60 + now.Minute - a + 1440) % 1440;
+                if (length == 0) length = 1440;
+                string Hm(int m) => $"{(m == 1440 ? 24 : m / 60 % 24)}:{m % 60:00}";
+                start = Hm(a);
+                end = Hm(b);
+                at = (double)passed / length;
+            }
+            _nowPlaying.SetDial(names, current, _bookmarks.StationCount > 0, start, end, at);
         }
 
         /// <summary>Copertina del brano (o logo della stazione) per la finestra In riproduzione.</summary>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prove della finestra In riproduzione: la disegna in vari stati (PNG) e simula i clic sulla radio d'epoca. Solo su Windows. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>RadioTray</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <ProjectReference Include="..\RadioTray.Core\RadioTray.Core.csproj" />
+    <Compile Include="..\RadioTray\NowPlayingWindow.cs;..\RadioTray\RadioView.cs;..\RadioTray\Icons.cs" />
+    <EmbeddedResource Include="..\RadioTray\RadioTray.ico" LogicalName="RadioTray.ico" />
+  </ItemGroup>
+</Project>

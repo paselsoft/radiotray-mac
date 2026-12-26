@@ -25,6 +25,7 @@ namespace RadioTray
         public bool NowPlayingOnTop;
         public bool NowPlayingHideTitle = true;   // barra del titolo solo al passaggio del mouse
         public Rectangle? NowPlayingBounds;
+        public Rectangle? NowPlayingRadioBounds;          // la radio d'epoca ha dimensione e posizione sue
         public string Skin = "auto";
         public bool CheckUpdates = true;          // avviso di nuova versione, al massimo una volta al giorno
         public bool InstallUpdates = true;
@@ -89,6 +90,11 @@ namespace RadioTray
                 s.PauseOnLock = Bool("pauseOnLock", true);
                 s.ResumeAfterUnlock = Bool("resumeAfterUnlock", true);
                 s.Shows = RadioTray.Shows.ShowsFromJson(d.TryGetValue("shows", out var shows) ? shows : null);
+                if (d.TryGetValue("nowPlayingRadioBounds", out var rb) && rb is List<object> rl && rl.Count == 4 && rl.All(o => o is double))
+                {
+                    var n = rl.Select(o => (int)(double)o).ToArray();
+                    if (n[2] > 0 && n[3] > 0) s.NowPlayingRadioBounds = new Rectangle(n[0], n[1], n[2], n[3]);
+                }
                 if (d.TryGetValue("nowPlayingBounds", out var nb) && nb is List<object> nl && nl.Count == 4 && nl.All(o => o is double))
                 {
                     var n = nl.Cast<double>().Select(v => (int)v).ToArray();
@@ -144,6 +150,8 @@ namespace RadioTray
                 ["pauseOnLock"] = PauseOnLock,
                 ["resumeAfterUnlock"] = ResumeAfterUnlock,
                 ["shows"] = Shows.Select(RadioTray.Shows.ShowToJson).Cast<object>().ToList(),
+                ["nowPlayingRadioBounds"] = NowPlayingRadioBounds.HasValue
+                    ? new List<object> { NowPlayingRadioBounds.Value.X, NowPlayingRadioBounds.Value.Y, NowPlayingRadioBounds.Value.Width, NowPlayingRadioBounds.Value.Height } : null,
                 ["nowPlayingBounds"] = NowPlayingBounds.HasValue
                     ? new List<object> { NowPlayingBounds.Value.X, NowPlayingBounds.Value.Y, NowPlayingBounds.Value.Width, NowPlayingBounds.Value.Height }
                     : null,

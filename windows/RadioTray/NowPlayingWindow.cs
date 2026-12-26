@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -53,6 +54,15 @@ namespace RadioTray
         private MonthSkin _skin;   // null = classica (colori di Windows)
         private Image _original;   // immagine ricevuta (la PictureBox mostra una copia ingrandita se è piccola)
 
+        // radio d'epoca: copre tutta la finestra al posto dei comandi normali
+        private readonly RadioView _radio;
+        private string _radioStyle;
+        /// <summary>Vero se la finestra è una radio d'epoca (si decide all'apertura: ha dimensioni sue).</summary>
+        public bool IsRadio => _radio != null;
+        /// <summary>Una stazione scelta sulla scala della radio d'epoca.</summary>
+        public event Action<string> StationChosen;
+        public static readonly Size RadioClientSize = new Size(600, 372), RadioMinimumSize = new Size(360, 140);
+
         public static readonly Size DefaultClientSize = new Size(480, 256);
         /// <summary>La più piccola: titolo, i quattro pulsanti e il volume.</summary>
         public static readonly Size MinimumClientSize = new Size(260, 112);
@@ -79,8 +89,9 @@ namespace RadioTray
 
         /// <param name="bounds">dimensione e posizione salvate l'ultima volta, oppure null</param>
         /// <param name="hideTitle">senza la barra di Windows: una barra sottile appare solo con il mouse in alto</param>
-        public NowPlayingWindow(bool onTop, Rectangle? bounds, bool hideTitle = false)
+        public NowPlayingWindow(bool onTop, Rectangle? bounds, bool hideTitle = false, string radioStyle = null)
         {
+            Size normal = radioStyle != null ? RadioClientSize : DefaultClientSize;
             _hideTitle = hideTitle;
             Text = "In riproduzione - RadioTray";
             Icon = Icons.App;
@@ -90,9 +101,9 @@ namespace RadioTray
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.Font;
             Font = SystemFonts.MessageBoxFont;
-            ClientSize = MinimumClientSize;
+            ClientSize = radioStyle != null ? RadioMinimumSize : MinimumClientSize;
             MinimumSize = Size;   // molto piccola: restano titolo, comandi e volume
-            ClientSize = DefaultClientSize;
+            ClientSize = normal;
             TopMost = onTop;
             _onTop.Checked = onTop;
             var area = Screen.PrimaryScreen.WorkingArea;
@@ -143,7 +154,7 @@ namespace RadioTray
                 if (!_updating) VolumeChanged?.Invoke(_volume.Value);
             };
             _onTop.CheckedChanged += (s, e) => { TopMost = _onTop.Checked; OnTopChanged?.Invoke(_onTop.Checked); };
-            Resize += (s, e) => { LayoutControls(); RefreshPicture(); };
+            Resize += (s, e) => { LayoutControls(); if (_radio == null) RefreshPicture(); };
             // tasto destro sulla finestra: le opzioni che da piccola non trovano posto
             var menu = new ContextMenuStrip();
             var onTopItem = new ToolStripMenuItem("Sempre in primo piano");
@@ -152,7 +163,7 @@ namespace RadioTray
             reset.Click += (s, e) =>
             {
                 WindowState = FormWindowState.Normal;
-                ClientSize = DefaultClientSize;
+                ClientSize = normal;
                 BoundsSaved?.Invoke(Bounds);
             };
             var hideItem = new ToolStripMenuItem("Barra del titolo solo al passaggio del mouse") { Checked = hideTitle };
@@ -175,9 +186,80 @@ namespace RadioTray
             ContextMenuStrip = menu;
             foreach (Control control in Controls) if (control is Label || control is PictureBox) control.ContextMenuStrip = menu;
             ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) BoundsSaved?.Invoke(Bounds); };
+            if (radioStyle != null)
+            {
+                _radio = new RadioView { ContextMenuStrip = menu, Grip = hideTitle ? Grip : 0 };
+                _radio.Pressed += PressRadio;
+                _radio.VolumeChanged += v => VolumeChanged?.Invoke(v);
+                _radio.StationChosen += s => StationChosen?.Invoke(s);
+                _radio.SeekTo += s => SeekTo?.Invoke(s);
+                _radio.DragWindow += DragWindow;
+                foreach (Control c in Controls) c.Visible = false;
+                Controls.Add(_radio);
+                _radioStyle = radioStyle;
+                Microsoft.Win32.SystemEvents.UserPreferenceChanged += ThemeChanged;
+            }
             if (hideTitle) SetUpTitleBar();
             LayoutControls();
             EnableDrop(this);
+        }
+
+        private void PressRadio(string key)
+        {
+            switch (key)
+            {
+                case "prev": Previous?.Invoke(); break;
+                case "play": Toggle?.Invoke(); break;
+                case "next": Next?.Invoke(); break;
+                case "fav": Favorite?.Invoke(); break;
+                case "follow": Follow?.Invoke(); break;
+                case "update": UpdateClicked?.Invoke(); break;
+            }
+        }
+
+        private void ThemeChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+        {
+            if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => SetRadioStyle(_radioStyle)));
+        }
+
+        /// <summary>Il tema scuro delle app di Windows 10.</summary>
+        private static bool WindowsIsDark()
+        {
+            try { return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int light && light == 0; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>"radio" (chiara o scura come Windows), "radio-light" o "radio-dark".</summary>
+        public void SetRadioStyle(string style)
+        {
+            if (_radio == null) return;
+            _radioStyle = style;
+            _radio.Dark = style == "radio-dark" || (style == "radio" && WindowsIsDark());
+            var wood = Hex(RadioDial.Colors(_radio.Dark)["wood1"]);
+            BackColor = wood;
+            Text = "In riproduzione - RadioTray";
+            _barBack = wood;
+            _barText = Hex(RadioDial.Colors(_radio.Dark)["badge"]);
+            _border = Hex(RadioDial.Colors(_radio.Dark)["edge"]);
+            _titleBar.BackColor = _barBack;
+            foreach (var l in new[] { _titleText, _minimize, _close }) { l.ForeColor = _barText; l.BackColor = _barBack; }
+            _titleText.Text = Text;
+            _radio.Reload();
+            Invalidate(true);
+        }
+
+        /// <summary>Le stazioni sulla scala della radio d'epoca (current &lt; 0 = nessuna) e, se si conosce, l'orario del programma in onda.</summary>
+        public void SetDial(IReadOnlyList<string> stations, int current, bool hasStations, string start, string end, double at)
+        {
+            if (_radio == null) return;
+            _radio.Stations = stations;
+            _radio.Current = current;
+            _radio.HasStations = hasStations;
+            if (_progressShown) return;   // con una puntata la scala è quella del tempo
+            _radio.ScaleStart = start;
+            _radio.ScaleEnd = end;
+            _radio.ScaleAt = at;
+            _radio.ScaleSeconds = 0;
         }
 
         /// <summary>Un link o un file .pls / .m3u trascinato sulla finestra: i file e il testo (uno dei due può essere null).</summary>
@@ -303,6 +385,7 @@ namespace RadioTray
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             _hover.Stop();
+            if (_radio != null) Microsoft.Win32.SystemEvents.UserPreferenceChanged -= ThemeChanged;
             base.OnFormClosed(e);
         }
 
@@ -326,6 +409,13 @@ namespace RadioTray
         {
             var c = ClientSize;
             if (c.Width <= 0 || c.Height <= 0) return;   // finestra ridotta a icona
+            if (_radio != null)
+            {
+                int b = _hideTitle ? 1 : 0;   // il bordo sottile della finestra
+                _radio.SetBounds(b, b, c.Width - 2 * b, c.Height - 2 * b);
+                _titleBar.SetBounds(1, 1, c.Width - 2, 30);
+                return;
+            }
             bool small = c.Height < 200;
             int m = small ? 8 : 16;
             _title.Font = small ? _titleSmall : _titleBig;
@@ -435,6 +525,17 @@ namespace RadioTray
             if (_volume.Value != v) _volume.Value = v;
             _volumeText.Text = v + "%";
             _updating = false;
+
+            if (_radio == null) return;
+            _radio.Title = _title.Text;
+            _radio.Artist = _artist.Text;
+            _radio.Station = _station.Text + (_quality.Text.Length > 0 ? " · " + _quality.Text : "");
+            _radio.Active = active;
+            _radio.Favorite = favorite;
+            _radio.CanFavorite = _star.Enabled;
+            _radio.Follow = follow;
+            _radio.Volume = v;
+            _radio.Reload();
         }
 
         private bool _seekMode;
@@ -444,6 +545,7 @@ namespace RadioTray
         {
             if (seek == _seekMode) return;
             _seekMode = seek;
+            if (_radio != null) _radio.SeekMode = seek;
             var glyphFont = Mdl2 ? new Font("Segoe MDL2 Assets", 12f) : new Font("Segoe UI Symbol", 12f);
             foreach (var (b, glyph, label, tip) in new[] { (_prev, PrevGlyph, "−30", "Indietro di 30 secondi"), (_next, NextGlyph, "+30", "Avanti di 30 secondi") })
             {
@@ -457,6 +559,7 @@ namespace RadioTray
         private void ShowFollow(bool? follow)
         {
             bool visible = follow.HasValue;
+            if (_radio != null) return;
             if (_follow.Visible != visible) { _follow.Visible = visible; LayoutControls(); }
             if (!visible) return;
             bool on = follow.Value;
@@ -479,6 +582,7 @@ namespace RadioTray
         /// <summary>Colori del mese (null = classica, i colori di Windows). Il testo resta sempre leggibile.</summary>
         public void ApplySkin(MonthSkin skin)
         {
+            if (_radio != null) return;
             _skin = skin;
             bool on = skin != null;
             Color bg = on ? Hex(skin.Background) : SystemColors.Control;
@@ -536,6 +640,11 @@ namespace RadioTray
             _progressDur.Text = dur;
             if (duration > 0) _seekBar.SetValue(Math.Max(0, position), duration);
             if (relayout) LayoutControls();
+            if (_radio == null || !shown) return;
+            _radio.ScaleStart = pos;
+            _radio.ScaleEnd = dur;
+            _radio.ScaleAt = duration > 0 ? Math.Max(0, Math.Min(1, position / duration)) : -1;
+            _radio.ScaleSeconds = duration;
         }
 
         /// <param name="newVersion">versione nuova disponibile, oppure null</param>
@@ -543,6 +652,14 @@ namespace RadioTray
         {
             string label = string.IsNullOrEmpty(version) ? "" : "RadioTray " + version;
             string title = string.IsNullOrEmpty(newVersion) ? "" : installing ? "Aggiornamento in corso…" : "⬆ Aggiorna a " + newVersion;
+            if (_radio != null)
+            {
+                _radio.Version = version ?? "";
+                _radio.UpdateTitle = title;
+                _radio.UpdateEnabled = !installing;
+                _radio.Reload();
+                return;
+            }
             if (_version.Text == label && _update.Text == title && _update.Enabled == !installing) return;
             _version.Text = label;
             _update.Text = title;
@@ -554,6 +671,7 @@ namespace RadioTray
         {
             if (_original != null && !ReferenceEquals(_original, image)) _original.Dispose();
             _original = image;
+            if (_radio != null) { _radio.Artwork = image; _radio.Invalidate(); return; }
             RefreshPicture();
         }
 

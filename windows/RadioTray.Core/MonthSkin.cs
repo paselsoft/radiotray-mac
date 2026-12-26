@@ -42,13 +42,13 @@ namespace RadioTray
         };
 
         /// <summary>
-        /// La skin da usare: "auto" (o vuoto) = quella del mese di <paramref name="today"/>, "classic" = nessuna (null),
+        /// La skin da usare: "auto" (o vuoto) = quella del mese di <paramref name="today"/>, "classic" e "radio…" = nessuna (null),
         /// "1"…"12" = un mese fisso.
         /// </summary>
         public static MonthSkin For(string setting, DateTime today)
         {
             string s = (setting ?? "").Trim().ToLowerInvariant();
-            if (s == "classic") return null;
+            if (s == "classic" || s.StartsWith("radio")) return null;   // radio d'epoca: vedi RadioDial
             if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int m) && m >= 1 && m <= 12) return All[m - 1];
             return All[today.Month - 1];
         }

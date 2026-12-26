@@ -1233,6 +1233,34 @@ static class Program
     }
 
 
+    static void TestRadioDial()
+    {
+        Eq(RadioDial.StyleFor("radio"), "radio");
+        Eq(RadioDial.StyleFor("radio-dark"), "radio-dark");
+        Check(RadioDial.StyleFor("auto") == null && RadioDial.StyleFor(null) == null && RadioDial.StyleFor("radio-x") == null);
+        Eq(MonthSkin.For("radio", new DateTime(2026, 12, 2)), null);
+        foreach (bool dark in new[] { false, true })
+        {
+            var c = RadioDial.Colors(dark);
+            Check(MonthSkin.Contrast(c["ink"], c["glass"]) >= 7, "radio: testo");
+            Check(MonthSkin.Contrast(c["soft"], c["glass"]) >= 4.5, "radio: righe secondarie");
+            Check(MonthSkin.Contrast(c["needle"], c["glass"]) >= 3, "radio: lancetta");
+            Check(MonthSkin.Contrast(c["key"], c["knob2"]) >= 4.5, "radio: tasti");
+            Check(MonthSkin.Contrast(c["badge"], c["wood2"]) >= 4.5, "radio: nome sul legno");
+        }
+        Eq(RadioDial.ShortName("Radio 105"), "Radio 105");
+        Eq(RadioDial.ShortName("Radio Monte Carlo"), "Monte Carlo");
+        Eq(RadioDial.ShortName("RDS 100% Grandi Successi"), "RDS 100%");
+        Eq(RadioDial.ShortName("Supercalifragilistic"), "Supercalifrag…");
+        Eq(RadioDial.ShortName(""), "");
+        Eq(RadioDial.Range(5, 4, 13), (0, 5));
+        Eq(RadioDial.Range(40, 20, 13), (14, 13));
+        Eq(RadioDial.Range(40, 1, 13), (0, 13));
+        Eq(RadioDial.Range(40, 39, 13), (27, 13));
+        Eq(RadioDial.Range(40, -1, 13), (0, 13));
+        Eq(RadioDial.Range(0, -1, 13), (0, 0));
+    }
+
     static void TestMonthSkins()
     {
         Eq(MonthSkin.All.Length, 12);
@@ -1698,6 +1726,7 @@ static class Program
         TestArtwork();
         TestAlarm();
         TestMonthSkins();
+        TestRadioDial();
         TestUpdateCheck();
         TestStationTools();
         TestShows();
