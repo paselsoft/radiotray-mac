@@ -455,7 +455,9 @@
     p.lineBreakMode = NSLineBreakByTruncatingTail;
     p.allowsDefaultTighteningForTruncation = YES;
     CGFloat h = ceil(font.ascender - font.descender + font.leading) + 8;   // con margine: le lettere come g e y non si tagliano
-    [s drawInRect:NSMakeRect(x, y + font.capHeight / 2 - font.ascender, w, h) withAttributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p }];
+    static NSLayoutManager *layout;   // dice dove cade la linea di base: in Avenir Next Condensed non coincide con l'ascendente
+    if (!layout) layout = [NSLayoutManager new];
+    [s drawInRect:NSMakeRect(x, y + font.capHeight / 2 - [layout defaultBaselineOffsetForFont:font], w, h) withAttributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p }];
 }
 
 - (void)line:(NSPoint)a to:(NSPoint)b width:(CGFloat)w color:(NSColor *)c
@@ -637,7 +639,7 @@
         CGFloat half = MIN(NSWidth(n), [self width:name font:font]) / 2 + 3;
         if (_needle >= 0 && fabs(_dialX0 + (_dialX1 - _dialX0) * _needle - NSMidX(n)) < half + 1) {
             [[self color:@"glass"] setFill];
-            NSRectFill(NSMakeRect(NSMidX(n) - half, NSMinY(n) + 1, 2 * half, NSHeight(n) - 2));
+            NSRectFill(NSMakeRect(NSMidX(n) - half, NSMinY(n), 2 * half, NSHeight(n)));
         }
         [self text:name x:NSMinX(n) width:NSWidth(n) middle:NSMidY(n) font:font color:on ? ink : soft align:NSTextAlignmentCenter];
     }

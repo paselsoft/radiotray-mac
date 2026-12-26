@@ -45,7 +45,8 @@ timeout 300 dotnet build windows/RadioTray/RadioTray.csproj -c Release
 python3 palinsesti/genera.py --check
 ```
 
-I test del Mac (`make test`) girano in CI.
+I test del Mac (`make test`) girano in CI. `make window` disegna la finestra In riproduzione in vari stati e prova i clic: le
+immagini sono nell'artefatto "finestra" di `build.yml`, da guardare dopo ogni modifica alla grafica.
 
 ## Workflow
 
