@@ -1,0 +1,34 @@
+plugins { id "com.android.application" }
+
+// Le pagine del sito arrivano dal progetto radiotray-mac (ramo modalita-tv), che qui viene solo letto.
+def sito = file(providers.gradleProperty("sito").getOrElse("${rootDir}/../radiotray-mac/sito"))
+def pagine = layout.buildDirectory.dir("pagine")
+def copiaPagine = tasks.register("copiaPagine", Sync) {
+    doFirst { if (!new File(sito, "tv.js").exists()) throw new GradleException("Manca tv.js in ${sito}: serve il ramo modalita-tv di radiotray-mac") }
+    from(sito) { include "**/*.html", "**/*.js", "**/*.css", "**/*.png", "**/*.webmanifest" }
+    into pagine.map { it.dir("sito") }
+}
+
+android {
+    namespace "it.paselsoft.radiotray.tv"
+    compileSdk 34
+    defaultConfig {
+        applicationId "it.paselsoft.radiotray.tv"
+        minSdk 28          // Fire OS 7
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets { main { assets.srcDir(pagine) } }
+}
+tasks.named("preBuild") { dependsOn copiaPagine }
+
+dependencies {
+    implementation "androidx.media3:media3-exoplayer:1.4.1"
+    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"
+    implementation "androidx.media3:media3-session:1.4.1"
+}
