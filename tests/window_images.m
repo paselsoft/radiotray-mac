@@ -186,6 +186,15 @@ int main(int argc, const char *argv[])
         [c setShowStart:@"" end:@"" at:-1];
         save(c, NSMakeSize(600, 372), @"9-spenta-molte-stazioni");
 
+        // nomi lunghi vicini: se ne mostrano meno, ma interi
+        song();
+        NSArray *rmc = @[@"Radio Kiss Kiss", @"Radio Capital", @"Radio m2o", @"Radio 24", @"Radiofreccia", @"Radio Subasio", @"RMC Nights", @"RMC Romantic",
+                         @"RMC R&B", @"RMC Love Songs", @"RMC Hits", @"Radio Italia Solo Musica", @"RMC New Classics", @"RMC Duets"];
+        [c setStations:rmc current:8];
+        save(c, NSMakeSize(600, 372), @"10-nomi-lunghi");
+        [c setRadioStyle:@"radio-dark"];
+        save(c, NSMakeSize(600, 372), @"11-nomi-lunghi-scura");
+
         // ritorno alla finestra normale: identica a prima
         [c setRadioStyle:nil];
         song();

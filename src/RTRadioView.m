@@ -35,6 +35,7 @@
     NSUInteger _pending;      // stazione sotto la lancetta mentre si cerca
     BOOL _pendingFromKnob;
     double _scroll;
+    NSMutableDictionary<NSString *, NSNumber *> *_widths;   // larghezza dei nomi sulla scala
 }
 
 - (instancetype)initWithFrame:(NSRect)frame
@@ -83,9 +84,9 @@
         _dialX0 = 142;
         _dialX1 = _w - 142;
         _dialY = top + 15;
-        _knobR = 27;
-        _volumeKnob = NSMakePoint(63, top + 46);
-        _stationKnob = NSMakePoint(_w - 63, top + 46);
+        _knobR = 24;
+        _volumeKnob = NSMakePoint(61, top + 46);
+        _stationKnob = NSMakePoint(_w - 61, top + 46);
         _scaleRect = NSMakeRect(_dialX0 + 16, top + 82, _dialX1 - _dialX0 - 32, 16);
         _updateRect = NSMakeRect(_w - 218, _h - 32, 200, 24);
         _keys = @[@"prev", @"play", @"next", @"fav", @"follow", @"lyrics"];
@@ -122,7 +123,7 @@
     for (NSUInteger i = 0; i < _keys.count; i++) _keyRects[i] = NSMakeRect(NSMinX(r) + i * (w + gap), NSMinY(r), w, NSHeight(r));
 }
 
-- (NSRect)knobRect:(NSPoint)c { return NSMakeRect(c.x - _knobR - 5, c.y - _knobR - 5, 2 * _knobR + 10, 2 * _knobR + 10); }
+- (NSRect)knobRect:(NSPoint)c { return NSMakeRect(c.x - _knobR - (_big ? 13 : 5), c.y - _knobR - (_big ? 13 : 5), 2 * _knobR + (_big ? 26 : 10), 2 * _knobR + (_big ? 26 : 10)); }
 
 - (NSRect)real:(NSRect)r { return NSMakeRect(r.origin.x * _scale, r.origin.y * _scale, r.size.width * _scale, r.size.height * _scale); }
 
@@ -131,9 +132,25 @@
 /// Le stazioni che stanno sulla scala adesso.
 - (NSRange)shown
 {
-    NSUInteger visible = _big ? MAX((NSUInteger)3, (NSUInteger)((_dialX1 - _dialX0) / 26) + 1) : 13;
     NSUInteger center = _pending != NSNotFound && _pendingFromKnob ? _pending : self.current;
-    return [RTRadioDial rangeForCount:self.stations.count current:center visible:visible];
+    if (!_big) return [RTRadioDial rangeForCount:self.stations.count current:center visible:13];
+    // quante ne stanno con il nome intero: se sono lunghi se ne mostrano meno
+    NSRange r = NSMakeRange(0, 0);
+    for (NSUInteger visible = MAX((NSUInteger)5, (NSUInteger)((_dialX1 - _dialX0) / 26) + 1); visible >= 5; visible--) {
+        r = [RTRadioDial rangeForCount:self.stations.count current:center visible:visible];
+        BOOL fits = YES;
+        for (NSUInteger i = 0; i < r.length && fits; i++) fits = [self nameWidth:self.stations[r.location + i]] <= NSWidth([self nameRect:i of:r.length]);
+        if (fits) break;
+    }
+    return r;
+}
+
+- (CGFloat)nameWidth:(NSString *)station
+{
+    if (!_widths) _widths = [NSMutableDictionary dictionary];
+    NSNumber *w = _widths[station];
+    if (!w) _widths[station] = w = @([self width:[RTRadioDial shortName:station] font:[self narrow:13 bold:NO]]);
+    return w.doubleValue;
 }
 
 - (CGFloat)xForSlot:(NSUInteger)slot of:(NSUInteger)count
@@ -156,7 +173,7 @@
     if (_big) {
         for (NSUInteger i = 0; i < r.length; i++) {
             NSRect n = [self nameRect:i of:r.length];
-            CGFloat w = MIN(NSWidth(n), [self width:[RTRadioDial shortName:self.stations[r.location + i]] font:[self narrow:12.5 bold:NO]] + 6);
+            CGFloat w = MIN(NSWidth(n), [self nameWidth:self.stations[r.location + i]]) + 6;
             if (NSPointInRect(p, NSMakeRect(NSMidX(n) - w / 2, NSMinY(n), w, NSHeight(n)))) return r.location + i;
         }
     }
@@ -508,9 +525,21 @@
         [g stroke];
     }
 
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:1 alpha:0.2] endingColor:[NSColor colorWithWhite:1 alpha:0]]
+        drawInRect:NSMakeRect(0, 0, _w, _h * 0.3) angle:90];   // legno lucido
+
     CGFloat radius = _big ? 20 : 10;
+    NSBezierPath *inner = [NSBezierPath bezierPathWithRoundedRect:_inset xRadius:radius yRadius:radius];
+    if (_big) {
+        // cornice a gradini: filo d'oro, poi un bordo più chiaro in basso che fa sembrare il pannello incassato
+        NSRect rim = NSInsetRect(_inset, -7, -7);
+        NSBezierPath *lip = [NSBezierPath bezierPathWithRoundedRect:rim xRadius:26 yRadius:26];
+        [[[NSGradient alloc] initWithStartingColor:[self color:@"lip1"] endingColor:[self color:@"lip2"]] drawInBezierPath:lip angle:90];
+        [self frame:NSInsetRect(rim, -1.5, -1.5) radius:27.5 width:1.5 color:[[self color:@"edge"] colorWithAlphaComponent:0.7]];
+        [self frame:rim radius:26 width:2.5 color:[self color:@"gold"]];
+    }
     [NSGraphicsContext saveGraphicsState];
-    [[NSBezierPath bezierPathWithRoundedRect:_inset xRadius:radius yRadius:radius] addClip];
+    [inner addClip];
     // tela intrecciata
     NSRect cloth = _big ? NSMakeRect(NSMinX(_inset), NSMinY(_inset), NSWidth(_inset), NSMinY(_glass) - NSMinY(_inset)) : _inset;
     [[self color:@"cloth2"] setFill];
@@ -526,41 +555,114 @@
     if (_big) {
         [[self color:@"glass"] setFill];
         NSRectFill(_glass);
-        [[self color:@"edge"] setFill];
-        NSRectFill(NSMakeRect(NSMinX(_inset), NSMaxY(_glass), NSWidth(_inset), 44));
+        // righe dorate ai lati della scala, dietro le manopole
+        NSColor *thread = [[self color:self.dark ? @"gold" : @"line"] colorWithAlphaComponent:0.55];
+        for (CGFloat y = NSMinY(_glass) + 10; y <= NSMinY(_glass) + 78; y += 8.5) {
+            [self line:NSMakePoint(NSMinX(_glass), y) to:NSMakePoint(NSMinX(_glass) + 78, y) width:1 color:thread];
+            [self line:NSMakePoint(NSMaxX(_glass) - 78, y) to:NSMakePoint(NSMaxX(_glass), y) width:1 color:thread];
+        }
+        [[self color:@"glass"] setFill];
+        for (int k = 0; k < 2; k++) {
+            NSPoint c = k ? _stationKnob : _volumeKnob;
+            [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(c.x - _knobR - 16, c.y - _knobR - 16, 2 * _knobR + 32, 2 * _knobR + 32)] fill];
+        }
+        // barra dorata a più fili tra la tela e il vetro
+        NSRect bar = NSMakeRect(NSMinX(_inset), NSMinY(_glass) - 9, NSWidth(_inset), 11);
+        NSColor *gold = [self color:@"gold"], *edge = [self color:@"edge"];
+        [[[NSGradient alloc] initWithColors:@[[gold blendedColorWithFraction:0.45 ofColor:edge], [gold blendedColorWithFraction:0.35 ofColor:NSColor.whiteColor],
+                                              gold, [gold blendedColorWithFraction:0.5 ofColor:edge]]] drawInRect:bar angle:90];
+        [[edge colorWithAlphaComponent:0.55] setFill];
+        for (NSNumber *y in @[@0, @3.5, @7, @10.2]) NSRectFillUsingOperation(NSMakeRect(NSMinX(bar), NSMinY(bar) + y.doubleValue, NSWidth(bar), 0.8), NSCompositingOperationSourceOver);
+        // la mensola dei tasti
+        NSRect shelf = NSMakeRect(NSMinX(_inset), NSMaxY(_glass), NSWidth(_inset), 44);
+        [[[NSGradient alloc] initWithStartingColor:[self color:@"lip1"] endingColor:[self color:@"lip2"]] drawInRect:shelf angle:90];
         [[self color:@"gold"] setFill];
-        NSRectFill(NSMakeRect(NSMinX(_inset), NSMinY(_glass) - 3, NSWidth(_inset), 4));
-        NSRectFill(NSMakeRect(NSMinX(_inset), NSMaxY(_glass) - 2, NSWidth(_inset), 3));
+        NSRectFill(NSMakeRect(NSMinX(shelf), NSMinY(shelf) - 1.5, NSWidth(shelf), 2));
+        [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:0 alpha:0.35] endingColor:[NSColor colorWithWhite:0 alpha:0]]
+            drawInRect:NSMakeRect(NSMinX(shelf), NSMinY(shelf) + 0.5, NSWidth(shelf), 8) angle:90];
     }
+    // l'ombra della cornice sulla tela
+    [[[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:0 alpha:0.4] endingColor:[NSColor colorWithWhite:0 alpha:0]]
+        drawInRect:NSMakeRect(NSMinX(_inset), NSMinY(_inset), NSWidth(_inset), _big ? 13 : 7) angle:90];
     [NSGraphicsContext restoreGraphicsState];
-    if (_big) [self frame:_inset radius:radius width:7 color:[self color:@"edge"]];
-    [self frame:_inset radius:radius width:2.5 color:[self color:@"gold"]];
+    [self frame:_inset radius:radius width:_big ? 1.5 : 2.5 color:[self color:_big ? @"edge" : @"gold"]];
 
-    NSBezierPath *plate = [NSBezierPath bezierPathWithRoundedRect:_plate xRadius:5 yRadius:5];
+    // copertina e targhetta poggiano sulla tela
+    [NSGraphicsContext saveGraphicsState];
+    NSShadow *shadow = [NSShadow new];
+    shadow.shadowColor = [NSColor colorWithWhite:0 alpha:0.45];
+    shadow.shadowBlurRadius = 5 * _scale;
+    shadow.shadowOffset = NSMakeSize(0, -2 * _scale);
+    [shadow set];
+    [[self color:@"gold"] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(_plate, -1.2, -1.2) xRadius:6 yRadius:6] fill];
+    NSRectFillUsingOperation(NSInsetRect(_cover, -2, -2), NSCompositingOperationSourceOver);
+    [NSGraphicsContext restoreGraphicsState];
     [[self color:@"glass"] setFill];
-    [plate fill];
+    [[NSBezierPath bezierPathWithRoundedRect:_plate xRadius:5 yRadius:5] fill];
     [self frame:_plate radius:5 width:2.5 color:[self color:@"gold"]];
-    if (_big) [self text:@"RadioTray" x:_w / 2 - 80 width:160 middle:_h - 19 font:[self narrow:17 bold:YES] color:[self color:@"badge"] align:NSTextAlignmentCenter];
+
+    if (_big) {
+        // il blocco d'avorio dei tasti, con le due alette
+        NSRect k = NSUnionRect(_keyRects[0], _keyRects[_keys.count - 1]);
+        CGFloat l = NSMinX(k) - 46, r = NSMaxX(k) + 46, t = NSMinY(k) - 5, b = NSMaxY(k) + 7;
+        NSBezierPath *block = [NSBezierPath bezierPath];
+        [block moveToPoint:NSMakePoint(l, t)];
+        [block lineToPoint:NSMakePoint(r, t)];
+        [block curveToPoint:NSMakePoint(r - 22, b) controlPoint1:NSMakePoint(r - 1, t + 20) controlPoint2:NSMakePoint(r - 8, b)];
+        [block lineToPoint:NSMakePoint(l + 22, b)];
+        [block curveToPoint:NSMakePoint(l, t) controlPoint1:NSMakePoint(l + 8, b) controlPoint2:NSMakePoint(l + 1, t + 20)];
+        [block closePath];
+        [[[NSGradient alloc] initWithStartingColor:[self color:@"knob1"] endingColor:[self color:@"knob2"]] drawInBezierPath:block angle:90];
+        [[[self color:@"edge"] colorWithAlphaComponent:0.8] setStroke];
+        block.lineWidth = 1;
+        [block stroke];
+        [self text:@"RadioTray" x:_w / 2 - 80 width:160 middle:_h - 19 font:[self narrow:17 bold:YES] color:[self color:@"badge"] align:NSTextAlignmentCenter];
+    }
 }
 
-- (void)drawKnob:(NSPoint)c angle:(double)degrees label:(NSString *)label
+/// ring: quante tacche della ghiera sono accese (0…1); negativa = ghiera senza valore.
+- (void)drawKnob:(NSPoint)c angle:(double)degrees ring:(double)ring label:(NSString *)label
 {
+    NSColor *gold = [self color:@"gold"], *edge = [self color:@"edge"];
+    if (_big) {
+        for (int i = 0; i <= 30; i++) {
+            double a = (135 + 9.0 * i) * M_PI / 180, from = _knobR + 6.5, to = _knobR + (i % 5 ? 10.5 : 13);
+            BOOL lit = ring >= 0 && i <= ring * 30 + 0.001;
+            [self line:NSMakePoint(c.x + cos(a) * from, c.y + sin(a) * from) to:NSMakePoint(c.x + cos(a) * to, c.y + sin(a) * to)
+                 width:lit ? 1.8 : 1.2 color:[self color:lit ? @"ink" : ring < 0 ? @"soft" : @"line"]];
+        }
+    }
     NSRect r = NSMakeRect(c.x - _knobR, c.y - _knobR, 2 * _knobR, 2 * _knobR);
-    [[self color:@"edge"] setFill];
-    [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, -5, -5)] fill];
-    [[self color:@"gold"] setFill];
-    [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, -3.5, -3.5)] fill];
+    [NSGraphicsContext saveGraphicsState];
+    NSShadow *shadow = [NSShadow new];
+    shadow.shadowColor = [NSColor colorWithWhite:0 alpha:0.5];
+    shadow.shadowBlurRadius = 4 * _scale;
+    shadow.shadowOffset = NSMakeSize(0, -2 * _scale);
+    [shadow set];
+    [edge setFill];
+    [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, -4, -4)] fill];
+    [NSGraphicsContext restoreGraphicsState];
+    // anello di metallo, corpo d'avorio e cappuccio appena incavato
+    [[[NSGradient alloc] initWithStartingColor:[gold blendedColorWithFraction:0.5 ofColor:NSColor.whiteColor] endingColor:[gold blendedColorWithFraction:0.45 ofColor:edge]]
+        drawInBezierPath:[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, -3, -3)] angle:90];
     [[[NSGradient alloc] initWithStartingColor:[self color:@"knob1"] endingColor:[self color:@"knob2"]]
         drawInBezierPath:[NSBezierPath bezierPathWithOvalInRect:r] relativeCenterPosition:NSMakePoint(-0.25, -0.4)];
+    CGFloat cap = _knobR * 0.36;
+    NSBezierPath *dish = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, cap, cap)];
+    [[[NSGradient alloc] initWithStartingColor:[self color:@"knob2"] endingColor:[self color:@"knob1"]] drawInBezierPath:dish angle:90];
+    [[[self color:@"key"] colorWithAlphaComponent:0.25] setStroke];
+    dish.lineWidth = 0.8;
+    [dish stroke];
     double a = degrees * M_PI / 180;
     NSBezierPath *mark = [NSBezierPath bezierPath];
     mark.lineWidth = _big ? 3 : 2;
     mark.lineCapStyle = NSRoundLineCapStyle;
-    [mark moveToPoint:NSMakePoint(c.x + cos(a) * _knobR * 0.45, c.y + sin(a) * _knobR * 0.45)];
-    [mark lineToPoint:NSMakePoint(c.x + cos(a) * _knobR * 0.86, c.y + sin(a) * _knobR * 0.86)];
-    [[self color:@"needle"] setStroke];
+    [mark moveToPoint:NSMakePoint(c.x + cos(a) * _knobR * 0.72, c.y + sin(a) * _knobR * 0.72)];
+    [mark lineToPoint:NSMakePoint(c.x + cos(a) * _knobR * 0.92, c.y + sin(a) * _knobR * 0.92)];
+    [[NSColor colorWithSRGBRed:0.78 green:0.18 blue:0.11 alpha:1] setStroke];   // sull'avorio, uguale nei due temi
     [mark stroke];
-    if (_big) [self text:label x:c.x - 45 width:90 middle:c.y + _knobR + 17 font:[self narrow:13 bold:NO] color:[self color:@"ink"] align:NSTextAlignmentCenter];
+    if (_big) [self text:label x:c.x - 45 width:90 middle:c.y + _knobR + 22 font:[self narrow:13 bold:NO] color:[self color:@"ink"] align:NSTextAlignmentCenter];
 }
 
 - (void)drawKeyIcon:(NSString *)key center:(NSPoint)c color:(NSColor *)color
@@ -601,7 +703,8 @@
 {
     NSRect first = _keyRects[0], last = _keyRects[_keys.count - 1];
     [[self color:@"edge"] setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(NSMinX(first) - 4, NSMinY(first) - 3, NSMaxX(last) - NSMinX(first) + 8, NSHeight(first) + 7)
+    CGFloat out = _big ? 2 : 4;
+    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(NSMinX(first) - out, NSMinY(first) - out + 1, NSMaxX(last) - NSMinX(first) + 2 * out, NSHeight(first) + 2 * out - 1)
                                      xRadius:4 yRadius:4] fill];
     NSGradient *ivory = [[NSGradient alloc] initWithColorsAndLocations:[self color:@"knob1"], 0.0, [self color:@"knob2"], 0.85, [self color:@"edge"], 1.0, nil];
     for (NSUInteger i = 0; i < _keys.count; i++) {
@@ -743,9 +846,9 @@
     [self drawPlate];
     if ([self dialVisible]) [self drawDial];
     if ([self scaleVisible]) [self drawScale];
-    [self drawKnob:_volumeKnob angle:135 + 2.7 * self.volume label:[NSString stringWithFormat:@"Volume %ld%%", (long)self.volume]];
+    [self drawKnob:_volumeKnob angle:135 + 2.7 * self.volume ring:self.volume / 100.0 label:[NSString stringWithFormat:@"Volume %ld%%", (long)self.volume]];
     if (_big) {
-        [self drawKnob:_stationKnob angle:_needle >= 0 ? 135 + 270 * _needle : 135 label:@"Stazioni"];
+        [self drawKnob:_stationKnob angle:_needle >= 0 ? 135 + 270 * _needle : 135 ring:-1 label:@"Stazioni"];
         BOOL update = self.updateTitle.length > 0;
         [self text:update ? self.updateTitle : self.version x:NSMinX(_updateRect) width:NSWidth(_updateRect) middle:NSMidY(_updateRect)
               font:update ? [self narrow:14 bold:YES] : [NSFont systemFontOfSize:10.5] color:[self color:@"badge"] align:NSTextAlignmentRight];
