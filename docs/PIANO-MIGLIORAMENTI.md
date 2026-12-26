@@ -113,5 +113,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 ## Da fare
 
 - 🚧 **78. App per Fire TV** (`firetv/`: prototipo 0.1 portato dall'iMac nel repository; 0.2: pagine aggiornate da sole dal sito, radio che continua se Android chiude la parte web, compilazione su GitHub, versione definitiva firmata con una chiave fuori dal repository; da provare sulla Fire TV)
+- 🚧 **79. Nuova grafica della pagina Oggi** (in cima la "scala parlante": le ore della giornata, le radio con i programmi ★ e la prima serata Rai, con la lancetta su adesso; sotto, tre colonne: Da ascoltare, Da guardare, In TV; proposta da approvare)
 
-Il prossimo punto nuovo è il 79 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).
+Il prossimo punto nuovo è l'80 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).

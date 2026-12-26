@@ -52,25 +52,55 @@ async function loadRadios() {
     rai: raiByName.has(r.name) ? raiByName.get(r.name) : (r.name.startsWith("Rai ") ? {} : null) }));
 }
 
+// --- la scala della giornata: le ore, le radio dei programmi ★ (o le prime quattro) e la prima serata Rai; la lancetta è adesso ---
+let dialHtml = "";
+function renderDial() {
+  const box = document.getElementById("dial"), now = rome();
+  const from = Math.max(0, Math.min(Math.floor(now.min / 60) - 1, 19)) * 60, span = 1440 - from;
+  const favs = new Set(load("preferiti", [])), isFav = (r, it) => favs.has(r.name + "|" + it.show.name);
+  const place = (s, e) => `--s:${((Math.max(s, from) - from) / span).toFixed(4)};--w:${((Math.min(e, 1440) - Math.max(s, from)) / span).toFixed(4)}`;
+  const item = (s, e, name, href, out, fav) => `<a class="${s <= now.min && now.min < e ? "on" : e <= now.min ? "past" : ""}${fav ? " fav" : ""}" style="${place(s, e)}"
+    href="${esc(href)}"${out ? ` target="_blank" rel="noopener"` : ""} title="${esc(name)}, ${hhmm(s)}–${hhmm(e)}"><b>${fav ? "★ " : ""}${esc(name)}</b><small>${hhmm(s)}</small></a>`;
+  const lane = (name, items, later) => items ? `<div class="lane${later ? " later" : ""}"><span class="st">${esc(name)}</span><div class="tr">${items}</div></div>` : "";
+  const mine = radios.filter(r => dayItems(r, now.day).some(it => isFav(r, it) && it.e > now.min));
+  // i notiziari di pochi minuti non ci starebbero
+  const radio = (mine.length ? mine.slice(0, 6) : radios.slice(0, 4)).map(r => lane(r.name, dayItems(r, now.day)
+    .filter(it => it.e > from && it.e - it.s >= 20).map(it => item(it.s, it.e, it.show.name, "../#cerca=" + encodeURIComponent(it.show.name), false, isFav(r, it))).join("")));
+  const tonight = (upcoming.prime || []).filter(e => e.date === now.day && /^\d/.test(e.hour));
+  const tv = [...new Set(tonight.map(e => e.channel))].map(c => lane(c, tonight.filter(e => e.channel === c)
+    .map(e => { const s = mins(e.hour); return item(s, Math.min(1440, s + Math.max(e.minutes || 0, 60)), e.name, e.link || "https://www.raiplay.it/guidatv", true, false); }).join(""), from < 18 * 60));
+  box.hidden = !radio.length && !tv.length;
+  const hours = Array.from({ length: span / 60 }, (_, i) => `<i style="--s:${(i * 60 / span).toFixed(4)}">${from / 60 + i}</i>`).join("");
+  const html = `<div class="scale" style="--h:${span / 60}"><div class="lane hours"><span class="st"></span><div class="tr">${hours}</div></div>${radio.join("")}${tv.join("")}
+    <div class="needle"><span></span></div></div>`;
+  if (html !== dialHtml) {   // si ridisegna solo quando cambia un programma, senza perdere lo scorrimento
+    const old = box.scrollLeft;
+    box.innerHTML = dialHtml = html;
+    box.scrollLeft = old;
+  }
+  box.style.setProperty("--now", ((now.min - from) / span).toFixed(4));
+}
+
 function renderRadio() {
   const box = document.getElementById("radio"), now = rome();
   if (!radios.length) { box.innerHTML = `<p class="hint">Palinsesti non disponibili.</p>`; return; }
+  const onAirOpen = !!box.querySelector("details[open]");
   const favs = new Set(load("preferiti", []));
   const mine = [];
   for (const r of radios) for (const it of dayItems(r, now.day)) if (favs.has(r.name + "|" + it.show.name) && it.e > now.min) mine.push({ r, it });
   mine.sort((a, b) => a.it.s - b.it.s);
   const rows = mine.slice(0, 12).map(({ r, it }) => {
     const live = it.s <= now.min;
-    return `<li class="${live ? "live" : ""}"><span class="when">${live ? "● in onda" : hhmm(it.s)}</span>
-      <span class="what"><b>${esc(it.show.name)}</b> <small>${esc(r.name)} · ${hhmm(it.s)}–${hhmm(it.e)}${live ? ` · mancano ${it.e - now.min} min` : ""}</small></span></li>`;
+    return `<li class="${live ? "live" : ""}"><span class="when">${live ? "in onda" : hhmm(it.s)}</span>
+      <span class="what"><b>${esc(it.show.name)}</b> <small>${esc(r.name)}, ${hhmm(it.s)}–${hhmm(it.e)}${live ? `, mancano ${it.e - now.min} min` : ""}</small></span></li>`;
   }).join("");
   const onAir = radios.map(r => {
     const cur = dayItems(r, now.day).find(i => i.s <= now.min && now.min < i.e);
     return cur ? `<li><span class="when">${esc(r.name)}</span><span class="what">${esc(cur.show.name)} <small>fino alle ${hhmm(cur.e)}</small></span></li>` : "";
   }).filter(Boolean).join("");
-  box.innerHTML = (rows ? `<h3>I tuoi programmi ★ di oggi</h3><ul class="list">${rows}</ul>`
+  box.innerHTML = (rows ? `<h4>I tuoi programmi di oggi</h4><ul class="list">${rows}</ul>`
       : `<p class="hint">${favs.size ? "Per oggi i tuoi programmi ★ sono finiti." : "Segna con ☆ i programmi che ti piacciono sul sito dei palinsesti: qui vedi quando vanno in onda oggi."}</p>`)
-    + `<details${rows ? "" : " open"}><summary>In onda adesso su tutte le radio</summary><ul class="list compact">${onAir}</ul></details>`;
+    + `<details${rows && !onAirOpen ? "" : " open"}><summary>In onda adesso su tutte le radio</summary><ul class="list compact">${onAir}</ul></details>`;
 }
 
 // --- podcast: da riprendere, coda, nuove puntate (dai dati del sito dei podcast) ---
@@ -98,9 +128,9 @@ function renderPodcasts() {
   const fresh = [...byId.values()].filter(x => x.e.date && now - new Date(x.e.date) < 3 * DAY && !done[x.e.id] && !pos[x.e.id])
     .sort((a, b) => new Date(b.e.date) - new Date(a.e.date)).slice(0, 8)
     .map(x => row(x, new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" }).format(new Date(x.e.date))));
-  box.innerHTML = [resume.length && `<h3>Da riprendere</h3><ul class="list">${resume.join("")}</ul>`,
-    queued.length && `<h3>Da ascoltare (${queue.length})</h3><ul class="list">${queued.join("")}</ul>`,
-    `<h3>Nuove puntate</h3>${fresh.length ? `<ul class="list">${fresh.join("")}</ul>` : `<p class="hint">Nessuna puntata nuova negli ultimi tre giorni.</p>`}`]
+  box.innerHTML = [resume.length && `<h4>Da riprendere</h4><ul class="list">${resume.join("")}</ul>`,
+    queued.length && `<h4>Da ascoltare (${queue.length})</h4><ul class="list">${queued.join("")}</ul>`,
+    `<h4>Nuove puntate</h4>${fresh.length ? `<ul class="list">${fresh.join("")}</ul>` : `<p class="hint">Nessuna puntata nuova negli ultimi tre giorni.</p>`}`]
     .filter(Boolean).join("");
 }
 
@@ -147,11 +177,11 @@ async function renderTv(kind, boxId) {
     if (n) next.push({ id, e: n });
   }));
   const row = x => `<li><span class="when"><a href="../serie/#t=${encodeURIComponent(x.id)}">${esc(catalog.titles[x.id].title)}</a></span>
-    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">▶ ${esc(epTitle(x.e))}</a></span></li>`;
+    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">${esc(epTitle(x.e))}</a></span></li>`;
   const order = id => ids.indexOf(id);
   next.sort((a, b) => order(a.id) - order(b.id));
-  box.innerHTML = (fresh.length ? `<h3>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h3><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
-    + `<h3>${kind === "serie" ? "Prossimi da vedere" : "Prossime da vedere"}</h3>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
+  box.innerHTML = (fresh.length ? `<h4>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h4><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
+    + `<h4>${kind === "serie" ? "Prossimi da vedere" : "Prossime da vedere"}</h4>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
 }
 
 // --- in arrivo: la prima serata della settimana su Rai 1, 2 e 3 (guida TV di RaiPlay) e le notizie sulle fiction ---
@@ -184,9 +214,9 @@ function renderUpcoming() {
       const name = fid ? `<a href="../film/#f=${encodeURIComponent(fid)}">${esc(e.name)}</a>`
                  : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
       return `<li><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
-        <span class="what">🎬 ${name} <small>· film${e.minutes ? " · " + e.minutes + " min" : ""}${fid ? " · italiano, anche su RaiPlay" : ""}</small></span></li>`;
+        <span class="what">${name} <small>Film${e.minutes ? " di " + e.minutes + " minuti" : ""}${fid ? ", italiano, anche su RaiPlay" : ""}</small></span></li>`;
     }
-    const what = e.episode && !/^puntata del/i.test(e.episode) && e.episode !== e.name ? ` <small>· ${esc(e.episode)}</small>` : "";
+    const what = e.episode && !/^puntata del/i.test(e.episode) && e.episode !== e.name ? ` <small>${esc(e.episode)}</small>` : "";
     const name = e.program && catalog.titles[e.program] ? `<a href="../serie/#t=${encodeURIComponent(e.program)}">${esc(e.name)}</a>`
                : e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
     return `<li class="${mine(e.program) ? "live" : ""}"><span class="when">${esc(e.channel)} ${esc(e.hour)}</span>
@@ -196,14 +226,16 @@ function renderUpcoming() {
   const yours = prime.filter(e => mine(e.program));
   const filmsWeek = prime.filter(isFilmEv);
   const days = [...new Set(prime.map(e => e.date))].slice(0, 4);
+  const dayList = d => `<h4>${esc(dayName(d, today))}</h4><ul class="list">${prime.filter(e => e.date === d).map(line).join("")}</ul>`;
+  const daysOpen = !!box.querySelector("details[open]");
   const news = (upcoming.news || []).slice(0, 5).map(n => `<li><span class="when">${n.date ? esc(new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(n.date))) : ""}</span>
     <span class="what"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a></span></li>`).join("");
   const withDay = e => ({ ...e, hour: shortDay(e.date, today) + " " + e.hour });
-  box.innerHTML = (yours.length ? `<h3>Le tue serie e i tuoi programmi</h3><ul class="list">${yours.map(e => line(withDay(e))).join("")}</ul>` : "")
-    + (filmsWeek.length ? `<h3>🎬 Film in prima serata</h3><ul class="list">${filmsWeek.map(e => line(withDay(e))).join("")}</ul>` : "")
-    + (days.length ? days.map(d => `<h3>${esc(dayName(d, today))}, prima serata</h3><ul class="list">${prime.filter(e => e.date === d).map(line).join("")}</ul>`).join("")
+  box.innerHTML = (yours.length ? `<h4>Le tue serie e i tuoi programmi</h4><ul class="list">${yours.map(e => line(withDay(e))).join("")}</ul>` : "")
+    + (filmsWeek.length ? `<h4>I film della settimana</h4><ul class="list">${filmsWeek.map(e => line(withDay(e))).join("")}</ul>` : "")
+    + (days.length ? days.slice(0, 2).map(dayList).join("") + (days.length > 2 ? `<details${daysOpen ? " open" : ""}><summary>I giorni dopo</summary>${days.slice(2).map(dayList).join("")}</details>` : "")
                    : `<p class="hint">Guida TV non disponibile.</p>`)
-    + (news ? `<h3>Notizie sulle fiction <small>(TV Sorrisi e Canzoni)</small></h3><ul class="list">${news}</ul>` : "");
+    + (news ? `<h4>Notizie sulle fiction, da TV Sorrisi e Canzoni</h4><ul class="list">${news}</ul>` : "");
 }
 
 // --- film: i preferiti ancora da vedere e quelli appena arrivati su RaiPlay (dal sito dei film) ---
@@ -213,7 +245,7 @@ async function renderFilms() {
   const fav = load("fm-fav", {}), seen = load("fm-seen", {});
   const isSeen = id => !!(seen[id] && seen[id].on);
   const row = (id, note) => `<li><span class="when">${esc(note)}</span><span class="what"><a href="../film/#f=${encodeURIComponent(id)}">${esc(F[id].title)}</a>
-    <small>${esc([F[id].year, F[id].minutes ? F[id].minutes + " min" : "", F[id].genres && F[id].genres[0]].filter(Boolean).join(" · "))}</small></span></li>`;
+    <small>${esc([F[id].year, F[id].minutes ? F[id].minutes + " min" : "", F[id].genres && F[id].genres[0]].filter(Boolean).join(", "))}</small></span></li>`;
   const todo = Object.keys(fav).filter(id => fav[id].on && F[id] && !isSeen(id)).sort((a, b) => fav[b].t - fav[a].t);
   const today = new Date(rome().day + "T00:00:00Z");
   const ago = id => Math.round((today - new Date(added[id] + "T00:00:00Z")) / DAY);
@@ -227,11 +259,11 @@ async function renderFilms() {
     const hay = " " + pkey(F[id].direction + " , " + F[id].actors) + " ";
     return { id, who: people.filter(p => p.words.every(w => hay.includes(" " + w + " "))).map(p => p.name) };
   }).filter(x => x.who.length).sort((a, b) => added[b.id].localeCompare(added[a.id])) : [];
-  box.innerHTML = (theirs.length ? `<h3>Dei registi e attori che segui (${theirs.length})</h3><ul class="list">${theirs.slice(0, 6).map(x => row(x.id, "con " + x.who.join(", "))).join("")}</ul>` : "")
-    + `<h3>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h3>`
+  box.innerHTML = (theirs.length ? `<h4>Dei registi e attori che segui (${theirs.length})</h4><ul class="list">${theirs.slice(0, 6).map(x => row(x.id, "con " + x.who.join(", "))).join("")}</ul>` : "")
+    + `<h4>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h4>`
     + (fresh.length ? `<ul class="list">${fresh.slice(0, 8).map(id => row(id, when(id))).join("")}</ul>` : `<p class="hint">Nessun film italiano nuovo negli ultimi sette giorni.</p>`)
-    + `<h3>I tuoi preferiti da vedere${todo.length ? ` (${todo.length})` : ""}</h3>`
-    + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "★ da vedere")).join("")}</ul>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);
+    + `<h4>I tuoi preferiti da vedere${todo.length ? ` (${todo.length})` : ""}</h4>`
+    + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "da vedere")).join("")}</ul>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);
 }
 
 // --- ricerca unica: radio e programmi, podcast e puntate, serie e programmi TV ---
@@ -472,12 +504,16 @@ async function renderProblems() {
   if (auto && load("bak-auto-error", "")) out.push("copia automatica non riuscita");
   if (!auto) { const last = load("bak-last", ""); if (!last || late(last, 30 * 24)) out.push("copia di sicurezza da fare"); }
   box.hidden = !out.length;
-  box.innerHTML = out.length ? `⚠️ ${out.length === 1 ? "Una cosa" : out.length + " cose"} da controllare: ${esc(out.join(", "))} · <a href="../stato/">apri lo stato dei siti →</a>` : "";
+  box.innerHTML = out.length ? `⚠️ ${out.length === 1 ? "Una cosa" : out.length + " cose"} da controllare: ${esc(out.join(", "))}. <a href="../stato/">Apri lo stato dei siti</a>` : "";
 }
 
 // --- avvio ---
 function tick() {
-  document.getElementById("clock").textContent = rome().hhmm;
+  const now = rome();
+  document.getElementById("clock").textContent = now.hhmm;
+  const date = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(now.day + "T12:00:00Z"));
+  document.getElementById("date").textContent = date[0].toUpperCase() + date.slice(1);
+  renderDial();
   renderRadio();
   renderPodcasts();
 }
@@ -507,6 +543,6 @@ async function start() {
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); renderFilms(); renderProblems(); } });
-  setInterval(() => loadUpcoming().then(renderUpcoming), 60 * 60000);
+  setInterval(() => loadUpcoming().then(() => { renderUpcoming(); renderDial(); }), 60 * 60000);
 }
 start();

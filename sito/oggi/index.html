@@ -13,7 +13,7 @@
   <script src="../tv.js"></script>
   <link rel="stylesheet" href="oggi.css">
 </head>
-<body>
+<body class="giornata">
   <header class="top">
     <div class="brand">
       <h1>Oggi</h1>
@@ -22,51 +22,66 @@
       <a class="other" href="../serie/">📺 Serie TV</a>
       <a class="other" href="../film/">🎬 Film</a>
       <a class="other" href="../stato/" title="Quando sono stati aggiornati i dati e se la sincronizzazione funziona">🩺 Stato</a>
-      <span class="clock" id="clock" aria-live="polite"></span>
     </div>
   </header>
 
-  <p id="problems" class="problems" hidden role="status"></p>
-  <div class="finder">
-    <input id="find" type="search" placeholder="Cerca radio e programmi, podcast e puntate, serie, programmi TV e film" autocomplete="off" aria-label="Cerca in tutti i siti">
+  <div class="wrap">
+    <p id="problems" class="problems" hidden role="status"></p>
+    <div class="dayhead">
+      <p class="date" id="date"></p>
+      <p class="clock" id="clock"></p>
+    </div>
+    <section id="dial" class="dial" aria-label="La giornata ora per ora" hidden></section>
+    <div class="finder">
+      <input id="find" type="search" placeholder="Cerca radio, podcast, serie e film" autocomplete="off" aria-label="Cerca in tutti i siti">
+    </div>
+    <section id="found" class="box found" hidden aria-live="polite"></section>
   </div>
-  <section id="found" class="box found" hidden aria-live="polite"></section>
 
   <main id="today">
-    <section class="box" aria-labelledby="hRadio">
-      <h2 id="hRadio">📻 Radio <a class="more" href="../">tutte le radio →</a></h2>
-      <div id="radio"><p class="hint">Caricamento…</p></div>
-    </section>
-    <section class="box" aria-labelledby="hPod">
-      <h2 id="hPod">🎧 Podcast <a class="more" href="../podcast/">apri i podcast →</a></h2>
-      <div id="pod"><p class="hint">Caricamento…</p></div>
-    </section>
-    <section class="box" aria-labelledby="hNext">
-      <h2 id="hNext">📅 In arrivo su Rai <a class="more" href="https://www.raiplay.it/guidatv" target="_blank" rel="noopener">guida TV →</a></h2>
-      <div id="next"><p class="hint">Caricamento…</p></div>
-    </section>
-    <section class="box" aria-labelledby="hTv">
-      <h2 id="hTv">📺 Serie TV <a class="more" href="../serie/">apri le serie →</a></h2>
-      <div id="tv"><p class="hint">Caricamento…</p></div>
-    </section>
-    <section class="box" aria-labelledby="hProg">
-      <h2 id="hProg">🎙 Programmi TV <a class="more" href="../serie/">apri i programmi →</a></h2>
-      <div id="prog"><p class="hint">Caricamento…</p></div>
-    </section>
-    <section class="box" aria-labelledby="hFilm">
-      <h2 id="hFilm">🎬 Film italiani <a class="more" href="../film/">apri i film →</a></h2>
-      <div id="film"><p class="hint">Caricamento…</p></div>
-    </section>
+    <div class="col">
+      <h2>Da ascoltare</h2>
+      <section aria-labelledby="hRadio">
+        <h3 id="hRadio">Radio <a class="more" href="../">Tutte le radio</a></h3>
+        <div id="radio"><p class="hint">Caricamento…</p></div>
+      </section>
+      <section aria-labelledby="hPod">
+        <h3 id="hPod">Podcast <a class="more" href="../podcast/">Tutti i podcast</a></h3>
+        <div id="pod"><p class="hint">Caricamento…</p></div>
+      </section>
+    </div>
+    <div class="col">
+      <h2>Da guardare</h2>
+      <section aria-labelledby="hTv">
+        <h3 id="hTv">Serie TV <a class="more" href="../serie/">Tutte le serie</a></h3>
+        <div id="tv"><p class="hint">Caricamento…</p></div>
+      </section>
+      <section aria-labelledby="hProg">
+        <h3 id="hProg">Programmi TV <a class="more" href="../serie/">Tutti i programmi</a></h3>
+        <div id="prog"><p class="hint">Caricamento…</p></div>
+      </section>
+      <section aria-labelledby="hFilm">
+        <h3 id="hFilm">Film italiani <a class="more" href="../film/">Tutti i film</a></h3>
+        <div id="film"><p class="hint">Caricamento…</p></div>
+      </section>
+    </div>
+    <div class="col">
+      <h2>In TV</h2>
+      <section aria-labelledby="hNext">
+        <h3 id="hNext">Prima serata su Rai 1, 2 e 3 <a class="more" href="https://www.raiplay.it/guidatv" target="_blank" rel="noopener">Guida TV</a></h3>
+        <div id="next"><p class="hint">Caricamento…</p></div>
+      </section>
+    </div>
   </main>
 
   <section class="box backup" id="copia" aria-labelledby="hBak">
-    <h2 id="hBak">💾 Copia di sicurezza</h2>
+    <h2 id="hBak">Copia di sicurezza</h2>
     <p class="hint">Salva in un file tutto quello che hai segnato sui quattro siti in questo browser (programmi ★, brani, avvisi, podcast,
       serie seguite, preferite e viste, film preferiti e visti, impostazioni) e ricaricalo qui, anche su un altro computer o browser. La chiave di GitHub non
       viene salvata.</p>
     <div class="bakrow">
-      <button type="button" id="bakSave">⬇ Scarica la copia</button>
-      <button type="button" id="bakLoad">⬆ Ricarica da file…</button>
+      <button type="button" id="bakSave">Scarica la copia</button>
+      <button type="button" id="bakLoad">Ricarica da file…</button>
       <input type="file" id="bakFile" accept=".json,application/json" hidden>
       <span id="bakMsg" class="hint" role="status"></span>
     </div>

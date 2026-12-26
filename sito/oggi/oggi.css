@@ -38,3 +38,77 @@ main[hidden], .box[hidden] { display: none; }
 .bakauto { margin: 10px 0 0; }
 .bakauto button { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; margin-left: 4px; }
 .bakauto .list { margin-top: 8px; } .bakauto .list button { margin-left: 6px; }
+
+/* --- la pagina Oggi (body.giornata): le regole qui sopra valgono anche per la pagina Stato ---
+   L'idea è la "scala parlante" delle vecchie radio: il vetro illuminato con le stazioni e la lancetta su adesso.
+   Il color paglia è solo del vetro, il rosso solo della lancetta e di quello che è in onda. */
+.giornata {
+  --ink: #17352b; --glass: #f3e7a6; --glass-line: #b9a95c; --glass-soft: #6a6130; --needle: #c62f1d;
+  --narrow: "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Bahnschrift", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  .giornata { --ink: #f4e6a8; --glass: #37320f; --glass-line: #8c7f3a; --glass-soft: #c9bb77; --needle: #ff6a55; }
+}
+.giornata .wrap, .giornata > .backup { max-width: 1400px; margin: 0 auto; padding: 0 16px; }
+.giornata .problems { margin: 16px 0 0; }
+.giornata .dayhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 24px; margin: 20px 0 10px; }
+.giornata .dayhead p { margin: 0; font: 600 clamp(32px, 5vw, 52px)/1.05 var(--narrow); font-stretch: condensed; color: var(--text); }
+.giornata .dayhead .clock { color: var(--needle); font-variant-numeric: tabular-nums; }
+
+/* la scala */
+.dial { background: var(--glass); color: var(--ink); border-radius: 4px; overflow-x: auto; overscroll-behavior-x: contain; margin-bottom: 16px; }
+.dial .scale { --st: 128px; position: relative; min-width: max(100%, calc(var(--st) + var(--h) * 104px)); padding-bottom: 8px; }
+.dial .lane { display: grid; grid-template-columns: var(--st) minmax(0, 1fr); }
+.dial .st { position: sticky; left: 0; z-index: 3; background: var(--glass); padding: 0 8px 0 14px; font: 600 16px/1.05 var(--narrow); font-stretch: condensed;
+  display: flex; align-items: center; }
+.dial .tr { position: relative; height: 44px; margin-right: 14px; border-bottom: 1px solid var(--glass-line); }
+.dial .hours .tr { height: 34px; border-bottom-width: 2px; border-color: var(--ink);
+  background: repeating-linear-gradient(90deg, var(--glass-line) 0 1px, transparent 1px calc(100% / var(--h) / 4)) left bottom / 100% 7px no-repeat; }
+.dial .hours i { position: absolute; left: calc(var(--s) * 100%); bottom: 0; height: 100%; padding: 4px 0 0 5px; border-left: 2px solid var(--ink); font: 600 17px/1 var(--narrow); font-stretch: condensed; }
+.dial .tr a { position: absolute; left: calc(var(--s) * 100%); width: calc(var(--w) * 100%); top: 0; bottom: 0; padding: 5px 6px 0 6px; overflow: hidden;
+  border-left: 2px solid var(--glass-line); color: var(--ink); text-decoration: none; line-height: 1.15; }
+.dial b, .dial small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial b { font-weight: 400; font-size: 14px; }
+.dial small { font-size: 12px; color: var(--glass-soft); font-variant-numeric: tabular-nums; }
+.dial .on { border-color: var(--needle); } .dial .on b, .dial .fav b { font-weight: 700; }
+.dial .tr .past { color: var(--glass-soft); }
+.dial .tr a:hover b { text-decoration: underline; }
+.dial a:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.dial .needle { position: absolute; z-index: 2; inset: 0 14px 0 var(--st); pointer-events: none; }
+.dial .needle span { position: absolute; left: calc(var(--now) * 100%); top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--needle); }
+
+/* le tre colonne */
+.giornata main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 40px; padding-top: 8px; }
+.giornata .col { min-width: 0; }
+.giornata .col > h2, .giornata .backup h2 { font: 600 28px/1.1 var(--narrow); font-stretch: condensed; margin: 0; padding: 10px 0 8px; border-top: 3px solid var(--text); }
+.giornata .col section + section { margin-top: 26px; }
+.giornata h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; margin: 4px 0 6px; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.giornata h3 .more { font-size: 14px; font-weight: 400; }
+.giornata h4 { margin: 14px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.giornata .col .list { gap: 0; }
+.giornata .col .list li { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.giornata .col .list li:last-child { border-bottom: 0; }
+.giornata .col .list .when { font-size: 13px; white-space: normal; font-variant-numeric: tabular-nums; }
+.giornata .col .list small { display: block; font-size: 13px; }
+.giornata .col .list .what a:hover { text-decoration: underline; }
+.giornata .col .list li.live .when { color: var(--needle); }
+.giornata .col .list.compact li { padding: 5px 0; }
+.giornata .col .list.compact small { display: inline; }
+.giornata details summary { font-size: 14px; color: var(--accent); }
+.giornata .finder { margin: 0 0 20px; }
+.giornata .finder input { border-radius: 4px; border-color: var(--muted); }
+.giornata .backup { background: none; border: 0; border-radius: 0; margin-top: 24px; }
+.giornata .backup .hint { max-width: 75ch; font-size: 14px; }
+@media (max-width: 1080px) {
+  .giornata main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .giornata .col:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  .giornata main { grid-template-columns: minmax(0, 1fr); }
+  .giornata .brand { flex-wrap: wrap; gap: 4px 12px; }
+  .dial .scale { --st: 88px; }
+  .dial .st { font-size: 14px; padding-left: 10px; }
+  .dial .later { display: none; }   /* sul telefono la prima serata sarebbe fuori dallo schermo: c'è l'elenco sotto */
+}
+html.tv .dial b { font-size: 16px; } html.tv .dial small { font-size: 14px; }
+html.tv .dial .tr a:focus { outline-offset: -4px; }
