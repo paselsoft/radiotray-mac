@@ -42,7 +42,6 @@ jobs:
           # pagina "Oggi": radio, podcast e serie insieme (solo pagine, legge i dati degli altri siti)
           mkdir -p _site/oggi
           cp sito/oggi/index.html sito/oggi/oggi.js sito/oggi/oggi.css sito/oggi/manifest.webmanifest _site/oggi/
-          python3 sito/oggi/inarrivo.py _site/oggi/inarrivo.json || echo '{"prime": [], "news": []}' > _site/oggi/inarrivo.json
           # sito delle serie TV: il catalogo di RaiPlay si rilegge quando quello pubblicato ha più di 20 ore (cioè una volta
           # al giorno, anche se GitHub ritarda o salta qualche esecuzione oraria) o quando cambia il sito; le altre ore si
           # tiene quello già pubblicato (lo rifà subito solo un push, cioè un cambio del sito)
@@ -55,6 +54,8 @@ jobs:
               || curl -sfo _site/serie/catalogo.json https://paselsoft.github.io/radiotray-mac/serie/catalogo.json \
               || echo '{"fasce": [], "titles": {}}' > _site/serie/catalogo.json
           fi
+          # dopo il catalogo delle serie: per ogni titolo servono le messe in onda e le notizie
+          python3 sito/oggi/inarrivo.py _site/oggi/inarrivo.json _site/serie/catalogo.json || echo '{"prime": [], "news": []}' > _site/oggi/inarrivo.json
           # pagina "Stato dei siti": solo pagine, legge i dati degli altri siti e GitHub
           mkdir -p _site/stato
           cp sito/stato/index.html sito/stato/stato.js sito/stato/stato.css sito/stato/manifest.webmanifest _site/stato/

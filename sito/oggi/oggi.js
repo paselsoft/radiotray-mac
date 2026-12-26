@@ -200,6 +200,19 @@ const dayName = (iso, today) => {
 // "stasera", "domani", "mar 15"
 const shortDay = (iso, today) => iso === today ? "stasera" : dayName(iso, today) === "Domani" ? "domani"
   : new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z")).replace(".", "");
+const newsDate = d => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Rome" }).format(new Date(d));
+function renderNews(list, following) {
+  const box = document.getElementById("news"), open = !!box.querySelector("details[open]");
+  document.getElementById("newsBox").hidden = !following;
+  const row = n => `<li><span class="when">${esc(newsDate(n.date))}</span><span class="what"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+    <small>${esc(n.names.join(", "))}, da ${esc(n.source)}</small></span></li>`;
+  // prima la notizia più recente di ogni titolo, poi le altre: una soap quotidiana riempirebbe l'elenco da sola
+  const seen = new Set(), isFirst = n => n.names.some(x => !seen.has(x)) && (n.names.forEach(x => seen.add(x)), true);
+  const first = list.filter(isFirst).slice(0, 5), rest = list.filter(n => !first.includes(n)).slice(0, 20);
+  box.innerHTML = !list.length ? `<p class="hint">Nessuna notizia negli ultimi tre mesi sulle serie e sui programmi che segui o che hai tra i preferiti.</p>`
+    : `<ul class="list">${first.map(row).join("")}</ul>`
+      + (rest.length ? `<details${open ? " open" : ""}><summary>${rest.length === 1 ? "Un'altra notizia" : `Altre ${rest.length} notizie`}</summary><ul class="list">${rest.map(row).join("")}</ul></details>` : "");
+}
 function renderUpcoming() {
   const box = document.getElementById("next"), today = rome().day;
   const follow = load("tv-follow", {}), fav = load("tv-fav", {});
@@ -225,15 +238,32 @@ function renderUpcoming() {
       <span class="what">${mine(e.program) ? `<span class="st1">★</span> ` : ""}${name}${what}</span></li>`;
   };
   // in cima, se ci sono, le serie e i programmi che segui o che hai tra i preferiti
-  const yours = prime.filter(e => mine(e.program));
+  // la prossima messa in onda di ognuno, a qualsiasi ora, e quante altre ce ne sono in settimana
+  const now = rome(), yours = new Map();
+  for (const a of [...(upcoming.airings || [])].sort((x, y) => (x.date + x.hour).localeCompare(y.date + y.hour))) {
+    const s = mins(a.hour), end = s + (a.minutes || 30);
+    if (!mine(a.id) || !catalog.titles[a.id] || a.date < today || (a.date === today && end <= now.min)) continue;
+    if (!yours.has(a.id)) yours.set(a.id, { ...a, live: a.date === today && s <= now.min, more: 0, last: a.date + a.episode });
+    else if (yours.get(a.id).last !== a.date + a.episode) {   // la stessa puntata spezzata dal telegiornale conta una volta
+      yours.get(a.id).more++;
+      yours.get(a.id).last = a.date + a.episode;
+    }
+  }
+  const mineLine = a => `<li class="${a.live ? "live" : ""}"><span class="when">${esc(a.channel)} ${a.live ? "in onda" : esc(shortDay(a.date, today) + " " + a.hour)}</span>
+    <span class="what"><span class="st1">★</span> <a href="../serie/#t=${encodeURIComponent(a.id)}">${esc(catalog.titles[a.id].title)}</a>
+    <small>${esc([a.episode, a.more ? (a.more === 1 ? "un'altra volta" : `altre ${a.more} volte`) + " in settimana" : ""].filter(Boolean).join("; "))}</small></span></li>`;
+  // le notizie sui titoli che segui; le altre restano sotto "Notizie sulle fiction"
+  const about = (upcoming.about || []).map(n => ({ ...n, names: n.ids.filter(id => mine(id) && catalog.titles[id]).map(id => catalog.titles[id].title) })).filter(n => n.names.length);
+  renderNews(about, Object.keys(catalog.titles).some(mine));
+  const shown = new Set(about.map(n => n.link));
   const filmsWeek = prime.filter(isFilmEv);
   const days = [...new Set(prime.map(e => e.date))].slice(0, 4);
   const dayList = d => `<h4>${esc(dayName(d, today))}</h4><ul class="list">${prime.filter(e => e.date === d).map(line).join("")}</ul>`;
   const daysOpen = !!box.querySelector("details[open]");
-  const news = (upcoming.news || []).slice(0, 5).map(n => `<li><span class="when">${n.date ? esc(new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(n.date))) : ""}</span>
+  const news = (upcoming.news || []).filter(n => !shown.has(n.link)).slice(0, 5).map(n => `<li><span class="when">${n.date ? esc(new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(new Date(n.date))) : ""}</span>
     <span class="what"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a></span></li>`).join("");
   const withDay = e => ({ ...e, hour: shortDay(e.date, today) + " " + e.hour });
-  box.innerHTML = (yours.length ? `<h4>Le tue serie e i tuoi programmi</h4><ul class="list">${yours.map(e => line(withDay(e))).join("")}</ul>` : "")
+  box.innerHTML = (yours.size ? `<h4>Le tue serie e i tuoi programmi, a tutte le ore</h4><ul class="list">${[...yours.values()].map(mineLine).join("")}</ul>` : "")
     + (filmsWeek.length ? `<h4>I film della settimana</h4><ul class="list">${filmsWeek.map(e => line(withDay(e))).join("")}</ul>` : "")
     + (days.length ? days.slice(0, 2).map(dayList).join("") + (days.length > 2 ? `<details${daysOpen ? " open" : ""}><summary>I giorni dopo</summary>${days.slice(2).map(dayList).join("")}</details>` : "")
                    : `<p class="hint">Guida TV non disponibile.</p>`)
@@ -545,6 +575,7 @@ async function start() {
   setInterval(renderSeries, 30 * 60000);
   // tornando sulla pagina (per esempio dopo aver segnato qualcosa su un altro sito) si ridisegna tutto
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderUpcoming(); renderSeries(); renderFilms(); renderProblems(); } });
+  setInterval(renderUpcoming, 5 * 60000);   // "in onda" e le messe in onda già passate
   setInterval(() => loadUpcoming().then(() => { renderUpcoming(); renderDial(); }), 60 * 60000);
 }
 start();

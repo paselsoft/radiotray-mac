@@ -116,5 +116,6 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 - [x] **79. Nuova grafica della pagina Oggi** (in cima la "scala parlante": le ore della giornata, le radio con i programmi ★ e la prima serata Rai, con la lancetta su adesso; sotto, tre colonne: Da ascoltare, Da guardare, In TV)
 - [x] **80. Nuova grafica dei Palinsesti** (In onda senza riquadri, con una scala in piccolo per ogni programma e la radio in ascolto illuminata; Palinsesto del giorno come scala parlante di tutte le radio, con i notiziari brevi ridotti a tacche; Settimana, Cerca e Brani con lo stesso stile; pagina Oggi: prima serata scelta tra i programmi di almeno 45 minuti, rosso solo per quello che è in onda, nomi non ripetuti)
 - [x] **81. Nuova grafica di Serie TV, Film, Podcast e Stato** (stesso stile di Oggi e Palinsesti: locandine senza riquadri, titoli condensati, elenchi con righe sottili; nei podcast la scala con la lancetta per le puntate iniziate e la puntata in ascolto illuminata; lettore in basso allineato al contenuto)
+- 🚧 **82. Novità sulle serie seguite** (pagina Oggi: notizie degli ultimi tre mesi da TV Sorrisi e Canzoni, TVBlog e DavideMaggio sulle serie e sui programmi seguiti o preferiti, e la loro prossima messa in onda su Rai 1, 2 e 3 a qualsiasi ora; `inarrivo.py` raccoglie i dati per tutto il catalogo, la scelta resta nel browser)
 
-Il prossimo punto nuovo è l'82 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).
+Il prossimo punto nuovo è l'83 (i numeri 7, 17 e 38, tolti dal piano, non si riusano).
