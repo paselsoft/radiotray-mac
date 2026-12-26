@@ -524,8 +524,8 @@ function setupPlayer() {
   audio.addEventListener("ended", () => { if (player.episode) { save("pos:" + player.episode.url, 0); updatePlayerInfo("Puntata finita"); } });
   if ("mediaSession" in navigator) {
     try {
-      navigator.mediaSession.setActionHandler("seekbackward", () => seekBy(-30));
-      navigator.mediaSession.setActionHandler("seekforward", () => seekBy(30));
+      navigator.mediaSession.setActionHandler("seekbackward", () => player.episode || !window.RADIOTRAY_TV ? seekBy(-30) : stepRadio(-1));
+      navigator.mediaSession.setActionHandler("seekforward", () => player.episode || !window.RADIOTRAY_TV ? seekBy(30) : stepRadio(1));
     } catch (e) { /* non tutti i browser */ }
   }
   document.getElementById("pSleep").addEventListener("click", cycleSleep);
@@ -630,9 +630,10 @@ function cycleSleep() {
   if (sleep.minutes) sleep.timer = setInterval(sleepTick, 15000);
   sleepTick();
 }
+const SLEEP_ICON = window.RADIOTRAY_TV ? "🌙" : "⏾";   // la Fire TV non ha il disegno di ⏾
 function sleepTick() {
   const b = document.getElementById("pSleep");
-  if (!sleep.until) { b.textContent = "⏾"; b.classList.remove("on"); b.title = "Timer di spegnimento: spento (clic: 15 minuti)"; return; }
+  if (!sleep.until) { b.textContent = SLEEP_ICON; b.classList.remove("on"); b.title = "Timer di spegnimento: spento (clic: 15 minuti)"; return; }
   const left = Math.ceil((sleep.until - Date.now()) / 60000);
   if (left <= 0) {
     sleep.minutes = 0; sleep.until = 0; clearInterval(sleep.timer);
@@ -641,7 +642,7 @@ function sleepTick() {
     sleepTick();
     return;
   }
-  b.textContent = "⏾ " + left + "′";
+  b.textContent = SLEEP_ICON + " " + left + "′";
   b.classList.add("on");
   b.title = `Si spegne tra ${left} minuti (clic: cambia, dopo ${SLEEP_STEPS[SLEEP_STEPS.length - 1]} si toglie)`;
 }
@@ -866,6 +867,7 @@ function renderTracks() {
 function setupKeys() {
   document.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (window.RADIOTRAY_TV && e.key.startsWith("Arrow")) return;   // sulla TV le frecce spostano la selezione
     if (e.target.closest("select, textarea, [contenteditable]") || (e.target.closest("input") && e.target.id !== "pVol")) return;
     if (e.target.closest("button") && e.key === " ") return;   // lo spazio su un pulsante lo preme
     const audio = document.getElementById("audio");
@@ -881,14 +883,17 @@ function setupKeys() {
     } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && player.episode) {
       e.preventDefault(); seekBy(e.key === "ArrowRight" ? 30 : -30);
     } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      const list = radios.filter(r => r.stream);
-      if (!list.length) return;
-      e.preventDefault();
-      const i = list.findIndex(r => r.name === player.radio);
-      const k = i < 0 ? (e.key === "ArrowRight" ? 0 : list.length - 1) : (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
-      listenTo(list[k].name);
+      if (stepRadio(e.key === "ArrowRight" ? 1 : -1)) e.preventDefault();
     }
   });
+}
+// radio successiva (1) o precedente (-1)
+function stepRadio(dir) {
+  const list = radios.filter(r => r.stream);
+  if (!list.length) return false;
+  const i = list.findIndex(r => r.name === player.radio);
+  listenTo(list[i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length].name);
+  return true;
 }
 
 // --- 5. avvisi dei programmi segnati con ★ (notifiche del browser, con il sito aperto) ---

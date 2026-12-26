@@ -333,7 +333,7 @@ function renderFind() {
 
 // --- copia di sicurezza: i dati dei quattro siti in questo browser, in un file ---
 // tutto tranne la chiave di GitHub (segreta) e le copie delle stagioni lette da RaiPlay (si rileggono da sole)
-const skipKey = k => k === "gh-token" || k.startsWith("tv-set:") || k.startsWith("bak-") || k.startsWith("st-");
+const skipKey = k => k === "gh-token" || k === "modalita-tv" || k.startsWith("tv-set:") || k.startsWith("bak-") || k.startsWith("st-");
 function backupFile() {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!skipKey(k)) data[k] = localStorage.getItem(k); }

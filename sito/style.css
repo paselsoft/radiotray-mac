@@ -206,3 +206,28 @@ footer { color: var(--muted); font-size: 12px; padding: 8px 16px 24px; max-width
   .grid .hours, .grid .row { grid-template-columns: 96px 1fr; }
   .grid .name { font-size: 12px; padding: 6px; }
 }
+
+/* Modalità TV (tv.js): la pagina della Fire TV è larga 960 pixel, guardata da lontano e comandata dal telecomando */
+html.tv { scroll-padding: 24px 0 110px; }
+html.tv body { font-size: 17px; padding-left: 16px; padding-right: 16px; }
+html.tv .top { position: static; margin: 0 -16px; padding: 14px 32px; }
+html.tv .brand { flex-wrap: wrap; gap: 6px 16px; }
+html.tv .brand h1 { font-size: 23px; }
+html.tv .brand .other { font-size: 17px; }
+html.tv :focus { outline: 4px solid var(--star); outline-offset: 2px; }
+html.tv .grid .blk:focus, html.tv .hrow :focus { outline-offset: -3px; }
+html.tv button, html.tv select, html.tv input[type="search"], html.tv .watch, html.tv .raiplay { min-height: 40px; font-size: 16px; }
+html.tv input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; }
+html.tv :is(.hint, .fm, .more, .replay, .tlinks, .card .song, .card .next, .card .time, .card .radio, .card small, .day li, .result .r, .result .w,
+  .pradio, .ptime, .hhead, .epd, .epr, .syncerr, footer) { font-size: 15px; }
+html.tv .card .show { font-size: 19px; }
+html.tv .card .star { min-width: 40px; font-size: 22px; }
+html.tv #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.tv .grid { min-width: 2600px; }
+html.tv .grid .row { min-height: 60px; }
+html.tv .grid .blk { font-size: 15px; }
+html.tv .grid .name, html.tv .grid .hours .scale span { font-size: 14px; }
+html.tv .player { padding: 10px 32px; }
+html.tv .pbtn { min-width: 46px; height: 46px; }
+html.tv body.with-player { padding-bottom: 100px; }
+html.tv #pVol, html.tv .pvolpct { display: none; }   /* il volume è quello del telecomando */

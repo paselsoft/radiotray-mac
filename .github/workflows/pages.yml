@@ -31,7 +31,7 @@ jobs:
       - name: Sito
         run: |
           mkdir -p _site
-          cp sito/index.html sito/style.css sito/app.js sito/manifest.webmanifest sito/icona.png _site/
+          cp sito/index.html sito/style.css sito/tv.js sito/app.js sito/manifest.webmanifest sito/icona.png _site/
           cp resources/palinsesti.json _site/
           python3 sito/copertine.py _site/palinsesti.json _site/puntate.json || cp resources/palinsesti.json _site/
           python3 sito/rai.py _site/rai.json || echo '{"radios": []}' > _site/rai.json
