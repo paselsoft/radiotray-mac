@@ -202,7 +202,7 @@ int main(int argc, const char *argv[])
         save(c, NSMakeSize(440, 170), @"0-classica-dopo");
         NSData *before = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"0-classica-prima.png"]];
         NSData *after = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"0-classica-dopo.png"]];
-        if (![before isEqualToData:after]) printf("nota: la finestra normale non è identica prima e dopo (guardare le immagini)\n");
+        EXPECT([before isEqualToData:after] ? @"identica" : @"diversa", @"identica");
         printf(failures ? "%d errori\n" : "finestra: tutto bene\n", failures);
     }
     return failures ? 1 : 0;

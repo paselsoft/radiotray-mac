@@ -504,7 +504,10 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
             if (v != self.radio && v != self.titleBack && v != self.band) v.hidden = style != nil;
         }
         if (style) self.band.hidden = YES;
-        else self.followButton.hidden = self.followState < 0;
+        else {
+            self.followButton.hidden = self.followState < 0;
+            [self applySkin:self.skin];   // via i colori della radio
+        }
         self.radio.hidden = style == nil;
         w.contentMinSize = [self leastSize];
         [w setContentSize:[self savedContentSize]];

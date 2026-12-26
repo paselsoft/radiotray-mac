@@ -2681,7 +2681,6 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     [self.nowPlayingWindow setRadioStyle:[RTRadioDial styleForSetting:self.settings.nowPlayingSkin]];
     [self updateNowPlayingVersion];
     [self updateNowPlaying];
-    [self updateNowPlaying];
 }
 
 - (void)skinChosen:(NSMenuItem *)sender
