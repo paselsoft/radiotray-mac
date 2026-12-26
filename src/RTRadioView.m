@@ -450,14 +450,27 @@
 - (void)text:(NSString *)s x:(CGFloat)x width:(CGFloat)w middle:(CGFloat)y font:(NSFont *)font color:(NSColor *)color align:(NSTextAlignment)align
 {
     if (!s.length || w < 4) return;
-    NSMutableParagraphStyle *p = [NSMutableParagraphStyle new];
-    p.alignment = align;
-    p.lineBreakMode = NSLineBreakByTruncatingTail;
-    p.allowsDefaultTighteningForTruncation = YES;
-    CGFloat h = ceil(font.ascender - font.descender + font.leading) + 8;   // con margine: le lettere come g e y non si tagliano
-    static NSLayoutManager *layout;   // dice dove cade la linea di base: in Avenir Next Condensed non coincide con l'ascendente
-    if (!layout) layout = [NSLayoutManager new];
-    [s drawInRect:NSMakeRect(x, y + font.capHeight / 2 - [layout defaultBaselineOffsetForFont:font], w, h) withAttributes:@{ NSFontAttributeName: font, NSForegroundColorAttributeName: color, NSParagraphStyleAttributeName: p }];
+    // con CoreText la linea di base cade dove si vuole: le misure di Avenir Next Condensed spostano in basso drawInRect
+    NSDictionary *attrs = @{ (__bridge id)kCTFontAttributeName: font, (__bridge id)kCTForegroundColorAttributeName: (__bridge id)color.CGColor };
+    CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:s attributes:attrs]);
+    double width = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
+    if (width > w) {
+        CTLineRef dots = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:@"…" attributes:attrs]);
+        CTLineRef cut = CTLineCreateTruncatedLine(line, w, kCTLineTruncationEnd, dots);
+        CFRelease(dots);
+        if (cut) {
+            CFRelease(line);
+            line = cut;
+            width = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
+        }
+    }
+    CGFloat left = align == NSTextAlignmentCenter ? x + (w - width) / 2 : align == NSTextAlignmentRight ? x + w - width : x;
+    CGContextRef ctx = [NSGraphicsContext currentContext].CGContext;
+    CGContextSaveGState(ctx);
+    CGContextSetTextMatrix(ctx, CGAffineTransformMake(1, 0, 0, -1, left, y + font.capHeight / 2));   // la vista ha l'origine in alto
+    CTLineDraw(line, ctx);
+    CGContextRestoreGState(ctx);
+    CFRelease(line);
 }
 
 - (void)line:(NSPoint)a to:(NSPoint)b width:(CGFloat)w color:(NSColor *)c
@@ -629,19 +642,23 @@
     }
     if (!_big) return;
     NSUInteger chosen = _pending != NSNotFound ? _pending : self.current;
-    for (NSUInteger i = 0; i < r.length; i++) {
-        BOOL on = r.location + i == chosen;
-        NSString *name = [RTRadioDial shortName:self.stations[r.location + i]];
-        NSFont *font = [self narrow:on ? 14.5 : 13 bold:on];
-        NSRect n = [self nameRect:i of:r.length];
-        if (on) n = NSInsetRect(n, -10, 0);
-        // la lancetta passa dietro ai nomi
-        CGFloat half = MIN(NSWidth(n), [self width:name font:font]) / 2 + 3;
-        if (_needle >= 0 && fabs(_dialX0 + (_dialX1 - _dialX0) * _needle - NSMidX(n)) < half + 1) {
+    CGFloat needle = _dialX0 + (_dialX1 - _dialX0) * _needle;
+    for (int pass = 0; pass < 2; pass++) {   // prima gli sfondi (la lancetta passa dietro ai nomi), poi i nomi
+        for (NSUInteger i = 0; i < r.length; i++) {
+            BOOL on = r.location + i == chosen;
+            NSString *name = [RTRadioDial shortName:self.stations[r.location + i]];
+            NSFont *font = [self narrow:on ? 14.5 : 13 bold:on];
+            NSRect n = [self nameRect:i of:r.length];
+            if (on) n = NSInsetRect(n, -10, 0);
+            if (pass == 1) {
+                [self text:name x:NSMinX(n) width:NSWidth(n) middle:NSMidY(n) font:font color:on ? ink : soft align:NSTextAlignmentCenter];
+                continue;
+            }
+            CGFloat half = MIN(NSWidth(n), [self width:name font:font]) / 2 + 3;
+            if (_needle < 0 || fabs(needle - NSMidX(n)) >= half + 1) continue;
             [[self color:@"glass"] setFill];
             NSRectFill(NSMakeRect(NSMidX(n) - half, NSMinY(n), 2 * half, NSHeight(n)));
         }
-        [self text:name x:NSMinX(n) width:NSWidth(n) middle:NSMidY(n) font:font color:on ? ink : soft align:NSTextAlignmentCenter];
     }
 }
 
