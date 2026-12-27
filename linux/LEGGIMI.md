@@ -64,6 +64,11 @@ solo dal tuo utente.
   dagli altri computer, si uniscono. La versione di prima resta in `bookmarks.json.bak`.
 - **Apri indirizzo…**: ascolta uno stream o una playlist senza aggiungerla.
 
+## Se l'audio si ferma
+
+Se la radio cade, l'app si ricollega da sola. Se invece si blocca l'audio del computer (succede nelle macchine virtuali), dopo pochi
+secondi riavvia mpv e riprende la stazione. Il motivo resta nel registro: menu ▸ Preferenze ▸ Apri il registro.
+
 ## Che cosa manca ancora
 
 Finestra In riproduzione con la radio d'epoca e

@@ -66,7 +66,8 @@ namespace RadioTray
             try { File.Delete(SocketPath); } catch (IOException) { }
         }
 
-        public static async Task<Mpv> StartAsync(int volume)
+        /// <summary>output: le uscite audio da provare in ordine ("pulse,alsa"); null = quella che sceglie mpv.</summary>
+        public static async Task<Mpv> StartAsync(int volume, string output = null)
         {
             await CloseLeftover().ConfigureAwait(false);
             var info = new ProcessStartInfo("mpv") { UseShellExecute = false, RedirectStandardInput = true };
@@ -78,6 +79,7 @@ namespace RadioTray
                 "--cache=yes", "--demuxer-readahead-secs=30", "--demuxer-max-bytes=8MiB", "--demuxer-max-back-bytes=0", "--cache-pause-wait=2", "--audio-buffer=0.5",
                 "--network-timeout=20", "--volume=" + volume,
             }) info.ArgumentList.Add(a);
+            if (output != null) info.ArgumentList.Add("--ao=" + output);
             string extra = Environment.GetEnvironmentVariable("RADIOTRAY_MPV_OPTIONS");   // per le prove (per esempio --ao=null)
             if (!string.IsNullOrEmpty(extra)) foreach (string a in extra.Split(' ', StringSplitOptions.RemoveEmptyEntries)) info.ArgumentList.Add(a);
             // mpv guarda solo http_proxy, anche per gli indirizzi https
@@ -156,7 +158,8 @@ namespace RadioTray
             try { await _stream.WriteAsync(Encoding.UTF8.GetBytes(json + "\n")).ConfigureAwait(false); }
             catch (Exception e) when (e is IOException || e is ObjectDisposedException) { _waiting.TryRemove(id, out _); throw new NetException("mpv si è chiuso"); }
             finally { _write.Release(); }
-            return await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            try { return await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
+            catch (TimeoutException) { _waiting.TryRemove(id, out _); throw; }
         }
 
         /// <summary>Il valore di una proprietà, null se in questo momento non c'è.</summary>

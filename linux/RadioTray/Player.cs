@@ -11,11 +11,13 @@ namespace RadioTray
 
     /// <summary>
     /// Suona una stazione con mpv: prova l'indirizzo, poi quelli di riserva; se la radio cade si ricollega da solo con
-    /// attese sempre più lunghe. Gli eventi arrivano sul thread dell'interfaccia.
+    /// attese sempre più lunghe. Se mpv si blocca o il suono si ferma senza che la radio cada, riavvia mpv. Gli eventi arrivano sul thread dell'interfaccia.
     /// </summary>
     internal sealed class Player : IDisposable
     {
         private const int Reconnects = 12;
+        private const int CheckSeconds = 2, AudioStalled = 6, RadioStalled = 16;   // ogni quanto si guarda se il suono va avanti, e dopo quanto lo si dà per fermo
+        private string _output;   // uscita audio da preferire dopo un blocco dell'audio
         private readonly SynchronizationContext _ui;
         private readonly SemaphoreSlim _starting = new SemaphoreSlim(1, 1);
         private CancellationTokenSource _session;
@@ -24,6 +26,7 @@ namespace RadioTray
         private volatile TaskCompletionSource<string> _ended;   // il motivo della fine
         private int _volume = 80;
         private string _lastMeta;
+        private int _messages;   // i messaggi di mpv nel registro hanno un limite
 
         public PlayerState State { get; private set; } = PlayerState.Stopped;
         /// <summary>"MP3 128 kbps" di quello che suona, null se non si sa.</summary>
@@ -69,7 +72,7 @@ namespace RadioTray
             _session = null;
             Format = null;
             var mpv = _mpv;
-            if (mpv != null) _ = Quietly(mpv.Command("stop"));
+            if (mpv != null) _ = Quietly(Send(mpv, "stop"));   // se è bloccato si chiude: altrimenti riprenderebbe a suonare da solo
             SetState(PlayerState.Stopped);
         }
 
@@ -88,7 +91,7 @@ namespace RadioTray
             try
             {
                 if (_mpv != null) return _mpv;
-                var mpv = await Mpv.StartAsync(_volume).ConfigureAwait(false);
+                var mpv = await Mpv.StartAsync(_volume, _output).ConfigureAwait(false);
                 mpv.Event += OnEvent;
                 mpv.Exited += () =>
                 {
@@ -98,10 +101,62 @@ namespace RadioTray
                     _ended?.TrySetResult("mpv si è chiuso");
                 };
                 await mpv.Command("observe_property", 1, "metadata").ConfigureAwait(false);
+                await mpv.Command("request_log_messages", "warn").ConfigureAwait(false);
                 Log.Write("mpv " + await mpv.Get("mpv-version").ConfigureAwait(false));
                 return _mpv = mpv;
             }
             finally { _starting.Release(); }
+        }
+
+        /// <summary>Chiude mpv: al prossimo ascolto ne parte uno nuovo.</summary>
+        private void Discard(Mpv mpv, string why)
+        {
+            Log.Write("Riavvio mpv: " + why);
+            if (_mpv == mpv) _mpv = null;
+            mpv.Dispose();
+            _started?.TrySetResult(false);
+            _ended?.TrySetResult(why);
+        }
+
+        /// <summary>Un comando; se mpv non risponde lo si chiude, e l'errore fa riprovare con uno nuovo.</summary>
+        private async Task Send(Mpv mpv, params object[] command)
+        {
+            try { await mpv.Command(command).ConfigureAwait(false); }
+            catch (TimeoutException)
+            {
+                Discard(mpv, "non risponde");
+                throw new NetException("Il lettore audio si era bloccato");
+            }
+        }
+
+        /// <summary>Mentre suona: il tempo ascoltato deve andare avanti. Se si ferma, mpv si riavvia e la radio riparte.</summary>
+        private async Task Watch(Mpv mpv, TaskCompletionSource<string> ended, CancellationToken ct)
+        {
+            double last = -1;
+            long moved = Environment.TickCount64, checkedAt = moved;
+            while (!ct.IsCancellationRequested && !ended.Task.IsCompleted)
+            {
+                try { await Task.Delay(TimeSpan.FromSeconds(CheckSeconds), ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                if (ended.Task.IsCompleted) return;
+                object time;
+                try { time = await mpv.Command("get_property", "audio-pts").ConfigureAwait(false); }
+                catch (NetException) { time = null; }   // in questo momento non suona niente
+                catch (TimeoutException) { if (!ct.IsCancellationRequested && !ended.Task.IsCompleted) Discard(mpv, "non risponde"); return; }
+                long now = Environment.TickCount64;
+                // il computer (o la macchina virtuale) è stato sospeso: si ricomincia a contare
+                if (now - checkedAt > 10000 * CheckSeconds) moved = now;
+                checkedAt = now;
+                if (time is double t && Math.Abs(t - last) > 0.01) { last = t; moved = now; continue; }
+                if (now - moved < AudioStalled * 1000L) continue;
+                object waiting = await mpv.Get("paused-for-cache").ConfigureAwait(false), ready = await mpv.Get("demuxer-cache-duration").ConfigureAwait(false), output = await mpv.Get("current-ao").ConfigureAwait(false);
+                if (ct.IsCancellationRequested || ended.Task.IsCompleted) return;
+                bool audio = !(waiting is bool w && w) && ready is double r && r > 1;   // i dati ci sono: è ferma l'uscita audio
+                if (!audio && now - moved < RadioStalled * 1000L) continue;   // la rete può riprendersi da sola
+                Log.Write($"Il suono è fermo da {(now - moved) / 1000} s: uscita {output ?? "nessuna"}, scorta {(ready is double q ? q.ToString("0.0") : "?")} s, in attesa della rete: {(waiting is true ? "sì" : "no")}");
+                if (audio) _output = output as string == "pulse" ? "pipewire,alsa,pulse" : "pulse,alsa,pipewire";
+                Discard(mpv, audio ? "l'uscita audio si è fermata" : "la radio non manda più niente");
+                return;
+            }
         }
 
         private void OnEvent(string name, Dictionary<string, object> d)
@@ -117,6 +172,9 @@ namespace RadioTray
                     string error = d.TryGetValue("file_error", out var fe) ? fe as string : null;
                     _ended?.TrySetResult(reason == "error" ? Describe(error) : "Connessione interrotta dalla radio");
                     _started?.TrySetResult(false);
+                    break;
+                case "log-message":
+                    if (d.TryGetValue("text", out var text) && text is string t && _messages++ < 200) Log.Write($"  mpv ({(d.TryGetValue("prefix", out var p) ? p : "")}): {t.Trim()}");
                     break;
                 case "property-change":
                     if (d.TryGetValue("data", out var data) && data is Dictionary<string, object> meta) OnMetadata(meta);
@@ -175,7 +233,15 @@ namespace RadioTray
                         catch (NetException e) { problem = e.Message; Log.Write($"  {address}: {problem}"); continue; }
                         foreach (string url in urls)
                         {
-                            string error = await PlayOne(url, ct, () => { everPlayed = true; failures = 0; }).ConfigureAwait(false);
+                            string error;
+                            Action played = () => { everPlayed = true; failures = 0; };
+                            try { error = await PlayOne(url, ct, played).ConfigureAwait(false); }
+                            catch (NetException e) when (_mpv == null)   // mpv bloccato o chiuso: subito un altro tentativo con uno nuovo
+                            {
+                                Log.Write("  " + e.Message + ", riprovo");
+                                ct.ThrowIfCancellationRequested();
+                                error = await PlayOne(url, ct, played).ConfigureAwait(false);
+                            }
                             ct.ThrowIfCancellationRequested();
                             problem = error;
                             Log.Write($"  {url}: {error}");
@@ -199,13 +265,13 @@ namespace RadioTray
         private async Task<string> PlayOne(string url, CancellationToken ct, Action onPlaying)
         {
             var mpv = await Ensure().ConfigureAwait(false);
-            await mpv.Command("stop").ConfigureAwait(false);
+            await Send(mpv, "stop").ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var ended = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             _ended = ended;
             _started = started;
-            await mpv.Command("loadfile", url).ConfigureAwait(false);
+            await Send(mpv, "loadfile", url).ConfigureAwait(false);
             bool ok;
             try { ok = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false); }
             catch (TimeoutException) { return "La radio non risponde (tempo scaduto)"; }
@@ -213,6 +279,7 @@ namespace RadioTray
             onPlaying();
             Post(ct, () => SetState(PlayerState.Playing));
             _ = Quietly(ReadFormat(mpv, ct));
+            _ = Quietly(Watch(mpv, ended, ct));
             return await ended.Task.WaitAsync(ct).ConfigureAwait(false);
         }
 

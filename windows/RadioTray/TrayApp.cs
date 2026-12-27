@@ -993,8 +993,16 @@ namespace RadioTray
                 EditBookmarks();
                 return;
             }
-            _stationEditor = new StationEditor(text, SaveBookmarks, PlayUrl, EditBookmarks);
+            // se mentre l'editor è aperto arriva una sincronizzazione, le novità si uniscono a quello che si salva
+            _stationEditor = new StationEditor(text, edited => SaveBookmarks(BookmarksSync.MergeEdited(text, edited, CurrentBookmarks())), PlayUrl, EditBookmarks);
             Ui.Bring(_stationEditor);
+        }
+
+        /// <summary>Il file delle stazioni com'è adesso; null se manca o ha un errore.</summary>
+        private static string CurrentBookmarks()
+        {
+            string now = ReadText(AppPaths.Bookmarks);
+            return now != null && Bookmarks.Parse(now, out _) != null ? now : null;
         }
 
         /// <summary>Aggiunge una stazione all'elenco chiedendo nome e gruppo.</summary>
@@ -2816,7 +2824,7 @@ namespace RadioTray
                 MessageBox.Show("Impossibile leggere il file delle stazioni:\n" + e.Message, "RadioTray", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            _editor = new TextWindow("Stazioni - RadioTray", text, SaveBookmarks,
+            _editor = new TextWindow("Stazioni - RadioTray", text, edited => SaveBookmarks(BookmarksSync.MergeEdited(text, edited, CurrentBookmarks())),
                                      "Formato: [ { \"group\": \"Nome\", \"stations\": [ { \"name\": \"…\", \"url\": \"…\" } ] } ]   Ctrl+S salva");
             Bring(_editor);
         }
