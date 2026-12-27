@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -11,6 +10,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 namespace RadioTray
@@ -41,12 +41,20 @@ namespace RadioTray
         private FavoriteTracks _favorites = new FavoriteTracks(), _history = new FavoriteTracks();
         private List<Shows.Radio> _schedules = new List<Shows.Radio>();
 
+        private string _syncKey;          // letta dal portachiavi la prima volta che serve
+        private bool _syncing;
+        private DateTime _nextSync = DateTime.Now.AddSeconds(15), _quietUntil;
+        private SyncWindow _syncWindow;
+        private FavoritesWindow _favoritesWindow;
+
         private string _group;
         private Station _station;
         private TrackInfo _track = TrackInfo.Create(null, null);
         private string _cover;
         private string _serviceProgram;   // programma dal servizio della radio (Rai, Radio Italia)
         private Show _show;
+
+        public override void Initialize() => Styles.Add(new FluentTheme());
 
         public override void OnFrameworkInitializationCompleted()
         {
@@ -80,7 +88,7 @@ namespace RadioTray
             TrayIcon.SetIcons(this, new TrayIcons { _icon });
 
             var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-            clock.Tick += (s, e) => { UpdateShow(); Refresh(); };
+            clock.Tick += (s, e) => { UpdateShow(); Refresh(); if (SyncEnabled && DateTime.Now >= _nextSync) SyncNow(false); };
             clock.Start();
             _term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
             _int = PosixSignalRegistration.Create(PosixSignal.SIGINT, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
@@ -109,11 +117,7 @@ namespace RadioTray
 
         private static void SaveTracks(string path, FavoriteTracks tracks)
         {
-            try
-            {
-                File.WriteAllText(path + ".tmp", tracks.ToJson(), new UTF8Encoding(false));
-                File.Move(path + ".tmp", path, true);
-            }
+            try { Ui.WriteText(path, tracks.ToJson()); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Log.Write("Impossibile salvare " + path + ": " + e.Message); }
         }
 
@@ -200,7 +204,13 @@ namespace RadioTray
         private void Watch()
         {
             _reload = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
-            _reload.Tick += (s, e) => { _reload.Stop(); LoadBookmarks(true); Refresh(); };
+            _reload.Tick += (s, e) =>
+            {
+                _reload.Stop();
+                LoadBookmarks(!_syncing && DateTime.Now > _quietUntil);   // le modifiche portate dalla sincronizzazione hanno il loro avviso
+                Refresh();
+                if (SyncEnabled && !_syncing && StationSync.LocalChanged()) _nextSync = DateTime.Now.AddSeconds(3);   // cambiate qui: presto su GitHub
+            };
             _watcher = new FileSystemWatcher(AppPaths.Folder, "bookmarks.json") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
             FileSystemEventHandler changed = (s, e) => _ui.Post(_ => { _reload.Stop(); _reload.Start(); }, null);
             _watcher.Changed += changed;
@@ -356,9 +366,153 @@ namespace RadioTray
         private void AddFavorite(string title, string artist, string station)
         {
             var t = _favorites.Add(title, artist, station ?? "", DateTime.UtcNow, out bool present);
-            if (!present) SaveTracks(AppPaths.Favorites, _favorites);
+            if (!present) FavoritesChanged();
             _desktop.Notify(present ? "★ Già nei brani preferiti" : "★ Aggiunto ai brani preferiti", t.DisplayText);
             Refresh();
+        }
+
+        private void FavoritesChanged()
+        {
+            SaveTracks(AppPaths.Favorites, _favorites);
+            var soon = DateTime.Now.AddSeconds(20);   // il brano arriva presto anche sul sito e sugli altri computer
+            if (_nextSync > soon) _nextSync = soon;
+            _favoritesWindow?.Refill();
+            Refresh();
+        }
+
+        private void ShowFavorites()
+        {
+            if (_favoritesWindow == null)
+            {
+                _favoritesWindow = new FavoritesWindow(_on, () => _favorites, list => { _favorites.Remove(list); FavoritesChanged(); });
+                _favoritesWindow.Closed += (s, e) => _favoritesWindow = null;
+            }
+            _favoritesWindow.Show();
+            _favoritesWindow.Activate();
+        }
+
+        #endregion
+
+        #region Sincronizzazione
+
+        private bool SyncEnabled => !string.IsNullOrEmpty(_settings.SyncToken);
+
+        private void ShowSync()
+        {
+            if (_syncWindow == null)
+            {
+                _syncWindow = new SyncWindow(_on, ActivateSync);
+                _syncWindow.Closed += (s, e) => _syncWindow = null;
+            }
+            _syncWindow.Show();
+            _syncWindow.Activate();
+        }
+
+        /// <summary>Prova la chiave con una sincronizzazione vera; se riesce la conserva.</summary>
+        private async Task<(bool ok, string text)> ActivateSync(string key)
+        {
+            if (_syncing) return (false, "C'è già una sincronizzazione in corso: riprova tra poco.");
+            try { StationSync.PrepareFirst(Resource("bookmarks.json")); }
+            catch (IOException e) { Log.Write("Sincronizzazione: " + e.Message); }
+            var (ok, text) = await RunSync(key);
+            if (!ok)
+            {
+                _settings.SyncError = null;   // l'errore riguarda la chiave provata, che non si conserva
+                if (!SyncEnabled) StationSync.Forget();
+                Refresh();
+                return (false, text);
+            }
+            _syncKey = key;
+            _settings.SyncToken = await Task.Run(() => StationSync.StoreKey(key));
+            _settings.Save();
+            Log.Write("Sincronizzazione attivata, chiave di GitHub in: " + _settings.SyncToken);
+            Refresh();
+            return (true, text + (_settings.SyncToken == StationSync.InKeyring ? "\n\nLa chiave è nel portachiavi del desktop."
+                : "\n\nSu questo computer non c'è un portachiavi: la chiave è in un file che può leggere solo il tuo utente."));
+        }
+
+        private async void SyncNow(bool manual)
+        {
+            _nextSync = DateTime.Now.AddMinutes(5);
+            if (_syncing || !SyncEnabled) return;
+            string before = _settings.SyncError;
+            if (_syncKey == null)
+            {
+                _syncing = true;
+                string place = _settings.SyncToken;
+                _syncKey = await Task.Run(() => StationSync.ReadKey(place));
+                _syncing = false;
+            }
+            bool ok = false;
+            string text = "Il portachiavi non dà la chiave di GitHub: sbloccalo, o inseriscila di nuovo";
+            if (_syncKey != null) (ok, text) = await RunSync(_syncKey);
+            else { _settings.SyncError = text; _settings.Save(); Refresh(); }
+            if (manual || (ok ? text != Nothing && text != Sent && _settings.Notifications : text != before))
+                _desktop.Notify(ok ? "Sincronizzazione" : "Sincronizzazione non riuscita", text);
+        }
+
+        private const string Nothing = "Nessuna novità: è già tutto uguale.", Sent = "Modifiche inviate agli altri computer e al sito.";
+
+        private async Task<(bool ok, string text)> RunSync(string key)
+        {
+            _syncing = true;
+            Refresh();
+            try
+            {
+                string gist = _settings.SyncGistId;
+                var r = await Task.Run(() => StationSync.RunAsync(key, gist));
+                _settings.SyncGistId = r.GistId;
+                _settings.SyncGistUrl = r.GistUrl;
+                _settings.SyncLast = FavoriteTracks.FormatDate(DateTime.UtcNow);
+                _settings.SyncError = null;
+                // podcast e serie qui non si usano ancora, ma si tengono da parte già uniti
+                if (r.PodcastJson != null) Ui.WriteText(AppPaths.Podcasts, r.PodcastJson);
+                if (r.SeriesJson != null) Ui.WriteText(AppPaths.Series, r.SeriesJson);
+                if (r.TracksChanges != null) { _favorites = LoadTracks(AppPaths.Favorites); _favoritesWindow?.Refill(); }
+                if (r.Changes != null) LoadBookmarks(false);
+                var news = new[] { r.Changes, r.TracksChanges }.Where(x => x != null).ToList();
+                return (true, news.Count > 0 ? "Arrivati: " + string.Join("; ", news) + "." : r.Created ? "Elenco salvato su GitHub: usa la stessa chiave sugli altri computer." : r.Uploaded ? Sent : Nothing);
+            }
+            catch (Exception e)
+            {
+                _settings.SyncError = e.GetBaseException().Message;
+                Log.Write("Sincronizzazione non riuscita: " + _settings.SyncError);
+                return (false, _settings.SyncError);
+            }
+            finally
+            {
+                _settings.Save();
+                _quietUntil = DateTime.Now.AddSeconds(4);
+                _syncing = false;
+                Refresh();
+            }
+        }
+
+        private async void DisableSync()
+        {
+            _settings.SyncToken = _settings.SyncGistId = _settings.SyncGistUrl = _settings.SyncError = _settings.SyncLast = null;
+            _syncKey = null;
+            _settings.Save();
+            StationSync.Forget();
+            Refresh();
+            await Task.Run(StationSync.ForgetKey);
+            _desktop.Notify("Sincronizzazione disattivata", "Stazioni e brani di questo computer restano; l'elenco su GitHub non si tocca.");
+        }
+
+        private Entry SyncMenu()
+        {
+            if (!SyncEnabled) return Item("Sincronizza stazioni e brani…", ShowSync);
+            var items = new List<Entry> { Item(_syncing ? "Sincronizzazione in corso…" : "Sincronizza adesso", _syncing ? null : () => SyncNow(true)) };
+            if (_settings.SyncError != null) items.Add(Item("Non riuscita: " + _settings.SyncError, null));
+            else if (!string.IsNullOrEmpty(_settings.SyncLast))
+            {
+                var t = FavoriteTracks.ParseDate(_settings.SyncLast).ToLocalTime();
+                items.Add(Item($"Ultima: {(t.Date == DateTime.Today ? "oggi" : t.ToString("d/M"))} alle {t:H:mm}", null));
+            }
+            if (!string.IsNullOrEmpty(_settings.SyncGistUrl)) items.Add(Item("Apri l'elenco su GitHub", () => Open(_settings.SyncGistUrl)));
+            items.Add(Item("Cambia la chiave di GitHub…", ShowSync));
+            items.Add(Item("Disattiva su questo computer", DisableSync));
+            return Sub("Sincronizzazione" + (_settings.SyncError != null ? " ⚠" : " ✓"), items);
         }
 
         #endregion
@@ -470,7 +624,9 @@ namespace RadioTray
             var recent = _history.Tracks.Reverse().Take(15).Select(t => Item((_favorites.Find(t.Title, t.Artist) != null ? "★ " : "") + Short(t.DisplayText),
                                                                              () => AddFavorite(t.Title, t.Artist, t.Station))).ToList();
             m.Add(Sub("Ascoltati di recente (clic: ★)", recent.Count > 0 ? recent : new List<Entry> { Item("(ancora nessun brano)", null) }));
+            m.Add(Item("Brani preferiti…", ShowFavorites));
             m.Add(Item("Palinsesti di tutte le radio (sito)", () => Open(Shows.SiteUrl)));
+            m.Add(SyncMenu());
             m.Add(Sub("Preferenze", Preferences()));
             m.Add(Item("Esci", Quit));
             return m;
@@ -484,6 +640,7 @@ namespace RadioTray
             Entry Option(string text, bool value, Action<bool> set) => Check(text, value, () => { set(!value); _settings.Save(); Refresh(); });
             Entry PerStation(string text, List<string> list) => Check(text, StationIn(list), () => { if (!list.Remove(StationKey)) list.Add(StationKey); _settings.Save(); ClearTrack(); Refresh(); });
             yield return Option("Notifiche dei brani", _settings.Notifications, v => _settings.Notifications = v);
+            yield return Check("Avvia RadioTray con il desktop", Startup.IsEnabled, () => { Startup.Set(!Startup.IsEnabled); Refresh(); });
             yield return Option("Accendi l'ultima stazione all'avvio", _settings.PlayOnStart, v => _settings.PlayOnStart = v);
             yield return Option("Ricorda il volume di ogni stazione", _settings.StationVolumesEnabled, v => _settings.StationVolumesEnabled = v);
             if (_station != null)
@@ -507,11 +664,7 @@ namespace RadioTray
             yield return Item("RadioTray " + Net.Version + " per Linux", null);
         }
 
-        private void Open(string target)
-        {
-            try { Process.Start(new ProcessStartInfo("xdg-open") { ArgumentList = { target }, UseShellExecute = false })?.Dispose(); }
-            catch (System.ComponentModel.Win32Exception) { _desktop.Notify("Impossibile aprire", target); }
-        }
+        private void Open(string target) { if (!Ui.Open(target)) _desktop.Notify("Impossibile aprire", target); }
 
         #endregion
     }

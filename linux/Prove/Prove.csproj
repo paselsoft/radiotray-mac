@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prove della versione per Linux senza schermo: sincronizzazione con un GitHub finto, chiave, avvio automatico. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AssemblyName>RadioTray.Linux.Prove</AssemblyName>
+    <RootNamespace>RadioTray</RootNamespace>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RadioTray/RadioTray.csproj" />
+  </ItemGroup>
+</Project>

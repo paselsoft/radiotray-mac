@@ -15,15 +15,16 @@
     <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
     <PackageReference Include="Tmds.DBus" Version="0.92.0" />
     <ProjectReference Include="../../windows/RadioTray.Core/RadioTray.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../windows/RadioTray/Log.cs;../../windows/RadioTray/Settings.cs;../../windows/RadioTray/OnAirPoller.cs;../../windows/RadioTray/StreamResolver.cs" LinkBase="Comuni" />
+    <Compile Include="../../windows/RadioTray/Log.cs;../../windows/RadioTray/Settings.cs;../../windows/RadioTray/OnAirPoller.cs;../../windows/RadioTray/StreamResolver.cs;../../windows/RadioTray/StationSync.cs" LinkBase="Comuni" />
     <EmbeddedResource Include="../../resources/bookmarks.json" LogicalName="bookmarks.json" />
     <EmbeddedResource Include="../../resources/palinsesti.json" LogicalName="palinsesti.json" />
     <EmbeddedResource Include="accesa.png;spenta.png" LogicalName="%(Filename)%(Extension)" />

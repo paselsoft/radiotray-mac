@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,9 +11,9 @@ namespace RadioTray
 {
     /// <summary>
     /// Sincronizzazione di bookmarks.json con un Gist segreto di GitHub (vedi <see cref="BookmarksSync"/>).
-    /// La chiave di GitHub è cifrata con l'utente di Windows (DPAPI): copiata su un altro PC non serve.
+    /// La usa anche l'app per Linux; la custodia della chiave di GitHub è in StationSyncKey.cs, diversa per ogni sistema.
     /// </summary>
-    internal static class StationSync
+    internal static partial class StationSync
     {
         /// <summary>L'ultimo elenco sincronizzato: la base per capire che cosa è cambiato qui e altrove.</summary>
         public static string BasePath => Path.Combine(AppPaths.Folder, "bookmarks-sincronizzato.json");
@@ -37,16 +36,6 @@ namespace RadioTray
         {
             public readonly int Status;
             public GitHubException(int status, string message) : base(message) { Status = status; }
-        }
-
-        public static string Protect(string token) =>
-            Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(token), null, DataProtectionScope.CurrentUser));
-
-        public static string Unprotect(string stored)
-        {
-            if (string.IsNullOrEmpty(stored)) return null;
-            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(stored), null, DataProtectionScope.CurrentUser)); }
-            catch (Exception e) { Log.Write("Chiave di GitHub non leggibile: " + e.Message); return null; }
         }
 
         /// <summary>Le stazioni di questo computer sono cambiate dopo l'ultima sincronizzazione?</summary>

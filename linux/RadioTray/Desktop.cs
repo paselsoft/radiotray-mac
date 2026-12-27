@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Tmds.DBus;
 
 [assembly: System.Runtime.Versioning.SupportedOSPlatform("linux")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("RadioTray.Linux.Prove")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo(Tmds.DBus.Connection.DynamicAssemblyName)]
 
 namespace RadioTray

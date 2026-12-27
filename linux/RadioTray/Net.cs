@@ -27,7 +27,7 @@ namespace RadioTray
     {
         public static readonly string Version = typeof(Net).Assembly.GetName().Version.ToString(3);
         public static readonly string UserAgent = "RadioTray-Linux/" + Version;
-        public static readonly HttpClient Client;
+        public static HttpClient Client;   // le prove ne mettono uno finto
 
         static Net()
         {
@@ -73,14 +73,17 @@ namespace RadioTray
 
         public static string ContentType(HttpResponseMessage r) => r.Content.Headers.ContentType?.ToString() ?? "";
 
+        /// <summary>Come nell'app per Windows (il proxy qui non cambia il messaggio).</summary>
+        public static string Describe(Exception e, bool viaProxy) => e is HttpRequestException h ? Describe(h) : e.Message;
+
         private static string Describe(HttpRequestException e)
         {
-            if (e.HttpRequestError == HttpRequestError.NameResolutionError) return "Server della radio non trovato (sei collegato a Internet?)";
+            if (e.HttpRequestError == HttpRequestError.NameResolutionError) return "Server non trovato (sei collegato a Internet?)";
             for (Exception x = e; x != null; x = x.InnerException)
             {
                 if (x is AuthenticationException) return "Connessione https non riuscita (certificato o protocollo)";
-                if (x is SocketException) return "Impossibile collegarsi alla radio";
-                if (x is IOException && x.InnerException == null) return "Connessione interrotta dalla radio";
+                if (x is SocketException) return "Impossibile collegarsi";
+                if (x is IOException && x.InnerException == null) return "Connessione interrotta";
             }
             return "Errore di rete: " + e.Message;
         }

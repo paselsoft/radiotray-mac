@@ -1,4 +1,4 @@
-# RadioTray per Linux (fase 1)
+# RadioTray per Linux
 
 Le tue radio nell'area di notifica del pannello. Pensata per XFCE su X11; l'audio lo riproduce **mpv**.
 
@@ -45,9 +45,20 @@ Dal terminale o da una scorciatoia di XFCE: `radiotray play-pause`, `next`, `pre
 Sono in `~/.config/RadioTray/bookmarks.json`, lo stesso formato di Mac, Windows e Radiotray-NG: copia lì il tuo file e il menu si
 aggiorna da solo. Nella stessa cartella ci sono le impostazioni e il registro `radiotray.log`.
 
+## Le stesse stazioni e gli stessi brani ovunque
+
+Menu ▸ **Sincronizza stazioni e brani…** e si incolla la chiave di GitHub con il permesso "gist", la stessa di Mac, Windows e sito.
+Poi si aggiornano da soli ogni 5 minuti. Se qui c'è ancora l'elenco predefinito, viene sostituito dal tuo; se l'hai modificato, i due
+elenchi si uniscono. La copia di com'era prima è `bookmarks-prima-della-sincronizzazione.json`.
+
+La chiave sta nel portachiavi del desktop (GNOME Keyring, KWallet…); se non c'è, in `~/.config/RadioTray/chiave-github`, leggibile
+solo dal tuo utente.
+
+**Avvio automatico**: menu ▸ Preferenze ▸ Avvia RadioTray con il desktop.
+
 ## Che cosa manca ancora
 
-Sincronizzazione, ricerca ed editor delle stazioni, avvio automatico (fase 2); finestra In riproduzione con la radio d'epoca e
+Ricerca ed editor delle stazioni (seconda parte della fase 2); finestra In riproduzione con la radio d'epoca e
 palinsesti (fase 3); podcast, timer, sveglia e avviso di nuova versione (fase 4).
 
 ## Com'è fatta
@@ -55,5 +66,7 @@ palinsesti (fase 3); podcast, timer, sveglia e avviso di nuova versione (fase 4)
 - `RadioTray/`: C#, .NET 10 (incluso nel pacchetto), Avalonia per icona e menu. La logica è `windows/RadioTray.Core`; registro,
   impostazioni, titoli "in onda" e playlist sono gli stessi file dell'app per Windows.
 - `Mpv.cs` comanda mpv con messaggi JSON su un socket dell'utente; `Desktop.cs` fa notifiche e MPRIS; `HotKeys.cs` le scorciatoie X11.
+- `StationSync.cs` è quello dell'app per Windows; `StationSyncKey.cs` custodisce la chiave. `Prove/` li controlla con un GitHub finto:
+  `dotnet run --project linux/Prove -c Release` (con `portachiavi` in fondo prova quello vero del desktop).
 - `pacchetti/crea.sh` compila e crea il `.deb`; il pacchetto per Arch lo fa `makepkg` con `PKGBUILD`; `pacchetti/prova.sh` è la prova
   automatica della CI. Per provare senza audio: `RADIOTRAY_MPV_OPTIONS=--ao=null`.
