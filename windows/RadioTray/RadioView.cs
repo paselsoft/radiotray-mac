@@ -175,6 +175,19 @@ namespace RadioTray
             return Rect(SlotX(slot, count) - w / 2, _dialY + 10 + 18 * (slot % 3), w, 18);
         }
 
+        /// <summary>Il posto del nome, scostato dalla lancetta (dove si fermerà) se la tocca appena.</summary>
+        private RectangleF PlacedName(int slot, (int start, int length) r)
+        {
+            var n = NameRect(slot, r.length);
+            int at = (_pending >= 0 ? _pending : Current) - r.start;
+            if (at < 0 || at >= r.length || at == slot) return n;
+            float Half(int i) => Math.Min(n.Width, NameWidth(Stations[r.start + i])) / 2;
+            int beside = slot + (slot < at ? -3 : 3);   // il nome accanto sulla stessa riga, dalla parte opposta alla lancetta
+            float room = beside < 0 || beside >= r.length ? 12 : Math.Abs(SlotX(beside, r.length) - MidX(n)) - Half(slot) - Half(beside) - 6;
+            n.X += (float)RadioDial.Nudge(MidX(n), Half(slot), SlotX(at, r.length), room);
+            return n;
+        }
+
         private float NameWidth(string station)
         {
             if (!_widths.TryGetValue(station, out float w))
@@ -190,7 +203,7 @@ namespace RadioTray
             if (_big)
                 for (int i = 0; i < r.length; i++)
                 {
-                    var n = NameRect(i, r.length);
+                    var n = PlacedName(i, r);
                     float w = Math.Min(n.Width, NameWidth(Stations[r.start + i])) + 6;
                     if (Rect(MidX(n) - w / 2, n.Y, w, n.Height).Contains(p)) return r.start + i;
                 }
@@ -218,7 +231,7 @@ namespace RadioTray
                 var r = Shown();
                 int i = Stations.ToList().IndexOf(control.Substring(8)) - r.start;
                 if (i < 0 || i >= r.length) return null;
-                var n = NameRect(i, r.length);
+                var n = PlacedName(i, r);
                 return _big ? P(MidX(n), MidY(n)) : P(SlotX(i, r.length), _dialY);
             }
             return null;
@@ -787,11 +800,14 @@ namespace RadioTray
                         bool on = r.start + i == chosen;
                         string name = RadioDial.ShortName(Stations[r.start + i]);
                         var font = on ? strong : normal;
-                        var n = NameRect(i, r.length);
+                        var n = PlacedName(i, r);
                         if (on) n = Rect(n.X - 10, n.Y, n.Width + 20, n.Height);
                         if (pass == 1) { Text_(g, name, n.X, n.Width, MidY(n), font, true, on ? ink : soft, 0); continue; }
                         float half = Math.Min(n.Width, Measure(name, font, true)) / 2 + 3;
-                        if (_needle >= 0 && Math.Abs(needle - MidX(n)) < half + 1) Fill(g, Rect(MidX(n) - half, n.Y, 2 * half, n.Height), C("glass"));
+                        if (_needle < 0 || Math.Abs(needle - MidX(n)) >= half + 1.5f) continue;
+                        // copre la lancetta per intero, anche quando il nome ne tocca solo il bordo
+                        float left = Math.Min(MidX(n) - half, needle - 2), right = Math.Max(MidX(n) + half, needle + 2);
+                        Fill(g, Rect(left, n.Y, right - left, n.Height), C("glass"));
                     }
             }
         }
@@ -830,7 +846,7 @@ namespace RadioTray
                     Text_(g, Title, x, w, y + 27, title, true, ink, -1);
                     Text_(g, RadioDial.FitLine(Artist, s => Measure(s, artist, false) <= w), x, w, y + 54, artist, false, ink, -1);
                     Text_(g, name, x, w, y + 86, station, false, ink, -1);
-                    Text_(g, rest, x, w, y + 106, small, false, soft, -1);
+                    Text_(g, RadioDial.FitStation(rest, s => Measure(s, small, false) <= w), x, w, y + 106, small, false, soft, -1);
                 }
             }
             else
@@ -838,7 +854,7 @@ namespace RadioTray
                 {
                     Text_(g, Title, x, w, _plate.Y + 17, title, true, ink, -1);
                     Text_(g, RadioDial.FitLine(Artist, s => Measure(s, artist, false) <= w), x, w, _plate.Y + 37, artist, false, ink, -1);
-                    Text_(g, Station, x, w, _plate.Y + 54, station, false, soft, -1);
+                    Text_(g, RadioDial.FitStation(Station, s => Measure(s, station, false) <= w), x, w, _plate.Y + 54, station, false, soft, -1);
                 }
         }
 

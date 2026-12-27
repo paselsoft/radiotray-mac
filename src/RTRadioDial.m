@@ -63,6 +63,20 @@
     return lo > 0 ? cut(lo) : [left substringFromIndex:3];
 }
 
++ (NSString *)fitStation:(NSString *)text fits:(BOOL (^)(NSString *))fits
+{
+    if (!text.length || fits(text)) return text ?: @"";
+    return [text stringByReplacingOccurrencesOfString:@"(?: · [A-Z][A-Z0-9+\\-]{1,6})?(?: ·)? \\d+ kbps$" withString:@""
+                                              options:NSRegularExpressionSearch range:NSMakeRange(0, text.length)];
+}
+
++ (double)nudgeForCenter:(double)center half:(double)half needle:(double)needle room:(double)room
+{
+    const double gap = 5, most = 12;
+    double away = center - needle, need = half + gap - fabs(away);
+    return need <= 0 || need > MIN(most, room) ? 0 : away < 0 ? -need : need;
+}
+
 + (NSRange)rangeForCount:(NSUInteger)count current:(NSUInteger)current visible:(NSUInteger)visible
 {
     if (count <= visible) return NSMakeRange(0, count);

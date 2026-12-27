@@ -165,6 +165,22 @@
     return NSMakeRect([self xForSlot:slot of:count] - w / 2, _dialY + 10 + 18 * (slot % 3), w, 18);
 }
 
+/// Il posto del nome, scostato dalla lancetta (dove si fermerà) se la tocca appena.
+- (NSRect)placedName:(NSUInteger)slot in:(NSRange)r
+{
+    NSRect n = [self nameRect:slot of:r.length];
+    NSUInteger chosen = _pending != NSNotFound ? _pending : self.current;
+    if (chosen == NSNotFound || !NSLocationInRange(chosen, r) || chosen - r.location == slot) return n;
+    NSInteger at = (NSInteger)(chosen - r.location), beside = (NSInteger)slot + ((NSInteger)slot < at ? -3 : 3);   // il nome accanto, dalla parte opposta
+    CGFloat half = MIN(NSWidth(n), [self nameWidth:self.stations[r.location + slot]]) / 2, room = 12;
+    if (beside >= 0 && beside < (NSInteger)r.length) {
+        CGFloat other = MIN(NSWidth(n), [self nameWidth:self.stations[r.location + (NSUInteger)beside]]) / 2;
+        room = fabs([self xForSlot:(NSUInteger)beside of:r.length] - NSMidX(n)) - half - other - 6;
+    }
+    n.origin.x += [RTRadioDial nudgeForCenter:NSMidX(n) half:half needle:[self xForSlot:(NSUInteger)at of:r.length] room:room];
+    return n;
+}
+
 /// La stazione più vicina al punto: prima il nome sotto il mouse, poi la tacca.
 - (NSUInteger)stationAt:(NSPoint)p
 {
@@ -172,7 +188,7 @@
     if (!r.length) return NSNotFound;
     if (_big) {
         for (NSUInteger i = 0; i < r.length; i++) {
-            NSRect n = [self nameRect:i of:r.length];
+            NSRect n = [self placedName:i in:r];
             CGFloat w = MIN(NSWidth(n), [self nameWidth:self.stations[r.location + i]]) + 6;
             if (NSPointInRect(p, NSMakeRect(NSMidX(n) - w / 2, NSMinY(n), w, NSHeight(n)))) return r.location + i;
         }
@@ -203,7 +219,7 @@
         NSRange r = [self shown];
         NSUInteger i = [self.stations indexOfObject:[control substringFromIndex:8]];
         if (i != NSNotFound && NSLocationInRange(i, r)) {
-            NSRect n = [self nameRect:i - r.location of:r.length];
+            NSRect n = [self placedName:i - r.location in:r];
             p = _big ? NSMakePoint(NSMidX(n), NSMidY(n)) : NSMakePoint([self xForSlot:i - r.location of:r.length], _dialY);
         }
     }
@@ -751,16 +767,18 @@
             BOOL on = r.location + i == chosen;
             NSString *name = [RTRadioDial shortName:self.stations[r.location + i]];
             NSFont *font = [self narrow:on ? 14.5 : 13 bold:on];
-            NSRect n = [self nameRect:i of:r.length];
+            NSRect n = [self placedName:i in:r];
             if (on) n = NSInsetRect(n, -10, 0);
             if (pass == 1) {
                 [self text:name x:NSMinX(n) width:NSWidth(n) middle:NSMidY(n) font:font color:on ? ink : soft align:NSTextAlignmentCenter];
                 continue;
             }
             CGFloat half = MIN(NSWidth(n), [self width:name font:font]) / 2 + 3;
-            if (_needle < 0 || fabs(needle - NSMidX(n)) >= half + 1) continue;
+            if (_needle < 0 || fabs(needle - NSMidX(n)) >= half + 1.5) continue;
+            // copre la lancetta per intero, anche quando il nome ne tocca solo il bordo
+            CGFloat left = MIN(NSMidX(n) - half, needle - 2), right = MAX(NSMidX(n) + half, needle + 2);
             [[self color:@"glass"] setFill];
-            NSRectFill(NSMakeRect(NSMidX(n) - half, NSMinY(n), 2 * half, NSHeight(n)));
+            NSRectFill(NSMakeRect(left, NSMinY(n), right - left, NSHeight(n)));
         }
     }
 }
@@ -785,16 +803,18 @@
     [self text:self.scaleEnd x:x + w + 6 width:42 middle:y - 3 font:f color:soft align:NSTextAlignmentLeft];
 }
 
-- (NSString *)fitArtist:(CGFloat)w font:(NSFont *)font
+- (BOOL (^)(NSString *))fits:(CGFloat)w font:(NSFont *)font
 {
-    return [RTRadioDial fitLine:self.artist fits:^BOOL(NSString *s) {
+    return ^BOOL(NSString *s) {
         CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:s
             attributes:@{ (__bridge id)kCTFontAttributeName: font }]);
         double width = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
         CFRelease(line);
         return width <= w;
-    }];
+    };
 }
+
+- (NSString *)fitArtist:(CGFloat)w font:(NSFont *)font { return [RTRadioDial fitLine:self.artist fits:[self fits:w font:font]]; }
 
 - (void)drawPlate
 {
@@ -809,12 +829,12 @@
         [self text:self.title x:x width:w middle:y + 27 font:[self narrow:25 bold:YES] color:ink align:NSTextAlignmentLeft];
         [self text:[self fitArtist:w font:[NSFont systemFontOfSize:16]] x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:16] color:ink align:NSTextAlignmentLeft];
         [self text:name x:x width:w middle:y + 86 font:[NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold] color:ink align:NSTextAlignmentLeft];
-        [self text:rest x:x width:w middle:y + 106 font:[NSFont systemFontOfSize:13] color:soft align:NSTextAlignmentLeft];
+        [self text:[RTRadioDial fitStation:rest fits:[self fits:w font:[NSFont systemFontOfSize:13]]] x:x width:w middle:y + 106 font:[NSFont systemFontOfSize:13] color:soft align:NSTextAlignmentLeft];
     } else {
         CGFloat y = NSMinY(_plate);
         [self text:self.title x:x width:w middle:y + 17 font:[self narrow:19 bold:YES] color:ink align:NSTextAlignmentLeft];
         [self text:[self fitArtist:w font:[NSFont systemFontOfSize:12.5]] x:x width:w middle:y + 37 font:[NSFont systemFontOfSize:12.5] color:ink align:NSTextAlignmentLeft];
-        [self text:self.station x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:11.5] color:soft align:NSTextAlignmentLeft];
+        [self text:[RTRadioDial fitStation:self.station fits:[self fits:w font:[NSFont systemFontOfSize:11.5]]] x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:11.5] color:soft align:NSTextAlignmentLeft];
     }
 }
 

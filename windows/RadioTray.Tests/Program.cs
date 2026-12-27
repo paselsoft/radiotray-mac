@@ -1267,6 +1267,19 @@ static class Program
         Eq(RadioDial.FitLine(line, s => s.Length <= 14), "mancano 2 min");
         Eq(RadioDial.FitLine("Un artista dal nome molto lungo", s => s.Length <= 10), "Un artista dal nome molto lungo");
         Eq(RadioDial.FitLine(null, s => true), "");
+        // la riga della stazione perde solo la qualità audio, e solo se non ci sta
+        const string small = "FM 103.5 · A seguire alle 20:00: GR · Giornale Radio";
+        Eq(RadioDial.FitStation(small + " · AAC 48 kbps", s => true), small + " · AAC 48 kbps");
+        foreach (string q in new[] { " · AAC 48 kbps", " · AAC · 48 kbps", " · 48 kbps", " · HE-AAC · 48 kbps", " · AAC+ 48 kbps" })
+            Eq(RadioDial.FitStation(small + q, s => false), small);
+        Eq(RadioDial.FitStation(small, s => false), small);
+        // un nome che tocca appena la lancetta si scosta di qualche punto, se c'è posto
+        Eq(RadioDial.Nudge(100, 25, 128, 20), -2.0);
+        Eq(RadioDial.Nudge(156, 27, 128, 20), 4.0);
+        Eq(RadioDial.Nudge(156, 27, 128, 3), 0.0);
+        Eq(RadioDial.Nudge(156, 60, 128, 99), 0.0);
+        Eq(RadioDial.Nudge(128, 25, 128, 99), 0.0);
+        Eq(RadioDial.Nudge(200, 25, 128, 99), 0.0);
     }
 
     static void TestMonthSkins()

@@ -80,6 +80,23 @@ namespace RadioTray
             return lo > 0 ? Cut(lo) : left.Substring(3);
         }
 
+        private static readonly Regex Quality = new Regex(@"(?: · [A-Z][A-Z0-9+\-]{1,6})?(?: ·)? \d+ kbps$");
+
+        /// <summary>La riga della stazione: se non ci sta perde la qualità audio in fondo ("· AAC 48 kbps"), il dato meno importante.</summary>
+        public static string FitStation(string text, Func<string, bool> fits) =>
+            string.IsNullOrEmpty(text) || fits(text) ? text ?? "" : Quality.Replace(text, "");
+
+        /// <summary>
+        /// Di quanto scostare un nome che tocca appena la lancetta: center e half sono il centro e metà della larghezza del nome, room il
+        /// posto libero dall'altra parte. 0 se non la tocca, se è proprio il suo nome o se non c'è posto (allora la lancetta passa dietro).
+        /// </summary>
+        public static double Nudge(double center, double half, double needle, double room)
+        {
+            const double gap = 5, most = 12;
+            double away = center - needle, need = half + gap - Math.Abs(away);
+            return need <= 0 || need > Math.Min(most, room) ? 0 : away < 0 ? -need : need;
+        }
+
         /// <summary>Le stazioni da mostrare (al massimo visible), con quella scelta il più possibile al centro; current &lt; 0 = le prime.</summary>
         public static (int start, int length) Range(int count, int current, int visible)
         {

@@ -195,6 +195,14 @@ int main(int argc, const char *argv[])
         [c setRadioStyle:@"radio-dark"];
         save(c, NSMakeSize(600, 372), @"11-nomi-lunghi-scura");
 
+        // "Radio m2o" accanto alla lancetta di Radio 24 e una riga piccola troppo lunga
+        [c setStations:@[@"RTL 102.5", @"Virgin Radio", @"R101", @"Radio Monte Carlo", @"Radio Kiss Kiss", @"Radio Capital", @"Radio m2o", @"Radio 24", @"Radiofreccia",
+                         @"Radio Subasio", @"RMC Nights", @"RMC Romantic", @"RMC R&B", @"RMC Love Songs", @"RMC Hits"] current:7];
+        [c updateTitle:@"Leoni per Agnelli" artist:@"con Manuel Agnelli · 19:10–20:00 · mancano 26 min"
+               station:@"Radio 24 · FM 103.5 · A seguire alle 20:00: GR · Giornale Radio" quality:@"AAC · 48 kbps"
+               artwork:cover playing:YES active:YES favorite:NO canFavorite:NO hasPrevious:YES hasNext:YES volume:80];
+        save(c, NSMakeSize(600, 372), @"12-lancetta-e-riga-piccola");
+
         // ritorno alla finestra normale: identica a prima
         [c setRadioStyle:nil];
         song();

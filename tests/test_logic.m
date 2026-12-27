@@ -1079,6 +1079,19 @@ static void testRadioDial(void)
     CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 55; }], @"con Carlo Genta e Pierluigi Pardo · mancano 2 min");
     CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 32; }], @"con Carlo Genta… · mancano 2 min");
     CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 14; }], @"mancano 2 min");
+    // la riga della stazione perde solo la qualità audio, e solo se non ci sta
+    NSString *smallLine = @"FM 103.5 · A seguire alle 20:00: GR · Giornale Radio";
+    for (NSString *q in @[@" · AAC 48 kbps", @" · AAC · 48 kbps", @" · 48 kbps", @" · HE-AAC · 48 kbps", @" · AAC+ 48 kbps"]) {
+        NSString *full = [smallLine stringByAppendingString:q];
+        CHECK_EQ([RTRadioDial fitStation:full fits:^BOOL(NSString *s) { return YES; }], full);
+        CHECK_EQ([RTRadioDial fitStation:full fits:^BOOL(NSString *s) { return NO; }], smallLine);
+    }
+    // un nome che tocca appena la lancetta si scosta di qualche punto, se c'è posto
+    CHECK([RTRadioDial nudgeForCenter:100 half:25 needle:128 room:20] == -2);
+    CHECK([RTRadioDial nudgeForCenter:156 half:27 needle:128 room:20] == 4);
+    CHECK([RTRadioDial nudgeForCenter:156 half:27 needle:128 room:3] == 0);
+    CHECK([RTRadioDial nudgeForCenter:156 half:60 needle:128 room:99] == 0);
+    CHECK([RTRadioDial nudgeForCenter:128 half:25 needle:128 room:99] == 0);
     CHECK_EQ([RTRadioDial fitLine:@"Un artista dal nome molto lungo" fits:^BOOL(NSString *s) { return s.length <= 10; }], @"Un artista dal nome molto lungo");
 }
 

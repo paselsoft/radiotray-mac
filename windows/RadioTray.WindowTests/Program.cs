@@ -63,7 +63,7 @@ namespace RadioTray
             w.SetSeekButtons(false);
             w.SetProgress(-1, 0);
             w.SetDial(Names, 6, true, "22:00", "24:00", 0.56);
-            w.SetVersion("0.31.2", null, false);
+            w.SetVersion("0.31.3", null, false);
             w.Show("Love’s Holiday", "Earth, Wind & Fire", "Radio Monte Carlo · Monte Carlo Nights Story", "MP3 128 kbps", "In riproduzione", true, true, false, 80);
             Application.DoEvents();
         }
@@ -166,7 +166,7 @@ namespace RadioTray
                 Song(w);
                 w.SetDial(Names, 3, true, "7:00", "10:00", 0.7);
                 w.Show("Tutto Esaurito", "con Marco Galli, Pierluigi Pardo e Giovanni Capuano · 07:00–10:00 · mancano 55 min", "Radio 105 · FM 96.1", null, "In riproduzione", true, true, false, 35, true, false);
-                w.SetVersion("0.31.2", "0.32.0", false);
+                w.SetVersion("0.31.3", "0.32.0", false);
                 Save(w, 600, 372, "6-programma-e-aggiornamento");
                 Save(w, 440, 170, "6b-programma-compatta");
                 w.ClientSize = new Size(602, 374);
@@ -187,6 +187,19 @@ namespace RadioTray
                 w.SetDial(rmc, 8, true, "", "", -1);
                 w.SetRadioStyle("radio-dark");
                 Save(w, 600, 372, "9-nomi-lunghi-scura");
+            }
+            using (var w = Open("radio-dark", true))
+            {
+                // come nella schermata dell'utente: "Radio m2o" accanto alla lancetta di Radio 24, e una riga piccola troppo lunga
+                var v = w.Controls.OfType<RadioView>().Single();
+                Song(w);
+                w.SetDial(new[] { "RTL 102.5", "Virgin Radio", "R101", "Radio Monte Carlo", "Radio Kiss Kiss", "Radio Capital", "Radio m2o", "Radio 24", "Radiofreccia", "Radio Subasio",
+                                  "RMC Nights", "RMC Romantic", "RMC R&B", "RMC Love Songs", "RMC Hits" }, 7, true, "19:10", "20:00", 0.48);
+                w.Show("Leoni per Agnelli", "con Manuel Agnelli · 19:10–20:00 · mancano 26 min", "Radio 24 · FM 103.5 · A seguire alle 20:00: GR · Giornale Radio", "AAC 48 kbps",
+                       "In riproduzione", true, true, false, 80, true, false);
+                Save(w, 600, 372, "11-lancetta-e-riga-piccola");
+                w.ClientSize = new Size(602, 374);
+                Eq(Click(v, "station:Radio m2o"), "station Radio m2o", "nome scostato dalla lancetta");
             }
             using (var w = Open("radio-dark", false)) { Song(w); Save(w, 600, 372, "10-barra-di-windows"); }
             Console.WriteLine(_failures == 0 ? "finestra: tutto bene" : $"{_failures} errori");
