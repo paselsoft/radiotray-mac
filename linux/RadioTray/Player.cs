@@ -76,7 +76,8 @@ namespace RadioTray
             SetState(PlayerState.Stopped);
         }
 
-        /// <summary>Per quando non si sente niente: scrive nel registro come sta l'audio, poi chiude mpv e lo riapre dopo una pausa.</summary>
+        /// <summary>Per quando non si sente niente: scrive nel registro come sta l'audio, chiude mpv e fa riaprire al server audio
+        /// la scheda del computer. In VirtualBox può restare muta anche se per il sistema sta suonando, e solo così si riprende.</summary>
         public async Task RestartAudio()
         {
             var mpv = _mpv;
@@ -85,16 +86,21 @@ namespace RadioTray
             foreach (string p in new[] { "current-ao", "audio-pts", "volume", "mute", "ao-volume", "ao-mute", "pause", "paused-for-cache", "demuxer-cache-duration", "audio-out-params/samplerate", "audio-out-params/format" })
                 state.Add(p + "=" + (await mpv.Get(p).ConfigureAwait(false) ?? "?"));
             Log.Write("Riavvio dell'audio chiesto dal menu: " + string.Join(", ", state));
-            Log.Write("Uscite del computer: " + await Sinks().ConfigureAwait(false));
+            Log.Write("Uscite del computer: " + await Pactl("list short sinks").ConfigureAwait(false));
             Discard(mpv, "chiesto dal menu");
-            await Task.Delay(1500).ConfigureAwait(false);
+            await Task.Delay(300).ConfigureAwait(false);
+            string closed = await Pactl("suspend-sink @DEFAULT_SINK@ 1").ConfigureAwait(false);
+            await Task.Delay(1000).ConfigureAwait(false);
+            string state2 = await Pactl("list short sinks").ConfigureAwait(false);
+            await Pactl("suspend-sink @DEFAULT_SINK@ 0").ConfigureAwait(false);
+            Log.Write($"Scheda audio chiusa e riaperta: {closed} {state2}");
         }
 
-        private static async Task<string> Sinks()
+        private static async Task<string> Pactl(string arguments)
         {
             try
             {
-                using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pactl", "list short sinks") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
+                using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pactl", arguments) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
                 using (var timer = new CancellationTokenSource(3000))
                 {
                     try { return (await p.StandardOutput.ReadToEndAsync(timer.Token).ConfigureAwait(false)).Trim().Replace("\n", "; ").Replace("\t", " "); }

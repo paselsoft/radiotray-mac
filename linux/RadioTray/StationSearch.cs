@@ -73,6 +73,7 @@ namespace RadioTray
                     {
                         string xml = await Download(StationDirectories.XiphUrl, 180, ct).ConfigureAwait(false);
                         if (StationDirectories.XiphFromXml(xml)?.Count > 0) Ui.WriteText(path, xml);
+                        else throw new NetException("l'elenco di Xiph adesso non è leggibile, riprova più tardi");
                     }
                     catch (NetException e) when (info.Exists) { Log.Write("Elenco di Xiph non scaricato, uso quello di prima: " + e.Message); }
                 }

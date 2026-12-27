@@ -1854,7 +1854,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             [[RTNotifier shared] notifyTitle:@"★ Aggiunto ai brani preferiti" message:t.displayText];
         }
     }
-    [self.favoritesWindow reload];
+    [self.favoritesWindow reloadWithTracks:self.favorites];
     [self refresh];
 }
 
@@ -1864,7 +1864,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.favoritesWindow = [[RTFavoritesWindowController alloc] initWithTracks:self.favorites path:[self favoritesPath]];
         self.favoritesWindow.delegate = self;
     } else {
-        [self.favoritesWindow reload];
+        [self.favoritesWindow reloadWithTracks:self.favorites];
     }
     [self.favoritesWindow showAndFocus];
 }
@@ -2637,7 +2637,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
             // brani preferiti arrivati dal sito o dagli altri computer
             RTFavoriteTracks *f = [RTFavoriteTracks tracksWithContentsOfFile:[self favoritesPath] error:NULL];
             if (f) self.favorites = f;
-            [self.favoritesWindow reload];
+            [self.favoritesWindow reloadWithTracks:self.favorites];
             [self refresh];
             NSLog(@"RadioTray: brani preferiti sincronizzati: %@", tracksChanges);
             if (manual && !result[@"changes"]) [[RTNotifier shared] notifyTitle:@"Brani preferiti sincronizzati"
@@ -3621,7 +3621,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
     RTBookmarks *b = [RTBookmarks bookmarksWithContentsOfFile:self.settings.bookmarksPath error:NULL];
     if (b) self.bookmarks = b;
     [self.stationEditor reloadFromDisk];
-    [self.favoritesWindow reload];
+    [self.favoritesWindow reloadWithTracks:self.favorites];
     [self buildMenu];
     [self refresh];
 }

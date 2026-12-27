@@ -18,7 +18,7 @@ namespace RadioTray
     /// <summary>L'app: icona nell'area di notifica, menu, stazioni, titoli. Come TrayApp della versione per Windows, senza finestre.</summary>
     internal sealed class TrayApp : Application
     {
-        public static readonly string[] Commands = { "play-pause", "play", "stop", "next", "previous", "volume-up", "volume-down", "favorite", "status", "quit" };
+        public static readonly string[] Commands = { "play-pause", "play", "stop", "next", "previous", "volume-up", "volume-down", "favorite", "restart-audio", "status", "quit" };
         private const int HistoryLimit = 50, MenuLineLength = 55;
 
         private static TrayApp _app;
@@ -63,6 +63,8 @@ namespace RadioTray
         {
             _app = this;
             _ui = SynchronizationContext.Current;
+            // un errore in una finestra non deve chiudere la radio: si scrive nel registro e si va avanti
+            Dispatcher.UIThread.UnhandledException += (s, e) => { Log.Write("Errore in una finestra: " + e.Exception); e.Handled = true; };
             _settings = Settings.Load();
             _on = LoadIcon("accesa.png");
             _off = LoadIcon("spenta.png");
@@ -145,6 +147,7 @@ namespace RadioTray
                 case "volume-up": SetVolume(_player.Volume + 5, true); break;
                 case "volume-down": SetVolume(_player.Volume - 5, true); break;
                 case "favorite": AddCurrentFavorite(); break;
+                case "restart-audio": if (_player.State != PlayerState.Stopped) RestartAudio(); break;
                 case "quit": _ui.Post(_ => Quit(), null); return "RadioTray si chiude";
                 case "hello": _desktop.Notify("RadioTray è già aperto", "L'icona è nell'area di notifica del pannello"); return "RadioTray è già in esecuzione";
             }

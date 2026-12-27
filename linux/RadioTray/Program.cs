@@ -15,7 +15,7 @@ namespace RadioTray
             "RadioTray: le tue radio nell'area di notifica\n\n" +
             "  radiotray                avvia l'app\n" +
             "  radiotray play-pause     accende o spegne\n" +
-            "  radiotray play | stop | next | previous | volume-up | volume-down | favorite | quit\n" +
+            "  radiotray play | stop | next | previous | volume-up | volume-down | favorite | restart-audio | quit\n" +
             "  radiotray status         che cosa suona adesso\n" +
             "  radiotray --version\n";
 
@@ -38,7 +38,10 @@ namespace RadioTray
             TaskScheduler.UnobservedTaskException += (s, e) => { Log.Write("Errore in un'attività: " + e.Exception.GetBaseException().Message); e.SetObserved(); };
             HotKeys.InitThreads();
             using (Listen())
-                return AppBuilder.Configure<TrayApp>().UsePlatformDetect().StartWithClassicDesktopLifetime(Array.Empty<string>(), ShutdownMode.OnExplicitShutdown);
+                return AppBuilder.Configure<TrayApp>().UsePlatformDetect()
+                    // niente scheda video: nelle macchine virtuali le finestre possono restare bianche, e qui non serve velocità
+                    .With(new X11PlatformOptions { RenderingMode = new[] { X11RenderingMode.Software } })
+                    .StartWithClassicDesktopLifetime(Array.Empty<string>(), ShutdownMode.OnExplicitShutdown);
         }
 
         /// <summary>Manda un comando all'app già aperta; null se non c'è.</summary>

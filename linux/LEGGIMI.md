@@ -38,7 +38,7 @@ il pacchetto nuovo; per toglierla: `sudo pacman -R radiotray-paselsoft` oppure `
 
 Sono diversi da Mac e Windows perché XFCE usa già Ctrl+Alt con le frecce (aree di lavoro) e Ctrl+Alt+F (file).
 Dal terminale o da una scorciatoia di XFCE: `radiotray play-pause`, `next`, `previous`, `stop`, `volume-up`, `volume-down`,
-`favorite`, `status`, `quit`.
+`favorite`, `restart-audio`, `status`, `quit`.
 
 ## Le tue stazioni
 

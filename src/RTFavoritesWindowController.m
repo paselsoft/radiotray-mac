@@ -177,6 +177,12 @@ static NSString *const kColAdded = @"added";
     [self.stationPopup selectItemAtIndex:MAX(0, index)];
 }
 
+- (void)reloadWithTracks:(RTFavoriteTracks *)tracks
+{
+    self.store = tracks;
+    [self reload];
+}
+
 - (void)reload
 {
     [self rebuildStationPopup];
@@ -261,7 +267,13 @@ static NSString *const kColAdded = @"added";
     [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse response) {
         if (response != NSAlertFirstButtonReturn) return;
         NSInteger firstRow = (NSInteger)self.table.selectedRowIndexes.firstIndex;
-        [self.store removeTracks:tracks];
+        // mentre si rispondeva l'elenco può essere cambiato: si tolgono gli stessi brani da quello attuale
+        NSMutableArray<RTFavoriteTrack *> *gone = [NSMutableArray array];
+        for (RTFavoriteTrack *t in tracks) {
+            RTFavoriteTrack *now = [self.store trackWithTitle:t.title artist:t.artist];
+            if (now) [gone addObject:now];
+        }
+        [self.store removeTracks:gone];
         [self save];
         [self reload];
         NSInteger next = MIN(firstRow, (NSInteger)self.shown.count - 1);

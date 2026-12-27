@@ -15,8 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak, nullable) id<RTFavoritesWindowDelegate> delegate;
 - (instancetype)initWithTracks:(RTFavoriteTracks *)tracks path:(NSString *)path;
 - (void)showAndFocus;
-/// Da chiamare quando un brano viene aggiunto dal menu.
-- (void)reload;
+/// Da chiamare quando l'elenco cambia, con quello attuale: dopo una sincronizzazione è un oggetto nuovo, e la finestra deve
+/// mostrare (e salvare, quando si elimina) quello e non il vecchio.
+- (void)reloadWithTracks:(RTFavoriteTracks *)tracks;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -56,10 +56,11 @@ $(BUILD)/search_stations: tests/search_stations.m $(LOGIC_SRC) $(HEADERS)
 	@mkdir -p $(BUILD)
 	$(CC) $(TEST_FLAGS) tests/search_stations.m $(LOGIC_SRC) -framework Foundation -framework ImageIO -o $@
 
-WINDOW_SRC := tests/window_images.m src/RTNowPlayingWindowController.m src/RTRadioView.m src/RTRadioDial.m src/RTSkin.m src/RTStatusIcon.m
+WINDOW_SRC := tests/window_images.m src/RTNowPlayingWindowController.m src/RTRadioView.m src/RTRadioDial.m src/RTSkin.m src/RTStatusIcon.m \
+              src/RTFavoritesWindowController.m src/RTFavoriteTracks.m src/RTTableCell.m src/RTArtwork.m src/RTSettings.m src/RTRemote.m src/RTBookmarks.m
 window: $(WINDOW_SRC) $(HEADERS)
 	@mkdir -p $(BUILD)/finestra
-	$(CC) $(TEST_FLAGS) $(WINDOW_SRC) -framework Cocoa -o $(BUILD)/window_images
+	$(CC) $(TEST_FLAGS) $(WINDOW_SRC) -framework Cocoa -framework Security -framework ImageIO -o $(BUILD)/window_images
 	$(BUILD)/window_images $(BUILD)/finestra
 
 app: $(BUILD)/RadioTray

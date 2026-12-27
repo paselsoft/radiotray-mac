@@ -3,6 +3,8 @@
 #import <Cocoa/Cocoa.h>
 #import "../src/RTNowPlayingWindowController.h"
 #import "../src/RTRadioView.h"
+#import "../src/RTFavoritesWindowController.h"
+#import "../src/RTFavoriteTracks.h"
 
 static int failures = 0;
 #define EXPECT(got, want) do { NSString *g = (got) ?: @"(nil)", *w = (want); if (![g isEqualToString:w]) { failures++; \
@@ -211,6 +213,16 @@ int main(int argc, const char *argv[])
         NSData *before = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"0-classica-prima.png"]];
         NSData *after = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"0-classica-dopo.png"]];
         EXPECT([before isEqualToData:after] ? @"identica" : @"diversa", @"identica");
+        // Brani preferiti: dopo una sincronizzazione l'elenco è un oggetto nuovo, e la finestra deve mostrare quello
+        RTFavoriteTracks *old = [RTFavoriteTracks new], *synced = [RTFavoriteTracks new];
+        [old addTitle:@"Uno" artist:@"A" station:@"" date:[NSDate date] alreadyPresent:NULL];
+        for (NSString *t in @[@"Uno", @"Due", @"Tre"]) [synced addTitle:t artist:@"A" station:@"" date:[NSDate date] alreadyPresent:NULL];
+        RTFavoritesWindowController *f = [[RTFavoritesWindowController alloc] initWithTracks:old path:[folder stringByAppendingPathComponent:@"brani.json"]];
+        NSString *(^count)(void) = ^{ return [NSString stringWithFormat:@"%lu", (unsigned long)[[f valueForKey:@"shown"] count]]; };
+        EXPECT(count(), @"1");
+        [f reloadWithTracks:synced];
+        EXPECT(count(), @"3");
+
         printf(failures ? "%d errori\n" : "finestra: tutto bene\n", failures);
     }
     return failures ? 1 : 0;
