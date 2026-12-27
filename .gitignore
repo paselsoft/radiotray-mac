@@ -2,3 +2,5 @@ build/
 .DS_Store
 windows/**/bin/
 windows/**/obj/
+linux/**/bin/
+linux/**/obj/

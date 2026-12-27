@@ -1,6 +1,6 @@
 name: build
 
-# - push su un ramo di sviluppo: compila, prova e aggiorna la release di prova "anteprima" (.dmg per Mac e .zip per Windows)
+# - push su un ramo di sviluppo: compila, prova e aggiorna la release di prova "anteprima" (.dmg per Mac, .zip per Windows, pacchetti per Linux)
 # - push su main: compila e prova (il .dmg e lo .zip restano tra gli artifact)
 # - etichetta vX.Y.Z, oppure avvio manuale con "versione" = X.Y.Z (crea l'etichetta su questo commit):
 #   pubblica la versione stabile "RadioTray X.Y.Z" e toglie l'anteprima
@@ -157,9 +157,56 @@ jobs:
           path: build/RadioTray-Windows.zip
           retention-days: 14
 
+  linux:
+    # RadioTray per Linux: compilata una volta, impacchettata per Arch (.pkg.tar.zst) e Debian (.deb) e provata sulle distribuzioni
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Compilazione e pacchetto .deb
+        run: linux/pacchetti/crea.sh
+      - name: Pacchetto per Arch
+        run: |
+          docker run --rm -v "$PWD/build/linux:/lavoro" archlinux:latest bash -euc '
+            pacman -Syu --noconfirm --needed base-devel >/dev/null
+            useradd -m costruttore && cp /lavoro/PKGBUILD /lavoro/radice.tar.gz /home/costruttore/ && chown costruttore: /home/costruttore/*
+            su costruttore -c "cd && PKGEXT=.pkg.tar.zst makepkg --nodeps"
+            cp /home/costruttore/*.pkg.tar.zst /lavoro/'
+          mkdir -p build/pacchetti
+          sudo cp build/linux/*.pkg.tar.zst build/pacchetti/RadioTray-Linux.pkg.tar.zst
+          cp build/linux/*.deb build/pacchetti/RadioTray-Linux.deb
+          ls -la build/pacchetti
+      - name: Prova di installazione e avvio (Arch, Artix, Debian 13, Ubuntu 24.04 e 26.04)
+        run: |
+          arch="pacman -Syu --noconfirm --needed xorg-server-xvfb dbus procps-ng >/dev/null && pacman -U --noconfirm /pacchetti/RadioTray-Linux.pkg.tar.zst"
+          debian="export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb dbus-x11 procps /pacchetti/RadioTray-Linux.deb"
+          prova() {
+            docker run --rm -v "$PWD/build/pacchetti:/pacchetti:ro" -v "$PWD/linux/pacchetti/prova.sh:/prova.sh:ro" "$1" bash -c "($2) >/tmp/i.txt 2>&1 || { tail -30 /tmp/i.txt; exit 1; }; bash /prova.sh" \
+              > "build/prova-$3.txt" 2>&1; echo $? > "build/esito-$3.txt"
+          }
+          prova archlinux:latest "$arch" arch & prova artixlinux/artixlinux:latest "$arch" artix &
+          prova debian:13 "$debian" debian13 & prova ubuntu:24.04 "$debian" ubuntu2404 & prova ubuntu:26.04 "$debian" ubuntu2604 &
+          wait
+          esito=0
+          for f in build/prova-*.txt; do
+            n=$(basename "$f" .txt); n=${n#prova-}
+            echo "::group::$n (codice $(cat build/esito-$n.txt))"; cat "$f"; echo "::endgroup::"
+            [ "$(cat build/esito-$n.txt)" = 0 ] || { echo "$n: non riuscita"; esito=1; }
+          done
+          exit $esito
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RadioTray-Linux
+          path: build/pacchetti
+          compression-level: 0
+          retention-days: 14
+
   release:
-    # pubblica insieme il .dmg e lo .zip; se una delle due compilazioni fallisce, l'anteprima esce con l'altra
-    needs: [macos, windows]
+    # pubblica insieme il .dmg, lo .zip e i pacchetti per Linux; se una delle compilazioni fallisce, l'anteprima esce con le altre
+    needs: [macos, windows, linux]
     if: always() && !cancelled() && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
@@ -196,6 +243,10 @@ jobs:
             files+=(dist/RadioTray-Windows/RadioTray-Windows.zip)
             notes="$notes- RadioTray-Windows.zip: Windows 10 ($WIN_VERSION, prova), istruzioni nel file LEGGIMI.txt dentro lo .zip"$'\n'
           fi
+          # la versione per Linux per ora sta solo nell'anteprima
+          for f in RadioTray-Linux.pkg.tar.zst RadioTray-Linux.deb; do
+            if [ -f "dist/RadioTray-Linux/$f" ]; then files+=("dist/RadioTray-Linux/$f"); notes="$notes- $f: Linux, prova (istruzioni in linux/LEGGIMI.md)"$'\n'; fi
+          done
           if [ ${#files[@]} -eq 0 ]; then echo "Nessun file da pubblicare"; exit 1; fi
           gh release delete anteprima --cleanup-tag -y 2>/dev/null || true
           gh release create anteprima "${files[@]}" --prerelease --target "${{ github.sha }}" \

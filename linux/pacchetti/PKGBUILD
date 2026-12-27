@@ -1,0 +1,18 @@
+# Impacchetta l'app già compilata da crea.sh (CachyOS, Arch, EndeavourOS, Manjaro, Artix).
+# Non si chiama "radiotray": con quel nome nell'AUR c'è un altro programma, e un aggiornamento lo metterebbe al posto di questo.
+pkgname=radiotray-paselsoft
+pkgver=@VERSIONE@
+pkgrel=1
+pkgdesc="Le tue radio nell'area di notifica"
+arch=('x86_64')
+url="https://github.com/paselsoft/radiotray-mac"
+license=('custom')
+depends=('mpv' 'icu' 'openssl' 'fontconfig' 'libx11' 'libxi' 'libxrandr' 'libxcursor' 'libxext' 'libice' 'libsm' 'gcc-libs' 'hicolor-icon-theme' 'xdg-utils')
+conflicts=('radiotray')
+source=('radice.tar.gz')
+sha256sums=('SKIP')
+options=('!strip' '!debug')
+
+package() {
+  cp -a "$srcdir/usr" "$pkgdir/"
+}

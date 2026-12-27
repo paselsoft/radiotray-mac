@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=RadioTray
+GenericName=Radio via Internet
+Comment=Le tue radio nell'area di notifica
+Exec=radiotray
+Icon=radiotray
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=radio;musica;streaming;
+StartupNotify=false
+Actions=PlayPause;Next;
+
+[Desktop Action PlayPause]
+Name=Accendi / spegni
+Exec=radiotray play-pause
+
+[Desktop Action Next]
+Name=Stazione successiva
+Exec=radiotray next

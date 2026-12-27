@@ -1,0 +1,59 @@
+# RadioTray per Linux (fase 1)
+
+Le tue radio nell'area di notifica del pannello. Pensata per XFCE su X11; l'audio lo riproduce **mpv**.
+
+## Installazione
+
+Serve un computer a 64 bit (x86_64). mpv e le librerie si installano insieme.
+
+**CachyOS, Arch, EndeavourOS, Manjaro, Artix**
+
+```bash
+sudo pacman -U RadioTray-Linux.pkg.tar.zst
+```
+
+**Debian 13, Ubuntu 24.04 e 26.04, Linux Mint 22**
+
+```bash
+sudo apt install ./RadioTray-Linux.deb
+```
+
+Si avvia dal menu delle applicazioni (Multimedia ▸ RadioTray) o con `radiotray`. Per aggiornarla si installa allo stesso modo
+il pacchetto nuovo; per toglierla: `sudo pacman -R radiotray-paselsoft` oppure `sudo apt remove radiotray-paselsoft`.
+
+## Uso
+
+- **Clic sinistro** sull'icona: accende o spegne. **Clic destro**: menu con stazioni, volume e preferenze.
+- L'icona è a colori quando suona, grigia quando è spenta. Se non compare: Pannello ▸ Aggiungi nuovi elementi ▸
+  **Plugin area di notifica** (*Status Tray*).
+- La notifica del brano ha il pulsante **★ Aggiungi ai preferiti**.
+
+| Tasti | |
+|---|---|
+| Ctrl+Alt+P | accendi / spegni |
+| Ctrl+Alt+B | aggiungi il brano ai preferiti |
+| Ctrl+Alt+Pag↓ / Pag↑ | stazione successiva / precedente |
+| Ctrl+Alt++ / − | volume |
+| ⏯ ⏭ ⏮ ⏹ | tasti multimediali |
+
+Sono diversi da Mac e Windows perché XFCE usa già Ctrl+Alt con le frecce (aree di lavoro) e Ctrl+Alt+F (file).
+Dal terminale o da una scorciatoia di XFCE: `radiotray play-pause`, `next`, `previous`, `stop`, `volume-up`, `volume-down`,
+`favorite`, `status`, `quit`.
+
+## Le tue stazioni
+
+Sono in `~/.config/RadioTray/bookmarks.json`, lo stesso formato di Mac, Windows e Radiotray-NG: copia lì il tuo file e il menu si
+aggiorna da solo. Nella stessa cartella ci sono le impostazioni e il registro `radiotray.log`.
+
+## Che cosa manca ancora
+
+Sincronizzazione, ricerca ed editor delle stazioni, avvio automatico (fase 2); finestra In riproduzione con la radio d'epoca e
+palinsesti (fase 3); podcast, timer, sveglia e avviso di nuova versione (fase 4).
+
+## Com'è fatta
+
+- `RadioTray/`: C#, .NET 10 (incluso nel pacchetto), Avalonia per icona e menu. La logica è `windows/RadioTray.Core`; registro,
+  impostazioni, titoli "in onda" e playlist sono gli stessi file dell'app per Windows.
+- `Mpv.cs` comanda mpv con messaggi JSON su un socket dell'utente; `Desktop.cs` fa notifiche e MPRIS; `HotKeys.cs` le scorciatoie X11.
+- `pacchetti/crea.sh` compila e crea il `.deb`; il pacchetto per Arch lo fa `makepkg` con `PKGBUILD`; `pacchetti/prova.sh` è la prova
+  automatica della CI. Per provare senza audio: `RADIOTRAY_MPV_OPTIONS=--ao=null`.
