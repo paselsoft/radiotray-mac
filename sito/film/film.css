@@ -11,3 +11,5 @@
 .addperson { display: inline-flex; gap: 6px; }
 .addperson input { font: inherit; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); width: 280px; max-width: 70vw; }
 .addperson button { font: inherit; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+/* ultimi giorni su RaiPlay */
+.card .wbadge.ending, .head .meta.ending { color: var(--star); font-weight: 600; }

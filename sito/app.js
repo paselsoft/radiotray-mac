@@ -963,6 +963,8 @@ async function gh(method, path, body) {
     let message = "";
     try { message = (await res.json()).message || ""; } catch (e) { /* niente */ }
     if (res.status === 429 || /rate limit/i.test(message)) throw new Error("GitHub chiede una pausa: riprova tra qualche minuto");
+    if (/personal access token/i.test(message))   // chiave valida, ma "fine-grained" senza i Gist (per esempio quella del ponte)
+      throw new Error(`questa chiave di GitHub non può usare i Gist. Ne serve una di tipo "classic" (comincia con ghp_) con il permesso "gist": in Palinsesti radio ▸ Brani ★ premi Scollega e incolla quella giusta`);
     throw new Error(`GitHub rifiuta la richiesta (403${message ? ": " + message : ""}). Controlla che la chiave abbia il permesso "gist"`);
   }
   if (!res.ok) throw new Error("GitHub ha risposto " + res.status);

@@ -63,6 +63,27 @@ def minutes(info, d):
     return int(m.group(1)) * 60 + int(m.group(2)) if m else None
 
 
+ENDS = {}   # scadenze del catalogo precedente: valgono se il video non risponde
+
+
+def expiry(sid, video):
+    """Fino a quando il film resta su RaiPlay ("2026-12-29T22:59Z"), dai dati del video; "" se RaiPlay non lo dice."""
+    if not video.startswith("/video/"):
+        return ""
+    for attempt in range(2):
+        try:
+            text = (get(re.sub(r"\.html$", ".json", video)).get("availabilities") or {}).get("expiration_date_iso") or ""
+            if not text:
+                return ""
+            t = datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z").astimezone(datetime.timezone.utc)
+            return t.strftime("%Y-%m-%dT%H:%MZ")
+        except Exception as ex:  # noqa: BLE001 - senza la scadenza il film resta comunque nel catalogo
+            if attempt:
+                print("scadenza di %s: %s" % (sid, ex))
+            time.sleep(1)
+    return ENDS.get(sid, "")
+
+
 def film(sid):
     d = get("/programmi/%s.json" % sid)
     info = d.get("program_info") or {}
@@ -87,6 +108,7 @@ def film(sid):
         "minutes": minutes(info, d),
         "video": video.replace(".json", ".html") if video.startswith("/video/") else "",
         "link": clean(info.get("weblink")) or "/programmi/" + sid,
+        "ends": expiry(sid, video),
     }
 
 
@@ -103,6 +125,7 @@ def previous_added(source):
     except Exception as ex:  # noqa: BLE001
         print("catalogo precedente non letto: %s" % ex)
         return None
+    ENDS.update({i: f["ends"] for i, f in (old.get("films") or {}).items() if f.get("ends")})
     added = dict(old.get("added") or {})
     if not added:   # catalogo di prima delle date di arrivo: i suoi film c'erano già
         added = {i: "" for i in old.get("films") or {}}
@@ -159,6 +182,7 @@ def main():
     for sid in films:
         if sid not in added:
             added[sid] = today if before is not None else ""
+    print("film con una scadenza: %d" % sum(1 for f in films.values() if f["ends"]))
     print("film arrivati oggi: %d" % sum(1 for sid in films if added.get(sid) == today))
     with open(dest, "w", encoding="utf-8") as f:
         json.dump({"generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),

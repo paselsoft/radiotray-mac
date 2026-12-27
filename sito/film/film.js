@@ -19,6 +19,22 @@ const addedOf = id => (catalog.added || {})[id] || "";
 const isNew = id => { const a = addedOf(id); return !!a && (Date.now() - new Date(a + "T00:00:00Z")) / 86400000 < NEW_DAYS; };
 const newIds = () => Object.keys(catalog.films).filter(isNew).sort((a, b) => addedOf(b).localeCompare(addedOf(a)) || byTitle(a, b));
 
+// scadenza: fino a quando il film resta su RaiPlay (per molti film RaiPlay non lo dice). I giorni si contano sul calendario italiano
+const END_DAYS = 30, END_SOON = 7, END_ALERT = 3;
+const romeDay = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+function daysLeft(id) {
+  const ends = (catalog.films[id] || {}).ends;
+  if (!ends || new Date(ends) < Date.now()) return Infinity;
+  return Math.round((new Date(romeDay(new Date(ends))) - new Date(romeDay(new Date()))) / 86400000);
+}
+const isEnding = (id, days = END_DAYS) => daysLeft(id) <= days;
+const byEnd = (a, b) => (daysLeft(a) - daysLeft(b)) || byTitle(a, b);
+function endText(id) {
+  const n = daysLeft(id), d = new Date(catalog.films[id].ends), f = o => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", ...o }).format(d);
+  return n === 0 ? "ultimo giorno" : n === 1 ? "fino a domani" : n < 7 ? "fino a " + f({ weekday: "long", day: "numeric" })
+    : ("fino al " + f({ day: "numeric", month: "long", ...(n > 300 ? { year: "numeric" } : {}) })).replace(/al 1 /, "al 1° ").replace(/al (8|11) /, "all'$1 ");
+}
+
 // --- stato: {id: {on, t}} come sul sito delle serie (t = quando è cambiato, per unire i dispositivi) ---
 const state = { fav: load("fm-fav", {}), seen: load("fm-seen", {}), people: load("fm-people", {}) };
 const isFav = id => !!(state.fav[id] && state.fav[id].on);
@@ -76,6 +92,24 @@ function checkPeopleAlerts() {
   if (fresh.length) save("fm-notified", [...notified]);
 }
 
+// --- preferiti ancora da vedere che stanno per scadere: un avviso solo per ognuno, tre giorni prima ---
+const endNotified = new Set(load("fm-endnotified", []));
+const endAlertsOn = () => load("fm-endalerts", false) && "Notification" in window && Notification.permission === "granted";
+function checkEndAlerts() {
+  if (!endAlertsOn()) return;
+  const key = id => id + "|" + catalog.films[id].ends;   // se RaiPlay proroga il film, la nuova scadenza si avvisa di nuovo
+  const due = Object.keys(catalog.films).filter(id => isFav(id) && !isSeen(id) && isEnding(id, END_ALERT) && !endNotified.has(key(id))).sort(byEnd);
+  const show = (title, body, tag, hash) => {
+    const n = new Notification(title, { body, tag });
+    n.onclick = () => { window.focus(); location.hash = hash; n.close(); };
+  };
+  for (const id of due.slice(0, 3)) show("🎬 " + catalog.films[id].title, "Su RaiPlay " + (daysLeft(id) ? endText(id) : "solo fino a stasera"), "fm-end-" + id, "#f=" + encodeURIComponent(id));
+  if (due.length > 3) show(due.length === 4 ? "🎬 Un altro preferito in scadenza" : `🎬 Altri ${due.length - 3} preferiti in scadenza`, "Sono tutti in «I miei film»", "fm-end-altri", "");
+  if (!due.length) return;
+  for (const id of due) endNotified.add(key(id));
+  save("fm-endnotified", [...endNotified].slice(-500));
+}
+
 // --- filtri ---
 const THIS_YEAR = new Date().getFullYear();
 const filters = () => ({ genre: load("fm-genre", ""), decade: load("fm-decade", ""), length: load("fm-length", ""),
@@ -93,10 +127,11 @@ function sortIds(ids, how) {
   if (how === "new") return ids.sort((a, b) => (F[b].year || 0) - (F[a].year || 0) || byTitle(a, b));
   if (how === "old") return ids.sort((a, b) => (F[a].year || 9999) - (F[b].year || 9999) || byTitle(a, b));
   if (how === "added") return ids.sort((a, b) => addedOf(b).localeCompare(addedOf(a)) || (F[b].year || 0) - (F[a].year || 0) || byTitle(a, b));
+  if (how === "ending") return ids.sort(byEnd);
   if (how === "short") return ids.sort((a, b) => (F[a].minutes || 999) - (F[b].minutes || 999) || byTitle(a, b));
   return ids.sort(byTitle);
 }
-const SORT_NAMES = { added: "arrivati di recente", new: "dal più recente", old: "dal più vecchio", short: "dal più corto" };
+const SORT_NAMES = { ending: "in scadenza", added: "arrivati di recente", new: "dal più recente", old: "dal più vecchio", short: "dal più corto" };
 const WATCH_NAMES = { todo: "da vedere", done: "già visti" };
 
 // --- locandine ---
@@ -112,7 +147,7 @@ function card(id) {
   if (!m) return "";
   return `<a class="card${isSeen(id) ? " watched" : ""}" href="#f=${encodeURIComponent(id)}">${starHtml(id)}
     ${m.image ? `<img src="${esc(img(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg">🎬</span>`}
-    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : isNew(id) ? `<span class="wbadge">arrivato ${esc(arrivedText(id))}</span>` : ""}</a>`;
+    <b>${esc(m.title)}</b><small>${esc(meta(m))}</small>${isSeen(id) ? `<span class="wbadge done">✓ visto</span>` : isEnding(id) ? `<span class="wbadge ending">${esc(endText(id))}</span>` : isNew(id) ? `<span class="wbadge">arrivato ${esc(arrivedText(id))}</span>` : ""}</a>`;
 }
 // un elenco lungo si mostra a pezzi: "Mostra altri 60"
 const lists = new Map();
@@ -130,7 +165,7 @@ function renderFilms() {
     const label = [f.favOnly ? "Preferiti" : "", f.genre, decadeLabel(f.decade), f.length === "short" ? "cortometraggi" : f.length ? "lungometraggi" : "",
       WATCH_NAMES[f.watch] || ""].filter(Boolean).join(" · ") || "Tutti i film";
     // anche con i filtri, in cima i film appena arrivati che li rispettano (tranne se l'ordine è già "arrivati di recente")
-    const fresh = f.sort === "added" ? [] : newIds().filter(id => match(id, f));
+    const fresh = f.sort === "added" || f.sort === "ending" ? [] : newIds().filter(id => match(id, f));
     list.innerHTML = (fresh.length ? `<section class="fascia"><h2>Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)</h2>
       ${cardsHtml("filtro-nuovi", fresh, FASCE_SHOWN)}</section>` : "")
       + `<section class="fascia"><h2>${esc(label)} (${ids.length})${SORT_NAMES[f.sort] ? " · " + SORT_NAMES[f.sort] : ""}</h2>
@@ -140,7 +175,9 @@ function renderFilms() {
   // le fasce di RaiPlay (Novità, Top 10, …), poi tutti i film dalla A alla Z
   const favs = all.filter(isFav).sort(byTitle);
   const fresh = newIds();
+  const ending = all.filter(id => isEnding(id, END_SOON) && !isSeen(id)).sort((a, b) => (isFav(b) - isFav(a)) || byEnd(a, b));   // prima i preferiti
   const fasce = (favs.length ? [{ name: `I tuoi preferiti (${favs.length})`, ids: favs, all: true }] : [])
+    .concat(ending.length ? [{ name: `Ultimi giorni su RaiPlay (${ending.length}, entro una settimana)`, ids: ending }] : [])
     .concat(fresh.length ? [{ name: `Appena arrivati su RaiPlay (${fresh.length}, ultimi ${NEW_DAYS} giorni)`, ids: fresh }] : [])
     .concat(catalog.fasce, [{ name: `Tutti dalla A alla Z (${all.length})`, ids: all.sort(byTitle), all: true }]);
   list.innerHTML = fasce.map((x, i) => `<section class="fascia"><h2>${esc(x.name)}</h2>
@@ -205,6 +242,7 @@ function renderFilm(id) {
     <div class="head">${m.image ? `<img src="${esc(img(m.image, 800))}" alt="" referrerpolicy="no-referrer">` : ""}
       <div><h2>${esc(m.title)}</h2>
         <div class="meta">${esc([m.year, m.minutes ? m.minutes + " min" : "", m.countries.join(", ")].filter(Boolean).join(" · "))}</div>
+        ${daysLeft(id) < 730 ? `<div class="meta${isEnding(id) ? " ending" : ""}">Su RaiPlay ${esc(endText(id))}</div>` : ""}
         <div class="tags">${m.genres.concat(m.subgenres).map(g => `<span>${esc(g)}</span>`).join("")}</div>
         ${m.vanity ? `<p class="vanity">${esc(m.vanity)}</p>` : ""}
         ${m.description ? `<p>${esc(m.description)}</p>` : ""}
@@ -224,7 +262,12 @@ const peopleHtml = text => namesOf(text).map(personBtn).join(" ");
 function renderMine() {
   const box = document.getElementById("mineList");
   const ids = Object.keys(catalog.films);
-  const todo = ids.filter(id => isFav(id) && !isSeen(id)).sort((a, b) => state.fav[b].t - state.fav[a].t);
+  const wanted = ids.filter(id => isFav(id) && !isSeen(id));
+  const ending = wanted.filter(id => isEnding(id)).sort(byEnd);
+  const todo = wanted.filter(id => !isEnding(id)).sort((a, b) => state.fav[b].t - state.fav[a].t);
+  const endBox = !wanted.length ? "" : `<section class="fascia"><h2>Da vedere prima che scadano (${ending.length})</h2>
+    <div class="peoplebar"><label class="hint favonly"><input type="checkbox" id="endAlerts"${load("fm-endalerts", false) ? " checked" : ""}> Avvisami tre giorni prima (con il sito aperto)</label></div>
+    ${ending.length ? cardsHtml("mine-ending", ending) : `<p class="hint">Nessun preferito in scadenza nei prossimi ${END_DAYS} giorni, per quello che dice RaiPlay.</p>`}</section>`;
   const done = ids.filter(isSeen).sort((a, b) => state.seen[b].t - state.seen[a].t);
   const gone = Object.keys(state.fav).filter(id => isFav(id) && !catalog.films[id]).length;
   const people = followedPeople().sort((a, b) => a.name.localeCompare(b.name, "it"));
@@ -237,7 +280,7 @@ function renderMine() {
     ${people.length ? (fresh.length ? `<h2 class="sub">I loro film arrivati su RaiPlay (ultimi 30 giorni)</h2>${cardsHtml("mine-people", fresh.map(([id]) => id), FASCE_SHOWN)}`
         : `<p class="hint">Nessun loro film nuovo negli ultimi 30 giorni. Quando ne arriva uno lo trovi qui${load("fm-alerts", false) ? " e ricevi un avviso" : ""}.</p>`)
       : `<p class="hint">Apri un film e premi ☆ accanto al nome del regista o di un attore, oppure scrivi un nome qui sopra.</p>`}</section>`;
-  box.innerHTML = peopleBox + `<section class="fascia"><h2>Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
+  box.innerHTML = endBox + peopleBox + `<section class="fascia"><h2>Da vedere (${todo.length})</h2>${todo.length ? cardsHtml("mine-todo", todo)
       : `<p class="hint">Premi ☆ su un film per ritrovarlo qui.</p>`}</section>`
     + (done.length ? `<section class="fascia"><h2>Già visti (${done.length})</h2>${cardsHtml("mine-done", done, 24)}</section>` : "")
     + (gone ? `<p class="hint">${gone === 1 ? "Un preferito non è più" : gone + " preferiti non sono più"} nel catalogo di RaiPlay.</p>` : "");
@@ -259,6 +302,8 @@ async function gh(method, path, body) {
       sync.pauseUntil = Date.now() + 5 * 60000;
       throw new Error("GitHub chiede una pausa, riprovo tra 5 minuti");
     }
+    if (/personal access token/i.test(message))   // chiave valida, ma "fine-grained" senza i Gist (per esempio quella del ponte)
+      throw new Error(`questa chiave di GitHub non può usare i Gist. Ne serve una di tipo "classic" (comincia con ghp_) con il permesso "gist": in Palinsesti radio ▸ Brani ★ premi Scollega e incolla quella giusta`);
     throw new Error(`GitHub rifiuta la richiesta (403${message ? ": " + message : ""}). Controlla che la chiave abbia il permesso "gist"`);
   }
   if (!res.ok) throw new Error("GitHub ha risposto " + res.status);
@@ -417,15 +462,19 @@ async function start() {
     if (n.length > 2) { followPerson(n, true); renderMine(); }
   });
   document.addEventListener("change", async e => {
-    if (e.target.id !== "peopleAlerts") return;
+    const key = { peopleAlerts: "fm-alerts", endAlerts: "fm-endalerts" }[e.target.id];
+    if (!key) return;
     const wanted = e.target.checked;
     let on = wanted && "Notification" in window;
     if (on && Notification.permission !== "granted") on = (await Notification.requestPermission()) === "granted";
     e.target.checked = on;
-    save("fm-alerts", on);
+    save(key, on);
+    if (on && key === "fm-endalerts") checkEndAlerts();
     if (wanted && !on) alert("Le notifiche sono bloccate per questo sito: si sbloccano dal lucchetto accanto all'indirizzo.");
   });
   checkPeopleAlerts();
+  checkEndAlerts();
+  setInterval(checkEndAlerts, 60 * 60000);
   renderSync();
   syncNow();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); });

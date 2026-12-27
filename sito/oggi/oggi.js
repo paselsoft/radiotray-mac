@@ -278,7 +278,14 @@ async function renderFilms() {
   const isSeen = id => !!(seen[id] && seen[id].on);
   const row = (id, note) => `<li><span class="when">${esc(note)}</span><span class="what"><a href="../film/#f=${encodeURIComponent(id)}">${esc(F[id].title)}</a>
     <small>${esc([F[id].year, F[id].minutes ? F[id].minutes + " min" : "", F[id].genres && F[id].genres[0]].filter(Boolean).join(", "))}</small></span></li>`;
-  const todo = Object.keys(fav).filter(id => fav[id].on && F[id] && !isSeen(id)).sort((a, b) => fav[b].t - fav[a].t);
+  // preferiti che lasciano RaiPlay nei prossimi 30 giorni, contati sul calendario italiano
+  const lastDay = id => F[id].ends && new Date(F[id].ends) > Date.now() ? rome(new Date(F[id].ends)).day : "";
+  const left = id => lastDay(id) ? Math.round((new Date(lastDay(id)) - new Date(rome().day)) / DAY) : Infinity;
+  const until = id => left(id) === 0 ? "ultimo giorno" : left(id) === 1 ? "fino a domani" : "fino a " + shortDay(lastDay(id), rome().day)
+    + (left(id) > 6 ? " " + new Intl.DateTimeFormat("it-IT", { month: "short", timeZone: "UTC" }).format(new Date(lastDay(id))) : "");
+  const wanted = Object.keys(fav).filter(id => fav[id].on && F[id] && !isSeen(id));
+  const ending = wanted.filter(id => left(id) <= 30).sort((a, b) => left(a) - left(b));
+  const todo = wanted.filter(id => left(id) > 30).sort((a, b) => fav[b].t - fav[a].t);
   const today = new Date(rome().day + "T00:00:00Z");
   const ago = id => Math.round((today - new Date(added[id] + "T00:00:00Z")) / DAY);
   const fresh = Object.keys(F).filter(id => added[id] && ago(id) < 7 && !isSeen(id))
@@ -291,11 +298,12 @@ async function renderFilms() {
     const hay = " " + pkey(F[id].direction + " , " + F[id].actors) + " ";
     return { id, who: people.filter(p => p.words.every(w => hay.includes(" " + w + " "))).map(p => p.name) };
   }).filter(x => x.who.length).sort((a, b) => added[b.id].localeCompare(added[a.id])) : [];
-  box.innerHTML = (theirs.length ? `<h4>Dei registi e attori che segui (${theirs.length})</h4><ul class="list">${theirs.slice(0, 6).map(x => row(x.id, "con " + x.who.join(", "))).join("")}</ul>` : "")
+  box.innerHTML = (ending.length ? `<h4>Da vedere prima che scadano (${ending.length})</h4><ul class="list">${ending.slice(0, 8).map(id => row(id, until(id))).join("")}</ul>` : "")
+    + (theirs.length ? `<h4>Dei registi e attori che segui (${theirs.length})</h4><ul class="list">${theirs.slice(0, 6).map(x => row(x.id, "con " + x.who.join(", "))).join("")}</ul>` : "")
     + `<h4>Appena arrivati su RaiPlay${fresh.length ? ` (${fresh.length})` : ""}</h4>`
     + (fresh.length ? `<ul class="list">${fresh.slice(0, 8).map(id => row(id, when(id))).join("")}</ul>` : `<p class="hint">Nessun film italiano nuovo negli ultimi sette giorni.</p>`)
     + `<h4>I tuoi preferiti da vedere${todo.length ? ` (${todo.length})` : ""}</h4>`
-    + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "da vedere")).join("")}</ul>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);
+    + (todo.length ? `<ul class="list">${todo.slice(0, 8).map(id => row(id, "da vedere")).join("")}</ul>` : ending.length ? `<p class="hint">Quelli da vedere sono tutti in scadenza: li trovi qui sopra.</p>` : `<p class="hint">Premi ☆ su un film del sito dei film per ritrovarlo qui.</p>`);
 }
 
 // --- ricerca unica: radio e programmi, podcast e puntate, serie e programmi TV ---
