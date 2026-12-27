@@ -58,14 +58,14 @@ namespace RadioTray
                 if (_source.SelectedIndex == 1) Search();
             };
             _query.KeyDown += (s, e) => { if (e.Key == Key.Enter) Search(); };
-            KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
+            Ui.LogClosing(this);   // niente Esc per chiudere: la finestra si è chiusa da sola a un utente
             _list.ItemTemplate = new FuncDataTemplate<FoundStation>((f, _) => Line(f), true);
             _list.SelectionChanged += (s, e) => _listen.IsEnabled = _add.IsEnabled = Chosen() != null;
             _list.DoubleTapped += (s, e) => Listen();
             _listen.IsEnabled = _add.IsEnabled = false;
 
             var top = Ui.Row(_source, _query, _mode, _country, _quality, _go);
-            var buttons = Ui.Row(_listen, _add, Ui.Button("Chiudi", Close));
+            var buttons = Ui.Row(_listen, _add, Ui.Button("Chiudi", () => { Log.Write("Ricerca: premuto Chiudi"); Close(); }));
             Content = Ui.Framed(top, _list, _status, buttons);
             Opened += (s, e) => _query.Focus();
             Closed += (s, e) => _cts?.Cancel();

@@ -67,6 +67,7 @@ namespace RadioTray
                 else return;
                 e.Handled = true;
             };
+            Ui.LogClosing(this);
             Refill();
         }
 

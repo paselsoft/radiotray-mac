@@ -94,6 +94,7 @@ namespace RadioTray
                 int answer = await Dialogs.Ask(this, _icon, "Stazioni", "Salvare le modifiche alle stazioni?", "Salva", "Non salvare", "Annulla");
                 if (answer == 1 || (answer == 0 && Save())) { _closing = true; Close(); }
             };
+            Ui.LogClosing(this);
             Fill(null);
             Info($"{Count()} stazioni. Le modifiche valgono dopo \"Salva\" (Ctrl+S).");
         }

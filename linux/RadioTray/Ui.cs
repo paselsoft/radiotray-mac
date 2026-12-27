@@ -5,6 +5,8 @@ using System.IO;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -25,6 +27,17 @@ namespace RadioTray
         {
             try { Process.Start(new ProcessStartInfo("xdg-open") { ArgumentList = { target }, UseShellExecute = false })?.Dispose(); return true; }
             catch (Win32Exception) { Log.Write("xdg-open non trovato"); return false; }
+        }
+
+        /// <summary>Scrive nel registro quando una finestra si chiude e per ordine di chi: l'app, il desktop, o un tasto premuto poco prima.</summary>
+        public static void LogClosing(Window w)
+        {
+            string name = w.GetType().Name, key = "nessuno";
+            long at = 0;
+            w.AddHandler(InputElement.KeyDownEvent, (s, e) => { key = e.Key.ToString().Length == 1 ? "lettera" : e.Key.ToString(); at = Environment.TickCount64; }, RoutingStrategies.Tunnel);
+            w.Opened += (s, e) => Log.Write("Finestra aperta: " + name);
+            w.Closing += (s, e) => Log.Write($"Finestra in chiusura: {name}, {(e.IsProgrammatic ? "chiesta dall'app" : "chiesta dal desktop")} ({e.CloseReason}), ultimo tasto: {key}" +
+                                             (at > 0 ? $" {(Environment.TickCount64 - at) / 1000.0:0.0} s prima" : ""));
         }
 
         public static Button Button(string text, Action click, bool main = false)
