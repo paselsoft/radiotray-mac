@@ -72,6 +72,7 @@ namespace RadioTray
         private static async Task<int> Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "portachiavi") return await Keyring();
+            if (args.Length > 1 && args[0] == "finestra") return WindowTests.Run(args[1]);
             string home = Directory.CreateTempSubdirectory("radiotray-prove").FullName;
             Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", home);
             Environment.SetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nessuno");   // niente portachiavi

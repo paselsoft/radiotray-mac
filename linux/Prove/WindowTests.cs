@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+
+namespace RadioTray
+{
+    /// <summary>
+    /// Disegna la finestra In riproduzione in vari stati, senza schermo, e prova i comandi: gli stessi casi di Mac (make window) e
+    /// Windows (RadioTray.WindowTests). Uso: Prove finestra cartella
+    /// </summary>
+    internal static class WindowTests
+    {
+        private sealed class ProvaApp : Application { public override void Initialize() => Styles.Add(new FluentTheme()); }
+
+        private static int _failures;
+        private static string _last, _folder;
+        private static NowPlayingWindow _w;
+
+        private static void Eq(string got, string want, string what)
+        {
+            if (got == want) return;
+            _failures++;
+            Console.WriteLine($"ERRORE {what}: \"{got}\" invece di \"{want}\"");
+        }
+
+        private static readonly string[] Names = { "RTL 102.5", "RDS 100% Grandi Successi", "Radio Deejay", "Radio 105", "Virgin Radio", "R101", "Radio Monte Carlo",
+                                                   "Radio Kiss Kiss", "Radio Capital", "Radio m2o", "Radio 24", "Radiofreccia", "Radio Subasio" };
+
+        private static void Wait(int ms = 0)
+        {
+            Dispatcher.UIThread.RunJobs();
+            if (ms > 0) using (var end = new CancellationTokenSource(ms)) Dispatcher.UIThread.MainLoop(end.Token);   // così vanno anche i timer
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        private static void Song()
+        {
+            var r = _w.Radio;
+            r.SeekMode = false;
+            r.Stations = Names; r.Current = 6;
+            r.ScaleStart = "22:00"; r.ScaleEnd = "24:00"; r.ScaleAt = 0.56; r.ScaleSeconds = 0;
+            r.Title = "Love’s Holiday"; r.Artist = "Earth, Wind & Fire"; r.Station = "Radio Monte Carlo · Monte Carlo Nights Story · MP3 128 kbps";
+            r.Active = true; r.CanFavorite = true; r.Favorite = false; r.Follow = null; r.Volume = 80; r.Version = "0.4.0";
+            r.Reload();
+            Wait();
+        }
+
+        private static void Save(int width, int height, string name)
+        {
+            _w.Width = width; _w.Height = height;
+            Wait(700);   // la lancetta arriva
+            using (var frame = _w.CaptureRenderedFrame()) frame.Save(Path.Combine(_folder, name + ".png"));
+        }
+
+        private static string Click(string control)
+        {
+            _last = null;
+            if (!(_w.Radio.PointFor(control) is Point p)) return "(assente)";
+            _w.MouseDown(p, MouseButton.Left);
+            _w.MouseUp(p, MouseButton.Left);
+            Wait();
+            return _last ?? "(niente)";
+        }
+
+        private static string Drag(string control, double dx, double dy)
+        {
+            _last = null;
+            var p = _w.Radio.PointFor(control).Value;
+            _w.MouseDown(p, MouseButton.Left);
+            _w.MouseMove(new Point(p.X + dx, p.Y + dy));
+            _w.MouseUp(new Point(p.X + dx, p.Y + dy), MouseButton.Left);
+            Wait();
+            return _last ?? "(niente)";
+        }
+
+        private static string Wheel(string control, int notches)
+        {
+            _last = null;
+            _w.MouseWheel(_w.Radio.PointFor(control).Value, new Vector(0, notches));
+            Wait(700);
+            return _last ?? "(niente)";
+        }
+
+        private static string Press(Key key) { _last = null; _w.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null); Wait(); return _last ?? "(niente)"; }
+
+        private static Bitmap Cover()
+        {
+            var b = new RenderTargetBitmap(new PixelSize(300, 300));
+            using (var g = b.CreateDrawingContext())
+            {
+                g.FillRectangle(new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(120, 98, 78)), new Rect(0, 0, 300, 300));
+                g.DrawEllipse(Avalonia.Media.Brushes.Moccasin, null, new Point(180, 80), 50, 50);
+            }
+            return b;
+        }
+
+        public static int Run(string folder)
+        {
+            _folder = folder;
+            Directory.CreateDirectory(folder);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", Directory.CreateTempSubdirectory("radiotray-finestra").FullName);
+            AppBuilder.Configure<ProvaApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+
+            var settings = new Settings { Skin = "radio-light" };
+            _w = new NowPlayingWindow(null, settings);
+            var r = _w.Radio;
+            r.Artwork = Cover();
+            r.Pressed += k => _last = k;
+            r.VolumeChanged += v => _last = "volume " + v;
+            r.StationChosen += s => _last = "station " + s;
+            r.SeekTo += s => _last = $"seek {s:0}";
+            _w.Show();
+            Wait();
+            Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "600×372", "dimensione iniziale");
+            Song();
+            Save(600, 372, "1-chiara");
+            void Dark(bool on) { r.Dark = on; r.Reload(); }
+            Dark(true);
+            Save(600, 372, "2-scura");
+            Save(440, 170, "3-compatta-scura");
+            Dark(false);
+            Save(440, 170, "4-compatta-chiara");
+            Eq(Click("station:R101"), "station R101", "compatta: scala");
+            Eq(Click("follow"), "(assente)", "compatta: senza Segui");
+            Save(900, 480, "5-grande");
+            Save(600, 372, "1b-di-nuovo");
+
+            foreach (string key in new[] { "prev", "play", "next", "fav" }) Eq(Click(key), key, key);
+            Eq(Click("follow"), "(niente)", "nessun programma da seguire");
+            Eq(Click("station:Radio Kiss Kiss"), "station Radio Kiss Kiss", "scala");
+            Song();
+            Eq(Click("station:Radio Monte Carlo"), "(niente)", "stazione già in ascolto");
+            Eq(Click("scale:0.5"), "(niente)", "programma in onda");
+            Eq(Drag("volume", 0, 50), "volume 50", "manopola del volume");
+            Eq(Drag("stations", 30, 0), "station Radio Capital", "manopola delle stazioni");
+            Song();
+            Eq(Drag("play", 0, -150), "(niente)", "tasto lasciato fuori");
+            Eq(Wheel("volume", 1), "volume 85", "rotella sul volume");
+            Song();
+            Eq(Wheel("stations", 2), "station Radio Capital", "rotella sulle stazioni");
+            Song();
+            r.Focus();
+            Eq(Press(Key.Space), "play", "spazio");
+            Eq(Press(Key.Right), "next", "freccia a destra");
+            Eq(Press(Key.Up), "volume 85", "freccia in su");
+
+            Song();
+            r.Current = 3; r.Title = "Tutto Esaurito"; r.Artist = "con Marco Galli, Pierluigi Pardo e Giovanni Capuano · 07:00–10:00 · mancano 55 min"; r.Station = "Radio 105 · FM 96.1";
+            r.CanFavorite = false; r.Follow = true; r.ScaleStart = "7:00"; r.ScaleEnd = "10:00"; r.ScaleAt = 0.7; r.Volume = 35;
+            r.Reload();
+            Save(600, 372, "6-programma");
+            Eq(Click("follow"), "follow", "segui");
+            Eq(Click("fav"), "(niente)", "★ non per i programmi");
+
+            Song();
+            r.SeekMode = true; r.Current = -1; r.Title = "#801: Il tuo errore preferito, una puntata dal titolo molto lungo che non ci sta"; r.Artist = "EasyApple"; r.Station = "12:28 di 1:46:04";
+            r.ScaleStart = "12:28"; r.ScaleEnd = "1:46:04"; r.ScaleAt = 748.0 / 6364; r.ScaleSeconds = 6364; r.CanFavorite = false;
+            r.Reload();
+            Save(600, 372, "7-puntata");
+            Eq(Click("scale:0.5"), "seek 3182", "salto nella puntata");
+            Save(440, 170, "8-puntata-compatta");
+
+            Song();
+            Dark(true);
+            r.Stations = new[] { "RTL 102.5", "Virgin Radio", "R101", "Radio Monte Carlo", "Radio Kiss Kiss", "Radio Capital", "Radio m2o", "Radio 24", "Radiofreccia", "Radio Subasio",
+                                 "RMC Nights", "RMC Romantic", "RMC R&B", "RMC Love Songs", "RMC Hits" };
+            r.Current = 7; r.Title = "Leoni per Agnelli"; r.Artist = "con Manuel Agnelli · 19:10–20:00 · mancano 26 min";
+            r.Station = "Radio 24 · FM 103.5 · A seguire alle 20:00: GR · Giornale Radio · AAC 48 kbps"; r.ScaleStart = "19:10"; r.ScaleEnd = "20:00"; r.ScaleAt = 0.48;
+            r.Reload();
+            Save(600, 372, "9-lancetta-e-riga-piccola");
+            Eq(Click("station:Radio m2o"), "station Radio m2o", "nome scostato dalla lancetta");
+            Console.WriteLine(_failures == 0 ? "finestra: tutto bene" : $"{_failures} errori");
+            return _failures == 0 ? 0 : 1;
+        }
+    }
+}

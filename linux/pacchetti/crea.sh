@@ -16,6 +16,7 @@ ln -s ../lib/radiotray/radiotray "$root/usr/bin/radiotray"
 install -Dm644 linux/pacchetti/radiotray.desktop "$root/usr/share/applications/radiotray.desktop"
 install -Dm644 linux/RadioTray/radiotray.png "$root/usr/share/icons/hicolor/256x256/apps/radiotray.png"
 install -Dm644 linux/LEGGIMI.md "$root/usr/share/doc/radiotray-paselsoft/LEGGIMI.md"
+install -Dm644 linux/RadioTray/Caratteri/OFL.txt "$root/usr/share/doc/radiotray-paselsoft/Barlow-Condensed-OFL.txt"
 echo "$version" > "$out/versione"
 
 # Arch: makepkg impacchetta la cartella già pronta

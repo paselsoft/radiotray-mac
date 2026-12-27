@@ -72,16 +72,28 @@ Se la radio cade, l'app si ricollega da sola. Se invece si blocca l'audio del co
 secondi riavvia mpv e riprende la stazione. Se l'app dice "in onda" ma non si sente niente: menu ▸ **Non si sente? Riavvia l'audio**.
 Il motivo resta nel registro: menu ▸ Preferenze ▸ Apri il registro.
 
+## La finestra In riproduzione
+
+Menu ▸ **Finestra In riproduzione**: una radio d'epoca con la copertina, la scala delle stazioni, le manopole del volume e delle
+stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
+
+- Si **sposta** trascinando il legno e si **ridimensiona** dai bordi: piccola diventa compatta.
+- **Tasto destro**: chiara o scura, sempre in primo piano, barra del titolo, chiudi.
+- Dalla tastiera: spazio accende e spegne, ← → cambiano stazione, ↑ ↓ regolano il volume.
+
 ## Che cosa manca ancora
 
-Finestra In riproduzione con la radio d'epoca e
-palinsesti (fase 3); podcast, timer, sveglia e avviso di nuova versione (fase 4).
+"Segui" con l'avviso, palinsesto del giorno, aspetto classico e skin del mese (seconda parte della fase 3); podcast, timer, sveglia
+e avviso di nuova versione (fase 4).
 
 ## Com'è fatta
 
 - `RadioTray/`: C#, .NET 10 (incluso nel pacchetto), Avalonia per icona e menu. La logica è `windows/RadioTray.Core`; registro,
   impostazioni, titoli "in onda" e playlist sono gli stessi file dell'app per Windows.
 - `Mpv.cs` comanda mpv con messaggi JSON su un socket dell'utente; `Desktop.cs` fa notifiche e MPRIS; `HotKeys.cs` le scorciatoie X11.
+- `RadioView.cs` disegna la radio d'epoca: è lo stesso disegno di `windows/RadioTray/RadioView.cs` e `src/RTRadioView.m`, le modifiche vanno
+  fatte in tutti e tre. Immagini e clic: `dotnet run --project linux/Prove -c Release -- finestra cartella`. Il carattere stretto è
+  Barlow Condensed (licenza OFL, in `RadioTray/Caratteri/`).
 - `StationSync.cs` è quello dell'app per Windows; `StationSyncKey.cs` custodisce la chiave. `Prove/` li controlla con un GitHub finto:
   `dotnet run --project linux/Prove -c Release` (con `portachiavi` in fondo prova quello vero del desktop).
 - `pacchetti/crea.sh` compila e crea il `.deb`; il pacchetto per Arch lo fa `makepkg` con `PKGBUILD`; `pacchetti/prova.sh` è la prova

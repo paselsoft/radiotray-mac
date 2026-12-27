@@ -50,6 +50,13 @@ namespace RadioTray
         private StationEditor _stationEditor;
         private bool _opened;             // si ascolta un indirizzo che non è nell'elenco (ricerca, prova, Apri indirizzo)
 
+        private NowPlayingWindow _nowPlaying;
+        private bool _quitting;
+        private CancellationTokenSource _imageCts;
+        private string _imageFor, _dialGroup;   // per che cosa è l'immagine mostrata; gruppo delle stazioni sulla scala
+        private string _nextText, _serviceNext, _serviceCover;   // "A seguire alle 20:00: …"
+        private DateTime _serviceNextStart;
+
         private string _group;
         private Station _station;
         private TrackInfo _track = TrackInfo.Create(null, null);
@@ -82,6 +89,7 @@ namespace RadioTray
             _onAir = new OnAirPoller(_ui);
             _onAir.Song += (title, artist, cover) => OnSong(title, artist, cover, true);
             _onAir.Program += OnProgram;
+            _onAir.NextProgram += (next, start) => { _serviceNext = next; _serviceNextStart = start; UpdateShow(); Refresh(); };
 
             LoadBookmarks(false);
             RestoreStation();
@@ -100,6 +108,7 @@ namespace RadioTray
             ConnectDesktop();
             if (_settings.HotKeys) StartHotKeys();
             if (_settings.PlayOnStart) Play();
+            if (_settings.NowPlayingVisible) ShowNowPlaying();
             base.OnFrameworkInitializationCompleted();
         }
 
@@ -167,6 +176,8 @@ namespace RadioTray
         private void Quit()
         {
             Log.Write("Chiusura");
+            _quitting = true;
+            _nowPlaying?.Remember();
             _hotKeys?.Dispose();
             _onAir.Dispose();
             _player.Dispose();
@@ -370,7 +381,7 @@ namespace RadioTray
             if (_station == null) return;
             Log.Write($"Accendo «{_station.Name}» ({_station.Url})");
             ClearTrack();
-            _serviceProgram = null;
+            _serviceProgram = _serviceNext = _serviceCover = null;
             if (_settings.StationVolumesEnabled && _settings.StationVolumes.TryGetValue(StationKey, out int volume)) _player.Volume = volume;
             _player.Play(_station.Url, _station.Direct, _station.Mirrors);
             _onAir.StartFor(_station.Url);
@@ -470,6 +481,7 @@ namespace RadioTray
             if (_player.State == PlayerState.Stopped) return;
             if (program != null) ClearTrack();   // finito il brano, va in onda un programma
             _serviceProgram = program;
+            _serviceCover = program == null ? null : cover;
             UpdateShow();
             Refresh();
         }
@@ -477,11 +489,17 @@ namespace RadioTray
         private void UpdateShow()
         {
             _show = null;
+            _nextText = null;
             if (_player.State == PlayerState.Stopped || _station == null) return;
+            var now = DateTime.Now;
             var radio = Shows.RadioForUrl(_schedules, _station.Url);
             if (radio != null) _show = Shows.OnAir(radio.Shows, DateTime.Now);
             if (_show == null && !string.IsNullOrEmpty(_serviceProgram))
-                _show = new Show { Name = _serviceProgram, Station = _station.Name, Days = Alarm.EveryDay, BuiltIn = true, FromService = true };
+                _show = new Show { Name = _serviceProgram, Station = _station.Name, Days = Alarm.EveryDay, BuiltIn = true, FromService = true, Cover = _serviceCover };
+            DateTime start = default;
+            var next = radio == null ? null : Shows.Next(radio.Shows, now, out start);
+            if (next != null) _nextText = Shows.DescribeNext(next.Name, start, now);
+            else if (_serviceNext != null && _serviceNextStart > now) _nextText = Shows.DescribeNext(_serviceNext, _serviceNextStart, now);
         }
 
         private bool StationIn(List<string> list) => StationKey != null && list.Contains(StationKey);
@@ -646,6 +664,119 @@ namespace RadioTray
 
         #endregion
 
+        #region In riproduzione
+
+        private void ToggleNowPlaying() { if (_nowPlaying != null) _nowPlaying.Close(); else ShowNowPlaying(); }
+
+        private void ShowNowPlaying()
+        {
+            if (_nowPlaying == null)
+            {
+                var w = _nowPlaying = new NowPlayingWindow(_on, _settings);
+                w.OptionsChanged += _settings.Save;
+                w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
+                w.Radio.VolumeChanged += v => SetVolume(v, false);
+                w.Radio.StationChosen += name => { var s = _bookmarks.StationNamed(name, _dialGroup); if (s != null) PlayStation(_dialGroup, s); };
+                w.Closing += (s, e) => w.Remember();
+                w.Closed += (s, e) =>
+                {
+                    _nowPlaying = null;
+                    _imageFor = null;
+                    _imageCts?.Cancel();
+                    if (_quitting) return;   // uscendo resta "aperta" per il prossimo avvio
+                    _settings.NowPlayingVisible = false;
+                    _settings.Save();
+                    Refresh();
+                };
+            }
+            _settings.NowPlayingVisible = true;
+            _settings.Save();
+            UpdateNowPlaying();
+            _nowPlaying.Show();
+            _nowPlaying.Activate();
+            Refresh();
+        }
+
+        private void UpdateNowPlaying()
+        {
+            var r = _nowPlaying?.Radio;
+            if (r == null) return;
+            var state = _player.State;
+            var now = DateTime.Now;
+            bool playing = state == PlayerState.Playing, onAir = playing && _track.IsEmpty && _show != null;
+            string station = _station?.Name ?? "", format = playing && _player.Format != null ? " · " + _player.Format : "";
+            if (onAir)
+            {
+                string times = Shows.DescribeTimes(_show, now);
+                r.Title = _show.Name;
+                r.Artist = _show.Subtitle + (times != null ? " · " + times : "");
+                r.Station = station + (_nextText != null ? " · " + _nextText : "") + format;
+            }
+            else
+            {
+                r.Title = playing && !_track.IsEmpty ? _track.Title : state == PlayerState.Connecting ? "Connessione…" : playing ? "In riproduzione" : "Spenta";
+                r.Artist = playing ? _track.Artist : "";
+                r.Station = station + (playing && _show != null ? " · " + _show.Name : "") + format;
+            }
+            r.Active = state != PlayerState.Stopped;
+            r.CanFavorite = playing && !_track.IsEmpty;
+            r.Favorite = r.CanFavorite && _favorites.Find(_track.Title, _track.Artist) != null;
+            r.Volume = _player.Volume;
+            r.HasStations = _bookmarks.StationCount > 0;
+            // sulla scala: il gruppo in ascolto, o il primo che ha stazioni
+            var group = _bookmarks.Groups.FirstOrDefault(g => !_opened && g.Name == _group && g.Stations.Count > 0) ?? _bookmarks.Groups.FirstOrDefault(g => g.Stations.Count > 0);
+            _dialGroup = group?.Name;
+            r.Stations = group?.Stations.Select(s => s.Name).ToList() ?? new List<string>();
+            r.Current = !_opened && _dialGroup == _group && _station != null ? group?.Stations.FindIndex(s => s.Name == _station.Name) ?? -1 : -1;
+            // seconda scala: l'orario del programma in onda
+            r.ScaleAt = -1;
+            if (playing && _show != null && Shows.SlotOnAir(_show, now) is (int a, int b))
+            {
+                int length = (b - a + 1440) % 1440, passed = (now.Hour * 60 + now.Minute - a + 1440) % 1440;
+                if (length == 0) length = 1440;
+                string Hm(int m) => $"{(m == 1440 ? 24 : m / 60 % 24)}:{m % 60:00}";
+                r.ScaleStart = Hm(a);
+                r.ScaleEnd = Hm(b);
+                r.ScaleAt = (double)passed / length;
+            }
+            r.Reload();
+            RefreshImage();
+        }
+
+        /// <summary>Copertina del brano o del programma, altrimenti il logo della stazione; si cerca solo quando cambia qualcosa.</summary>
+        private async void RefreshImage()
+        {
+            bool playing = _player.State == PlayerState.Playing;
+            var track = _track;
+            var show = playing && track.IsEmpty ? _show : null;
+            var station = _station;
+            string cover = _cover, key = $"{station?.Url}|{(playing ? track.Text : "")}|{(playing ? cover : "")}|{show?.Name}|{show?.Cover}";
+            if (key == _imageFor) return;
+            _imageFor = key;
+            _imageCts?.Cancel();
+            var cts = _imageCts = new CancellationTokenSource();
+            try
+            {
+                byte[] data = await Task.Run(async () =>
+                {
+                    byte[] d = null;
+                    if (playing && !track.IsEmpty) d = await ImageCache.CoverAsync(track.Title, track.Artist, cover, cts.Token).ConfigureAwait(false);
+                    if (d == null && show != null && !string.IsNullOrEmpty(show.Cover)) d = await ImageCache.CoverAsync(null, null, show.Cover, cts.Token).ConfigureAwait(false);
+                    if (d == null && show != null && show.BuiltIn) d = await ImageCache.ShowCoverAsync(show, cts.Token).ConfigureAwait(false);
+                    if (d == null && station != null) d = await ImageCache.LogoAsync(station.Name, station.Url, station.Image, cts.Token).ConfigureAwait(false);
+                    return d;
+                });
+                if (cts.IsCancellationRequested || _nowPlaying == null) return;
+                var old = _nowPlaying.Radio.Artwork;
+                _nowPlaying.Radio.Artwork = ImageCache.ToImage(data);
+                _nowPlaying.Radio.InvalidateVisual();
+                old?.Dispose();
+            }
+            catch (OperationCanceledException) { }
+        }
+
+        #endregion
+
         #region Menu
 
         /// <summary>Aggiorna suggerimento, menu e pannello, una volta sola anche se cambiano più cose insieme.</summary>
@@ -661,6 +792,7 @@ namespace RadioTray
                 else if (_player.State == PlayerState.Playing) text = _station?.Name + (!_track.IsEmpty ? "\n" + OneLine(_track) : _show != null ? "\n" + _show.Name : "");
                 if (_icon.ToolTipText != text) _icon.ToolTipText = text;
                 BuildMenu();
+                UpdateNowPlaying();
                 bool on = _player.State != PlayerState.Stopped;
                 _desktop.Update(new NowPlaying
                 {
@@ -760,6 +892,7 @@ namespace RadioTray
                                                                              () => AddFavorite(t.Title, t.Artist, t.Station))).ToList();
             m.Add(Sub("Ascoltati di recente (clic: ★)", recent.Count > 0 ? recent : new List<Entry> { Item("(ancora nessun brano)", null) }));
             m.Add(Item("Brani preferiti…", ShowFavorites));
+            m.Add(Item((_nowPlaying != null ? "● " : "") + "Finestra In riproduzione", ToggleNowPlaying));
             m.Add(Item("Palinsesti di tutte le radio (sito)", () => Open(Shows.SiteUrl)));
             m.Add(SyncMenu());
             m.Add(Sub("Preferenze", Preferences()));

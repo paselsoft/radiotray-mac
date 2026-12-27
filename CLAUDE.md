@@ -49,8 +49,9 @@ python3 palinsesti/genera.py --check
 
 I test del Mac (`make test`) girano in CI. `make window` disegna la finestra In riproduzione in vari stati e prova i clic: le
 immagini sono nell'artefatto "finestra" di `build.yml`, da guardare dopo ogni modifica alla grafica. Per Windows lo stesso fa
-`windows/RadioTray.WindowTests` (artefatto "finestra-windows"). La radio d'epoca è disegnata due volte, in `src/RTRadioView.m` e
-`windows/RadioTray/RadioView.cs`, con gli stessi colori (`RTRadioDial`, `RadioDial`): le modifiche vanno fatte in entrambe.
+`windows/RadioTray.WindowTests` (artefatto "finestra-windows") e per Linux `linux/Prove` (artefatto "finestra-linux"). La radio
+d'epoca è disegnata tre volte, in `src/RTRadioView.m`, `windows/RadioTray/RadioView.cs` e `linux/RadioTray/RadioView.cs`, con gli stessi
+colori (`RTRadioDial`, `RadioDial`): le modifiche vanno fatte in tutte e tre.
 
 ## Workflow
 

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -13,9 +12,10 @@ namespace RadioTray
 {
     /// <summary>
     /// Copertine e loghi, scaricati attraverso il proxy e tenuti in %LOCALAPPDATA%\RadioTray\immagini.
-    /// Le richieste senza risultato non si ripetono (fino al riavvio).
+    /// Le richieste senza risultato non si ripetono (fino al riavvio). La usa anche l'app per Linux: la lettura delle immagini, diversa
+    /// per ogni sistema, è in ImageCacheReader.cs.
     /// </summary>
-    internal static class ImageCache
+    internal static partial class ImageCache
     {
         private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RadioTray", "immagini");
         private static readonly ConcurrentDictionary<string, bool> Missing = new ConcurrentDictionary<string, bool>();
@@ -65,9 +65,7 @@ namespace RadioTray
                     if (!r.IsSuccessStatusCode) return null;
                     var data = await r.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     if (data.Length < 100 || data.Length > 5 * 1024 * 1024) return null;
-                    using (var ms = new MemoryStream(data))
-                    using (Image.FromStream(ms)) { }   // controlla che Windows la sappia leggere
-                    return data;
+                    return Side(data) > 0 ? data : null;   // controlla che il sistema la sappia leggere
                 }
             }
             catch (OperationCanceledException) { throw; }
@@ -179,7 +177,7 @@ namespace RadioTray
                         if (found != null) break;
                     }
                 }
-                if (PixelSize(found) < SmallLogo)
+                if (Side(found) < SmallLogo)
                 {
                     var big = await TuneInLogoAsync(name, host, ct).ConfigureAwait(false);
                     MarkTuneIn(key);
@@ -195,22 +193,9 @@ namespace RadioTray
 
         private const int SmallLogo = 100;   // sotto i 100 pixel (una favicon) si cerca un logo più grande su TuneIn
 
-        /// <summary>Lato più corto dell'immagine in pixel; 0 se non si legge.</summary>
-        private static int PixelSize(byte[] data)
-        {
-            if (data == null) return 0;
-            try
-            {
-                using (var ms = new MemoryStream(data))
-                using (var img = Image.FromStream(ms))
-                    return Math.Min(img.Width, img.Height);
-            }
-            catch (Exception) { return 0; }
-        }
-
         private static bool ShouldUpgrade(byte[] data, string key)
         {
-            if (PixelSize(data) >= SmallLogo) return false;
+            if (Side(data) >= SmallLogo) return false;
             try
             {
                 string mark = FileFor(key) + ".tunein";
@@ -237,22 +222,9 @@ namespace RadioTray
                 string url = json == null ? null : Artwork.TuneInLogoFromJson(json, name, host);
                 if (url == null) continue;
                 var data = await GetImage(url, ct).ConfigureAwait(false);
-                if (PixelSize(data) >= SmallLogo) return data;
+                if (Side(data) >= SmallLogo) return data;
             }
             return null;
-        }
-
-        /// <summary>Immagine da byte (copiata, così lo stream si può chiudere).</summary>
-        public static Image ToImage(byte[] data)
-        {
-            if (data == null) return null;
-            try
-            {
-                using (var ms = new MemoryStream(data))
-                using (var img = Image.FromStream(ms))
-                    return new Bitmap(img);
-            }
-            catch (Exception) { return null; }
         }
     }
 }

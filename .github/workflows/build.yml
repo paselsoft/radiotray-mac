@@ -168,6 +168,15 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Prove (sincronizzazione con un GitHub finto, chiave, avvio automatico)
         run: dotnet run --project linux/Prove -c Release
+      - name: Finestra In riproduzione (clic sulla radio d'epoca, immagini tra gli artifact)
+        run: dotnet run --project linux/Prove -c Release -- finestra build/finestra-linux
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finestra-linux
+          path: build/finestra-linux
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Compilazione e pacchetto .deb
         run: linux/pacchetti/crea.sh
       - name: Pacchetto per Arch
