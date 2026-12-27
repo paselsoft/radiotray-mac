@@ -147,13 +147,23 @@ async function setItems(path) {
     const res = await fetch(RAI + path);
     if (!res.ok) throw new Error(res.status);
     return ((await res.json()).items || []).map(e => ({ id: String(e.id || "").replace(/^ContentItem-/, ""), season: e.season || "", episode: e.episode || "",
-      episode_title: e.episode_title || "", name: e.name || e.toptitle || "", weblink: e.weblink || e.path_id || "" }));
+      episode_title: e.episode_title || "", name: e.name || e.toptitle || "", weblink: e.weblink || e.path_id || "",
+      ends: (e.availabilities && e.availabilities.expiration_date_iso) || "" }));
   } catch (e) { return hit ? hit.items : []; }
 }
 const epTitle = e => e.season && e.episode && e.episode_title ? `S${e.season} E${e.episode} · ${e.episode_title}` : e.name || "Episodio";
 // "Report - Puntata del 20/12/2026" accanto al nome del programma: basta "Puntata del 20/12/2026"
 const short = (name, title) => name.startsWith(title + " - ") ? name.slice(title.length + 3) : name;
 const epLink = e => RAI + String(e.weblink).replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
+
+// scadenze su RaiPlay, contate sul calendario italiano: giorni che mancano (Infinity se non si sa) e testo
+const endsAt = iso => new Date(String(iso || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+const daysTo = iso => endsAt(iso) > Date.now() ? Math.round((new Date(rome(endsAt(iso)).day) - new Date(rome().day)) / DAY) : Infinity;
+function untilText(iso) {
+  const n = daysTo(iso), day = rome(endsAt(iso)).day;
+  return n === 0 ? "ultimo giorno" : n === 1 ? "fino a domani" : "fino a " + shortDay(day, rome().day)
+    + (n > 6 ? " " + new Intl.DateTimeFormat("it-IT", { month: "short", timeZone: "UTC" }).format(new Date(day)) : "");
+}
 
 // il riquadro "Serie TV" ha solo le serie, quello "Programmi TV" solo i programmi (Report, Mi manda RaiTre…)
 function renderSeries() { return Promise.all([renderTv("serie", "tv"), renderTv("programmi", "prog")]); }
@@ -163,13 +173,16 @@ async function renderTv(kind, boxId) {
   const isSeen = id => !!(seen[id] && seen[id].on);
   const ids = Object.keys(follow).filter(id => follow[id].on && catalog.titles[id] && catalog.titles[id].kind === kind).sort((a, b) => follow[b].t - follow[a].t);
   if (!ids.length) { box.innerHTML = `<p class="hint">Non segui ancora ${kind === "serie" ? "nessuna serie" : "nessun programma"}: premi <b>+ Segui</b> sul sito delle serie TV.</p>`; return; }
-  const now = Date.now(), fresh = [], next = [];
+  const now = Date.now(), fresh = [], next = [], ending = [];
+  const endDays = kind === "serie" ? 30 : 7;   // i programmi tengono spesso ogni puntata solo due settimane
   await Promise.all(ids.map(async id => {
     const t = catalog.titles[id];
     const bi = Math.max(0, t.blocks.findIndex(b => /episodi|puntate/i.test(b.name)));
     const sets = t.blocks[bi] ? (t.kind === "serie" ? t.blocks[bi].sets : t.blocks[bi].sets.slice(0, 1)) : [];
     const eps = (await Promise.all(sets.map(s => setItems(s.path)))).flat();
     for (const e of eps) if (!isSeen(e.id) && known[e.id] > 0 && now - known[e.id] < 30 * DAY) fresh.push({ id, e });
+    const due = eps.filter(e => !isSeen(e.id) && daysTo(e.ends) <= endDays).sort((a, b) => daysTo(a.ends) - daysTo(b.ends));
+    if (due.length) ending.push({ id, e: due[0], note: untilText(due[0].ends) + (due.length > 1 ? `, ${due.length === 2 ? (kind === "serie" ? "un altro" : "un'altra") : `${kind === "serie" ? "altri" : "altre"} ${due.length - 1}`} entro ${endDays} giorni` : "") });
     let n;
     if (t.kind === "serie") {
       let last = -1;
@@ -179,10 +192,12 @@ async function renderTv(kind, boxId) {
     if (n) next.push({ id, e: n });
   }));
   const row = x => `<li><span class="when"><a href="../serie/#t=${encodeURIComponent(x.id)}">${esc(catalog.titles[x.id].title)}</a></span>
-    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">${esc(short(epTitle(x.e), catalog.titles[x.id].title))}</a></span></li>`;
+    <span class="what"><a href="${esc(epLink(x.e))}" target="_blank" rel="noopener">${esc(short(epTitle(x.e), catalog.titles[x.id].title))}</a>${x.note ? ` <small>${esc(x.note)}</small>` : ""}</span></li>`;
+  ending.sort((a, b) => daysTo(a.e.ends) - daysTo(b.e.ends));
   const order = id => ids.indexOf(id);
   next.sort((a, b) => order(a.id) - order(b.id));
-  box.innerHTML = (fresh.length ? `<h4>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h4><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
+  box.innerHTML = (ending.length ? `<h4>Da vedere prima che scadano</h4><ul class="list">${ending.slice(0, 8).map(row).join("")}</ul>` : "")
+    + (fresh.length ? `<h4>${kind === "serie" ? "Nuovi episodi" : "Nuove puntate"} (${fresh.length})</h4><ul class="list">${fresh.slice(0, 10).map(row).join("")}</ul>` : "")
     + `<h4>${kind === "serie" ? "Prossimi da vedere" : "Prossime da vedere"}</h4>${next.length ? `<ul class="list">${next.slice(0, 10).map(row).join("")}</ul>` : `<p class="hint">Hai visto tutto quello che c'è su RaiPlay.</p>`}`;
 }
 
@@ -279,10 +294,7 @@ async function renderFilms() {
   const row = (id, note) => `<li><span class="when">${esc(note)}</span><span class="what"><a href="../film/#f=${encodeURIComponent(id)}">${esc(F[id].title)}</a>
     <small>${esc([F[id].year, F[id].minutes ? F[id].minutes + " min" : "", F[id].genres && F[id].genres[0]].filter(Boolean).join(", "))}</small></span></li>`;
   // preferiti che lasciano RaiPlay nei prossimi 30 giorni, contati sul calendario italiano
-  const lastDay = id => F[id].ends && new Date(F[id].ends) > Date.now() ? rome(new Date(F[id].ends)).day : "";
-  const left = id => lastDay(id) ? Math.round((new Date(lastDay(id)) - new Date(rome().day)) / DAY) : Infinity;
-  const until = id => left(id) === 0 ? "ultimo giorno" : left(id) === 1 ? "fino a domani" : "fino a " + shortDay(lastDay(id), rome().day)
-    + (left(id) > 6 ? " " + new Intl.DateTimeFormat("it-IT", { month: "short", timeZone: "UTC" }).format(new Date(lastDay(id))) : "");
+  const left = id => daysTo(F[id].ends), until = id => untilText(F[id].ends);
   const wanted = Object.keys(fav).filter(id => fav[id].on && F[id] && !isSeen(id));
   const ending = wanted.filter(id => left(id) <= 30).sort((a, b) => left(a) - left(b));
   const todo = wanted.filter(id => left(id) > 30).sort((a, b) => fav[b].t - fav[a].t);

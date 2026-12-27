@@ -37,11 +37,44 @@ async function episodesOf(path, maxAge = 3600000) {
     id: epId(e), season: e.season || "", episode: e.episode || "", episode_title: e.episode_title || "", name: e.name || e.toptitle || "",
     duration_in_minutes: e.duration_in_minutes || "", forma: e.forma || "", description: String(e.description || "").slice(0, 400),
     weblink: e.weblink || e.path_id || "", image: (e.images && (e.images.landscape || e.images.landscape43)) || "",
+    ends: (e.availabilities && e.availabilities.expiration_date_iso) || "",
     login_required: e.login_required === true || e.login_required === "True" }));
   const entry = { t: Date.now(), items };
   setCache.set(path, entry);
   save("tv-set:" + path, entry);
   return items;
+}
+
+// --- scadenza: fino a quando un episodio resta su RaiPlay (la dà solo per alcuni). I giorni si contano sul calendario italiano ---
+const END_DAYS = 30, END_SOON = 7, END_ALERT = 3;
+const endDate = e => new Date(String(e.ends || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));   // "+0000" non piace a tutti i browser
+const romeDay = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+function daysLeft(e) {
+  const d = endDate(e);
+  if (!(d > Date.now())) return Infinity;
+  return Math.round((new Date(romeDay(d)) - new Date(romeDay(new Date()))) / 86400000);
+}
+function endText(e) {
+  const n = daysLeft(e), f = o => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", ...o }).format(endDate(e));
+  return n === 0 ? "ultimo giorno" : n === 1 ? "fino a domani" : n < 7 ? "fino a " + f({ weekday: "long", day: "numeric" })
+    : ("fino al " + f({ day: "numeric", month: "long" })).replace(/al 1 /, "al 1° ").replace(/al (8|11) /, "all'$1 ");
+}
+// gli episodi non visti che stanno per scadere, uno per titolo (il primo che scade) con quanti altri lo seguono: molti programmi
+// tengono ogni puntata solo due settimane, quindi per loro si guardano i prossimi 7 giorni e per le serie 30
+function endingByTitle(eps) {
+  const out = new Map();
+  for (const e of eps) {
+    const t = catalog.titles[e.title], n = daysLeft(e);
+    if (!t || isSeen(e.id) || n > (t.kind === "serie" ? END_DAYS : END_SOON)) continue;
+    const x = out.get(e.title);
+    if (!x) out.set(e.title, { e, more: 0 });
+    else { x.more++; if (n < daysLeft(x.e)) x.e = e; }
+  }
+  return [...out.values()].sort((a, b) => daysLeft(a.e) - daysLeft(b.e));
+}
+function moreText(x) {
+  const serie = catalog.titles[x.e.title].kind === "serie";
+  return !x.more ? "" : (x.more === 1 ? (serie ? "un altro" : "un'altra") : `${serie ? "altri" : "altre"} ${x.more}`) + ` in scadenza entro ${serie ? END_DAYS : END_SOON} giorni`;
 }
 
 // gli episodi da seguire di un titolo: per le serie tutte le stagioni (in ordine), per i programmi le puntate più recenti
@@ -361,7 +394,7 @@ function epTitle(e) {
 const epLink = e => RAI + String(e.weblink || "").replace(/\.json$/, ".html").replace(/^(?!.*\.html$)(.*)$/, "$1.html");
 
 /** withTitle: il nome della serie sopra l'episodio (nelle liste di "Le mie serie") */
-function episodeHtml(e, withTitle = false) {
+function episodeHtml(e, withTitle = false, note = "") {
   const meta = [e.duration_in_minutes, e.forma && e.forma !== "Integrale" ? e.forma : ""].filter(Boolean).join(" · ");
   const seen = isSeen(e.id), t = catalog.titles[e.title];
   const fresh = !seen && known[e.id] > 0 && Date.now() - known[e.id] < 30 * 86400000;
@@ -369,7 +402,7 @@ function episodeHtml(e, withTitle = false) {
     ${e.image ? `<img src="${esc(img(e.image, 400))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span></span>`}
     <div>${withTitle && t ? `<a class="eshow" href="#t=${encodeURIComponent(e.title)}">${esc(t.title)}</a>` : ""}
       <div class="etitle">${fresh ? `<span class="new">● nuovo</span> ` : ""}${esc(epTitle(e))}</div>
-      <div class="emeta">${esc(meta)}${seen ? " · ✓ visto" : ""}</div>
+      <div class="emeta">${esc(meta)}${seen ? " · ✓ visto" : ""}${!seen && daysLeft(e) <= END_DAYS ? `${meta ? " · " : ""}<span class="ending">${esc(endText(e))}</span>` : ""}${note ? ` · ${esc(note)}` : ""}</div>
       ${e.description ? `<p class="edesc">${esc(e.description)}</p>` : ""}
       <div class="eact"><a class="watch" href="${esc(epLink(e))}" target="_blank" rel="noopener">▶ Guarda su RaiPlay</a>
         <button type="button" class="seenbtn${seen ? " on" : ""}" data-seen="${esc(e.id)}">${seen ? "↺ Da vedere" : "✓ Visto"}</button>${e.login_required
@@ -436,8 +469,12 @@ async function renderMine() {
   const bar = `<div class="minebar"><div class="seg" role="group" aria-label="Mostra">${seg("", `Tutto (${count("serie") + count("programmi")})`)}${
     seg("serie", `Serie (${count("serie")})`)}${seg("programmi", `Programmi (${count("programmi")})`)}</div>
     <label class="hint favonly"><input type="checkbox" id="compactBox"${compact ? " checked" : ""}> Vista compatta</label></div>`;
-  const shownFresh = fresh.filter(e => !only || (catalog.titles[e.title] || {}).kind === only);
-  box.innerHTML = bar + (shownFresh.length ? `<h2 class="sub">Nuovi episodi (${shownFresh.length})</h2><div class="eps">${shownFresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
+  const ofKind = e => !only || (catalog.titles[e.title] || {}).kind === only;
+  const ending = endingByTitle(all.flat().filter(ofKind));
+  const shownFresh = fresh.filter(ofKind);
+  box.innerHTML = bar + (ending.length ? `<h2 class="sub">Da vedere prima che scadano</h2><div class="eps">${ending.map(x =>
+      episodeHtml(x.e, true, moreText(x))).join("")}</div>` : "")
+    + (shownFresh.length ? `<h2 class="sub">Nuovi episodi (${shownFresh.length})</h2><div class="eps">${shownFresh.slice(0, 20).map(e => episodeHtml(e, true)).join("")}</div>` : "")
     + (only !== "programmi" ? group("serie", "Le mie serie") : "") + (only !== "serie" ? group("programmi", "I miei programmi") : "");
   document.getElementById("compactBox").addEventListener("change", e => { save("tv-compact", e.target.checked); renderMine(); });
 }
@@ -448,6 +485,18 @@ const notified = new Set(load("tv-notified", []));
 const alertsOn = () => load("tv-alerts", false) && "Notification" in window && Notification.permission === "granted";
 const freshEpisodes = eps => eps.filter(e => !isSeen(e.id) && known[e.id] > 0 && Date.now() - known[e.id] < 30 * 86400000);
 
+// serie seguite (non i programmi, che scadono di continuo) con un episodio non visto che scade entro tre giorni: un avviso a settimana per serie
+function checkEnding(eps) {
+  const told = load("tv-endnotified", {}), now = Date.now();
+  const due = endingByTitle(eps).filter(({ e }) => catalog.titles[e.title].kind === "serie" && daysLeft(e) <= END_ALERT && !(now - (told[e.title] || 0) < 7 * 86400000));
+  for (const { e } of due) {
+    told[e.title] = now;
+    const n = new Notification("In scadenza: " + catalog.titles[e.title].title, { body: `${epTitle(e)}, su RaiPlay ${daysLeft(e) ? endText(e) : "solo fino a stasera"}`,
+      tag: "tv-end-" + e.title, icon: e.image ? img(e.image, 200) : undefined });
+    n.onclick = () => { window.focus(); location.hash = "#t=" + encodeURIComponent(e.title); n.close(); };
+  }
+  if (due.length) save("tv-endnotified", told);
+}
 async function checkNew(quiet = false) {
   const ids = Object.keys(state.follow).filter(id => following(id) && catalog.titles[id]);
   if (!ids.length) { updateBadge(0); return; }
@@ -457,6 +506,7 @@ async function checkNew(quiet = false) {
   const todo = fresh.filter(e => !notified.has(e.id));
   for (const e of todo) notified.add(e.id);
   save("tv-notified", [...notified].slice(-500));
+  if (!quiet && alertsOn()) checkEnding(all);
   if (quiet || !alertsOn() || !todo.length) return;
   // al massimo tre notifiche alla volta; le altre in una sola
   for (const e of todo.slice(0, 3)) {
@@ -485,7 +535,7 @@ function renderAlerts() {
   if (!("Notification" in window)) { el.innerHTML = `<span class="hint">Questo browser non mostra notifiche</span>`; return; }
   const denied = Notification.permission === "denied";
   el.innerHTML = `<label class="hint" title="Con il sito aperto (anche in un'altra scheda) si controlla RaiPlay ogni mezz'ora">
-    <input type="checkbox" id="alertBox"${alertsOn() ? " checked" : ""}${denied ? " disabled" : ""}> 🔔 Avvisami dei nuovi episodi</label>
+    <input type="checkbox" id="alertBox"${alertsOn() ? " checked" : ""}${denied ? " disabled" : ""}> 🔔 Avvisami dei nuovi episodi e delle serie in scadenza</label>
     ${denied ? `<span class="hint">(notifiche bloccate nelle impostazioni del browser per questo sito)</span>` : ""}`;
   const box = document.getElementById("alertBox");
   if (box) box.addEventListener("change", async () => {
@@ -493,7 +543,7 @@ function renderAlerts() {
     save("tv-alerts", box.checked && Notification.permission === "granted");
     if (alertsOn()) {
       await checkNew(true);   // gli episodi nuovi di adesso si vedono già nella pagina: niente notifiche per quelli
-      new Notification("Avvisi attivi", { body: "Ti avviso quando esce un episodio nuovo delle serie che segui (con il sito aperto).", tag: "tv-on" });
+      new Notification("Avvisi attivi", { body: "Ti avviso quando esce un episodio nuovo e quando una serie che segui sta per scadere (con il sito aperto).", tag: "tv-on" });
     }
     renderAlerts();
   });
