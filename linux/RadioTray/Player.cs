@@ -76,6 +76,34 @@ namespace RadioTray
             SetState(PlayerState.Stopped);
         }
 
+        /// <summary>Per quando non si sente niente: scrive nel registro come sta l'audio, poi chiude mpv e lo riapre dopo una pausa.</summary>
+        public async Task RestartAudio()
+        {
+            var mpv = _mpv;
+            if (mpv == null) return;
+            var state = new List<string>();
+            foreach (string p in new[] { "current-ao", "audio-pts", "volume", "mute", "ao-volume", "ao-mute", "pause", "paused-for-cache", "demuxer-cache-duration", "audio-out-params/samplerate", "audio-out-params/format" })
+                state.Add(p + "=" + (await mpv.Get(p).ConfigureAwait(false) ?? "?"));
+            Log.Write("Riavvio dell'audio chiesto dal menu: " + string.Join(", ", state));
+            Log.Write("Uscite del computer: " + await Sinks().ConfigureAwait(false));
+            Discard(mpv, "chiesto dal menu");
+            await Task.Delay(1500).ConfigureAwait(false);
+        }
+
+        private static async Task<string> Sinks()
+        {
+            try
+            {
+                using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pactl", "list short sinks") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
+                using (var timer = new CancellationTokenSource(3000))
+                {
+                    try { return (await p.StandardOutput.ReadToEndAsync(timer.Token).ConfigureAwait(false)).Trim().Replace("\n", "; ").Replace("\t", " "); }
+                    catch (OperationCanceledException) { p.Kill(); return "il server audio non risponde"; }
+                }
+            }
+            catch (System.ComponentModel.Win32Exception) { return "pactl non installato"; }
+        }
+
         private void SetState(PlayerState s)
         {
             if (State == s) return;
@@ -265,18 +293,19 @@ namespace RadioTray
         private async Task<string> PlayOne(string url, CancellationToken ct, Action onPlaying)
         {
             var mpv = await Ensure().ConfigureAwait(false);
-            await Send(mpv, "stop").ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var ended = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             _ended = ended;
             _started = started;
-            await Send(mpv, "loadfile", url).ConfigureAwait(false);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            await Send(mpv, "loadfile", url, "replace").ConfigureAwait(false);   // senza "stop" prima: chiuderebbe l'uscita audio
             bool ok;
             try { ok = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false); }
             catch (TimeoutException) { return "La radio non risponde (tempo scaduto)"; }
             if (!ok) return await ended.Task.ConfigureAwait(false);
             onPlaying();
+            Log.Write($"  in onda dopo {clock.Elapsed.TotalSeconds:0.0} s, uscita {await mpv.Get("current-ao").ConfigureAwait(false)}");
             Post(ct, () => SetState(PlayerState.Playing));
             _ = Quietly(ReadFormat(mpv, ct));
             _ = Quietly(Watch(mpv, ended, ct));

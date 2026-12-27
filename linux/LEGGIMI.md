@@ -67,7 +67,8 @@ solo dal tuo utente.
 ## Se l'audio si ferma
 
 Se la radio cade, l'app si ricollega da sola. Se invece si blocca l'audio del computer (succede nelle macchine virtuali), dopo pochi
-secondi riavvia mpv e riprende la stazione. Il motivo resta nel registro: menu ▸ Preferenze ▸ Apri il registro.
+secondi riavvia mpv e riprende la stazione. Se l'app dice "in onda" ma non si sente niente: menu ▸ **Non si sente? Riavvia l'audio**.
+Il motivo resta nel registro: menu ▸ Preferenze ▸ Apri il registro.
 
 ## Che cosa manca ancora
 

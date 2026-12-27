@@ -232,7 +232,8 @@ namespace RadioTray
             }
             Ui.WriteText(BasePath, mergedText);
             Log.Write($"Sincronizzazione riuscita: {(result.Uploaded ? "inviate le modifiche" : "niente da inviare")}, " +
-                      (result.Changes ?? "nessuna novità da GitHub"));
+                      (result.Changes ?? "nessuna novità da GitHub") + (result.TracksChanges != null ? ", " + result.TracksChanges : "") +
+                      $" (brani preferiti: {localTracks.Tracks.Count} qui, {remoteTracks.Tracks.Count} su GitHub, ora {mergedTracks.Tracks.Count})");
             return result;
         }
     }

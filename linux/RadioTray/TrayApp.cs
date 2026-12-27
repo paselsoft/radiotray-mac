@@ -375,6 +375,13 @@ namespace RadioTray
             Refresh();
         }
 
+        /// <summary>La stazione riparte con un lettore nuovo: come chiudere e riaprire l'app.</summary>
+        private async void RestartAudio()
+        {
+            await _player.RestartAudio();
+            Play();
+        }
+
         private void Stop()
         {
             if (_player.State == PlayerState.Stopped) return;
@@ -420,6 +427,7 @@ namespace RadioTray
             var info = TrackInfo.FromStreamTitle(raw);
             if (StationIn(_settings.SwappedStations)) info = info.Swapped();
             if (StationIn(_settings.IgnoredTitleStations) || info.IsFillerForStation(_station?.Name)) { ClearTrack(); Refresh(); return; }   // jingle o pubblicità
+            if (info.Artist == "-1") { ClearTrack(); Refresh(); return; }   // RDS, tra un brano e l'altro: "Link * -1"
             NewTrack(info, null);
         }
 
@@ -728,6 +736,7 @@ namespace RadioTray
 
             string name = Short(_station?.Name ?? "");
             m.Add(state == PlayerState.Stopped ? Item($"▶ Accendi «{name}»", Play, _station != null) : Item($"⏹ Spegni «{name}»", Stop));
+            if (state != PlayerState.Stopped) m.Add(Item("Non si sente? Riavvia l'audio", RestartAudio));
             m.Add(Item("Stazione precedente", () => Step(-1), _bookmarks.StationCount > 0));
             m.Add(Item("Stazione successiva", () => Step(+1), _bookmarks.StationCount > 0));
             m.Add(Sub($"Volume {_player.Volume}%", Enumerable.Range(0, 11).Select(i => 100 - i * 10)

@@ -77,6 +77,8 @@ namespace RadioTray
                 "--input-ipc-server=" + SocketPath, "--user-agent=" + Net.UserAgent, "--audio-client-name=RadioTray", "--title=RadioTray",
                 // una scorta di audio: la rete e le macchine virtuali hanno piccoli vuoti
                 "--cache=yes", "--demuxer-readahead-secs=30", "--demuxer-max-bytes=8MiB", "--demuxer-max-back-bytes=0", "--cache-pause-wait=2", "--audio-buffer=0.5",
+                // l'uscita audio resta la stessa per tutte le radio: in VirtualBox chiuderla e riaprirla subito può lasciare il computer muto
+                "--gapless-audio=yes", "--audio-samplerate=48000", "--audio-channels=stereo", "--audio-format=float",
                 "--network-timeout=20", "--volume=" + volume,
             }) info.ArgumentList.Add(a);
             if (output != null) info.ArgumentList.Add("--ao=" + output);
