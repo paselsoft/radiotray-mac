@@ -112,7 +112,7 @@ Legenda: `[x]` fatto (versione) · `[ ]` da fare · 🚧 in preparazione nell'an
 
 ## Da fare
 
-- 🚧 **78. App per Fire TV** (`firetv/`: prototipo 0.1 portato dall'iMac nel repository; 0.2: pagine aggiornate da sole dal sito, radio che continua se Android chiude la parte web, compilazione su GitHub, versione definitiva firmata con una chiave fuori dal repository; da provare sulla Fire TV)
+- [x] **78. App per Fire TV** (`firetv/`: prototipo 0.1 portato dall'iMac nel repository; 0.2: pagine aggiornate da sole dal sito, radio che continua se Android chiude la parte web, compilazione su GitHub, versione definitiva firmata con una chiave fuori dal repository; provata su Fire TV Stick AFTSSS e pubblicata nella release "firetv")
 - [x] **79. Nuova grafica della pagina Oggi** (in cima la "scala parlante": le ore della giornata, le radio con i programmi ★ e la prima serata Rai, con la lancetta su adesso; sotto, tre colonne: Da ascoltare, Da guardare, In TV)
 - [x] **80. Nuova grafica dei Palinsesti** (In onda senza riquadri, con una scala in piccolo per ogni programma e la radio in ascolto illuminata; Palinsesto del giorno come scala parlante di tutte le radio, con i notiziari brevi ridotti a tacche; Settimana, Cerca e Brani con lo stesso stile; pagina Oggi: prima serata scelta tra i programmi di almeno 45 minuti, rosso solo per quello che è in onda, nomi non ripetuti)
 - [x] **81. Nuova grafica di Serie TV, Film, Podcast e Stato** (stesso stile di Oggi e Palinsesti: locandine senza riquadri, titoli condensati, elenchi con righe sottili; nei podcast la scala con la lancetta per le puntate iniziate e la puntata in ascolto illuminata; lettore in basso allineato al contenuto)
