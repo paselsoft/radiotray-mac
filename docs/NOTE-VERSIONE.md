@@ -1,6 +1,6 @@
 Lettore di radio via Internet nella barra dei menu per **macOS 10.13 High Sierra** e successivi
 (Intel 64 bit; provato su iMac 27" Late 2009), ispirato a Radiotray-NG per Linux.
-Da questa versione anche **per Windows 10**, nell'area di notifica.
+Anche **per Windows 10** e **per Linux**, nell'area di notifica.
 
 **Installazione su Mac:** apri `RadioTray-….dmg`, trascina RadioTray in Applicazioni, poi la prima volta
 clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt dentro il .dmg.
@@ -8,6 +8,16 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 **Installazione su Windows 10:** estrai `RadioTray-Windows-….zip` (per esempio in Documenti) e avvia
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
+
+**Installazione su Linux** (64 bit, pensata per XFCE): `sudo pacman -U RadioTray-Linux-….pkg.tar.zst` su Arch, CachyOS,
+EndeavourOS, Manjaro e Artix; `sudo apt install ./RadioTray-Linux-….deb` su Debian 13, Ubuntu e Linux Mint 22.
+[Istruzioni](https://github.com/paselsoft/radiotray-mac/blob/main/linux/LEGGIMI.md).
+
+### Novità della 1.44.4 (Windows 0.31.4, Linux 0.3.4)
+- **RadioTray per Linux**: icona nel pannello con le stazioni a gruppi, titoli, notifiche con ★, tasti multimediali e scorciatoie;
+  stazioni e brani preferiti sincronizzati con gli altri computer e con il sito; ricerca ed editor delle stazioni
+- **Mac**: la finestra Brani preferiti mostra anche i brani aggiunti dopo una sincronizzazione (prima bisognava riaprire l'app)
+- **Windows**: se mentre modifichi le stazioni ne arrivano altre da un altro computer, "Salva" le unisce invece di toglierle
 
 ### Novità della 1.44.3 (Windows 0.31.3)
 - **Radio d'epoca, Mac e Windows**: i nomi delle stazioni accanto alla lancetta si scostano di poco e non la coprono più a metà;

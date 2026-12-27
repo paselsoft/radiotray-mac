@@ -4,18 +4,20 @@ Le tue radio nell'area di notifica del pannello. Pensata per XFCE su X11; l'audi
 
 ## Installazione
 
-Serve un computer a 64 bit (x86_64). mpv e le librerie si installano insieme.
+Serve un computer a 64 bit (x86_64). mpv e le librerie si installano insieme. Scarica il pacchetto dalla pagina
+[Release](https://github.com/paselsoft/radiotray-mac/releases/latest) e, dalla cartella in cui sta, usa il comando della tua
+distribuzione (il numero è quello del file scaricato).
 
 **CachyOS, Arch, EndeavourOS, Manjaro, Artix**
 
 ```bash
-sudo pacman -U RadioTray-Linux.pkg.tar.zst
+sudo pacman -U RadioTray-Linux-0.3.4.pkg.tar.zst
 ```
 
 **Debian 13, Ubuntu 24.04 e 26.04, Linux Mint 22**
 
 ```bash
-sudo apt install ./RadioTray-Linux.deb
+sudo apt install ./RadioTray-Linux-0.3.4.deb
 ```
 
 Si avvia dal menu delle applicazioni (Multimedia ▸ RadioTray) o con `radiotray`. Per aggiornarla si installa allo stesso modo

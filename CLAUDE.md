@@ -12,8 +12,8 @@ Il repository è **pubblico**: qui e negli altri file non vanno mai chiavi, toke
 
 ## Che cosa vuol dire "pubblica"
 
-**App (Mac e Windows)**
-1. Aggiorna `VERSION` nel `Makefile`, `<Version>` in `windows/RadioTray/RadioTray.csproj` e `docs/NOTE-VERSIONE.md`.
+**App (Mac, Windows e Linux)**
+1. Aggiorna `VERSION` nel `Makefile`, `<Version>` in `windows/RadioTray/RadioTray.csproj` e `linux/RadioTray/RadioTray.csproj` (se sono cambiate) e `docs/NOTE-VERSIONE.md`.
 2. Porta il codice su `main` (`git push origin HEAD:main`).
 3. Avvia la release:
    `gh api -X POST repos/paselsoft/radiotray-mac/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[versione]=X.Y.Z'`
@@ -29,7 +29,7 @@ Nelle sessioni cloud funziona solo `gh api` (REST): `gh pr`, `gh run` e gli altr
 - **App Mac** (`src/`, `mac/`, `tests/`): Objective-C, macOS 10.13, x86_64. Si compila solo in CI (`build.yml`).
 - **App Windows** (`windows/`): C# WinForms, .NET Framework 4.8. Usa il proxy di sistema, senza aggirarlo.
 - **App Linux** (`linux/`): C#, .NET 10, Avalonia e mpv, per XFCE; usa `windows/RadioTray.Core` e alcuni file di `windows/RadioTray` (elenco nel
-  `.csproj`): le modifiche a quelli valgono per entrambe. Pacchetti e prove in `linux/pacchetti/`; per ora esce solo nell'anteprima.
+  `.csproj`): le modifiche a quelli valgono per entrambe. Pacchetti e prove in `linux/pacchetti/`; esce insieme alle altre app.
 - **Palinsesti** (`palinsesti/`): dopo una modifica rigenera con `genera.py`; la CI esegue `genera.py --check`.
   `controlla.py` confronta ogni lunedì i siti delle radio e apre una segnalazione se qualcosa è cambiato.
 - **Sito** (`sito/`): https://paselsoft.github.io/radiotray-mac/ con palinsesti (radice), `/podcast/`, `/serie/`,

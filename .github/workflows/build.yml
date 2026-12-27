@@ -230,8 +230,10 @@ jobs:
           fi
           w=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/RadioTray/RadioTray.csproj)
           echo "VERSION=$v" >> "$GITHUB_ENV"
+          l=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' linux/RadioTray/RadioTray.csproj)
           echo "WIN_VERSION=$w" >> "$GITHUB_ENV"
-          echo "Versione $v (Windows $w)"
+          echo "LINUX_VERSION=$l" >> "$GITHUB_ENV"
+          echo "Versione $v (Windows $w, Linux $l)"
           ls -R dist || true
       - name: Release di prova "anteprima" (rami di sviluppo)
         if: github.ref_type == 'branch' && github.ref_name != 'main' && inputs.versione == ''
@@ -245,9 +247,8 @@ jobs:
             files+=(dist/RadioTray-Windows/RadioTray-Windows.zip)
             notes="$notes- RadioTray-Windows.zip: Windows 10 ($WIN_VERSION, prova), istruzioni nel file LEGGIMI.txt dentro lo .zip"$'\n'
           fi
-          # la versione per Linux per ora sta solo nell'anteprima
           for f in RadioTray-Linux.pkg.tar.zst RadioTray-Linux.deb; do
-            if [ -f "dist/RadioTray-Linux/$f" ]; then files+=("dist/RadioTray-Linux/$f"); notes="$notes- $f: Linux, prova (istruzioni in linux/LEGGIMI.md)"$'\n'; fi
+            if [ -f "dist/RadioTray-Linux/$f" ]; then files+=("dist/RadioTray-Linux/$f"); notes="$notes- $f: Linux ($LINUX_VERSION, istruzioni in linux/LEGGIMI.md)"$'\n'; fi
           done
           if [ ${#files[@]} -eq 0 ]; then echo "Nessun file da pubblicare"; exit 1; fi
           gh release delete anteprima --cleanup-tag -y 2>/dev/null || true
@@ -263,6 +264,12 @@ jobs:
           if [ "${{ needs.windows.result }}" = "success" ] && [ -f dist/RadioTray-Windows/RadioTray-Windows.zip ]; then
             cp dist/RadioTray-Windows/RadioTray-Windows.zip "RadioTray-Windows-$WIN_VERSION.zip"
             files+=("RadioTray-Windows-$WIN_VERSION.zip")
+          fi
+          if [ "${{ needs.linux.result }}" = "success" ]; then
+            for e in pkg.tar.zst deb; do
+              cp "dist/RadioTray-Linux/RadioTray-Linux.$e" "RadioTray-Linux-$LINUX_VERSION.$e"
+              files+=("RadioTray-Linux-$LINUX_VERSION.$e")
+            done
           fi
           gh release delete "$RELEASE_TAG" -y 2>/dev/null || true
           gh release create "$RELEASE_TAG" "${files[@]}" --latest --target "${{ github.sha }}" \

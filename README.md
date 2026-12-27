@@ -73,6 +73,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.44.1 | radio d'epoca anche su Windows (Windows 0.31.0); Mac invariato | fatta |
 | 1.44.2 | radio d'epoca: lettere non più accavallate su Windows 10, riga del programma accorciata (Windows 0.31.2) | fatta |
 | 1.44.3 | radio d'epoca: nomi scostati dalla lancetta, riga piccola più pulita (Windows 0.31.3) | fatta |
+| 1.44.4 | **RadioTray per Linux** (0.3.4, cartella `linux/`); brani preferiti sul Mac aggiornati dopo la sincronizzazione; editor delle stazioni di Windows (0.31.4) | fatta (Linux provata su CachyOS) |
 
 ## Scaricare
 
@@ -81,6 +82,8 @@ La versione stabile è nella pagina [**Release**](../../releases/latest):
   Al primo avvio: clic destro sull'app → Apri.
 - **Windows 10**: `RadioTray-Windows-x.y.z.zip`, da estrarre e avviare (`RadioTray.exe`), senza installazione.
   Le istruzioni sono nel file `LEGGIMI.txt` dentro lo `.zip`.
+- **Linux** (64 bit, per XFCE): `RadioTray-Linux-x.y.z.pkg.tar.zst` per Arch, CachyOS e derivate, `.deb` per Debian, Ubuntu e Mint.
+  Le istruzioni sono in [`linux/LEGGIMI.md`](linux/LEGGIMI.md).
 
 ## Come si pubblica una versione
 
