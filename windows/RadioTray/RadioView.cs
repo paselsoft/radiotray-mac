@@ -483,15 +483,16 @@ namespace RadioTray
         // Bahnschrift è già semigrassetto: mai chiedergli anche FontStyle.Bold, perché su Windows 10 le lettere si allargano
         // ma lo spazio tra loro no, e si accavallano. I titoli si distinguono per la misura e il colore
         private static readonly FontStyle NarrowStyle = NarrowName != null && NarrowName.StartsWith("Bahnschrift") ? FontStyle.Regular : FontStyle.Bold;
+        public static FontStyle NarrowFontStyle => NarrowStyle;
         private static Font Narrow(float size) => new Font(NarrowName ?? "Segoe UI", size * Larger, NarrowStyle, GraphicsUnit.Pixel);
 
-        /// <summary>Per le prove: la lettera più larga rispetto al suo spazio (oltre 1 le lettere si toccano). bold = con il grassetto aggiunto da Windows.</summary>
+        /// <summary>Per le prove: la lettera più larga rispetto al suo spazio (oltre 1 le lettere si toccano; la T no, tocca i bordi di natura). bold = con il grassetto aggiunto da Windows.</summary>
         public static double WidestLetter(bool bold)
         {
             double worst = 0;
             using (var normal = Narrow(60))
             using (var font = new Font(normal, bold ? FontStyle.Bold : normal.Style))
-                foreach (char c in "HSRTmnoe")
+                foreach (char c in "HSRmnoe")
                     using (var b = new Bitmap(200, 160))
                     {
                         using (var g = Graphics.FromImage(b)) Text_(g, c.ToString(), 50, 140, 80, font, true, Color.Black, -1);

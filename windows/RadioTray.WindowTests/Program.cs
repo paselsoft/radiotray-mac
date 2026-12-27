@@ -119,6 +119,8 @@ namespace RadioTray
             double widest = RadioView.WidestLetter(false);
             Console.WriteLine($"lettera più larga: {widest:0.00} del suo spazio (con il grassetto aggiunto: {RadioView.WidestLetter(true):0.00})");
             Eq((widest > 0.5 && widest < 1).ToString(), "True", "le lettere non si accavallano");
+            // il difetto si vede solo su Windows 10, non sul Windows della CI: per questo si controlla anche lo stile
+            if (RadioView.NarrowFont.StartsWith("Bahnschrift")) Eq(RadioView.NarrowFontStyle.ToString(), "Regular", "niente grassetto aggiunto a Bahnschrift");
 
             using (var w = Open(null, false)) { Song(w); Save(w, 480, 256, "0-classica"); }
 
