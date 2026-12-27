@@ -785,6 +785,17 @@
     [self text:self.scaleEnd x:x + w + 6 width:42 middle:y - 3 font:f color:soft align:NSTextAlignmentLeft];
 }
 
+- (NSString *)fitArtist:(CGFloat)w font:(NSFont *)font
+{
+    return [RTRadioDial fitLine:self.artist fits:^BOOL(NSString *s) {
+        CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:s
+            attributes:@{ (__bridge id)kCTFontAttributeName: font }]);
+        double width = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
+        CFRelease(line);
+        return width <= w;
+    }];
+}
+
 - (void)drawPlate
 {
     NSColor *ink = [self color:@"ink"], *soft = [self color:@"soft"];
@@ -796,13 +807,13 @@
         NSString *rest = dot.location == NSNotFound ? @"" : [self.station substringFromIndex:NSMaxRange(dot)];
         CGFloat y = NSMidY(_plate) - 65;
         [self text:self.title x:x width:w middle:y + 27 font:[self narrow:25 bold:YES] color:ink align:NSTextAlignmentLeft];
-        [self text:self.artist x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:16] color:ink align:NSTextAlignmentLeft];
+        [self text:[self fitArtist:w font:[NSFont systemFontOfSize:16]] x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:16] color:ink align:NSTextAlignmentLeft];
         [self text:name x:x width:w middle:y + 86 font:[NSFont systemFontOfSize:13.5 weight:NSFontWeightSemibold] color:ink align:NSTextAlignmentLeft];
         [self text:rest x:x width:w middle:y + 106 font:[NSFont systemFontOfSize:13] color:soft align:NSTextAlignmentLeft];
     } else {
         CGFloat y = NSMinY(_plate);
         [self text:self.title x:x width:w middle:y + 17 font:[self narrow:19 bold:YES] color:ink align:NSTextAlignmentLeft];
-        [self text:self.artist x:x width:w middle:y + 37 font:[NSFont systemFontOfSize:12.5] color:ink align:NSTextAlignmentLeft];
+        [self text:[self fitArtist:w font:[NSFont systemFontOfSize:12.5]] x:x width:w middle:y + 37 font:[NSFont systemFontOfSize:12.5] color:ink align:NSTextAlignmentLeft];
         [self text:self.station x:x width:w middle:y + 54 font:[NSFont systemFontOfSize:11.5] color:soft align:NSTextAlignmentLeft];
     }
 }

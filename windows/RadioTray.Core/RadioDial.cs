@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace RadioTray
 {
@@ -53,6 +54,30 @@ namespace RadioTray
             int cut = 0;
             foreach (int i in StringInfo.ParseCombiningCharacters(s)) if (i <= max - 1) cut = i;
             return s.Substring(0, cut) + "…";
+        }
+
+        private static readonly Regex ShowTimes = new Regex(@"^(.*) · \d{1,2}:\d{2}–\d{1,2}:\d{2}( · mancano \d+ min)$", RegexOptions.Singleline);
+
+        /// <summary>
+        /// La riga sotto il titolo, accorciata perché si legga sempre quanto manca: "con X · 14:00–15:00 · mancano 6 min" perde prima
+        /// l'orario (è già sulla seconda scala), poi la fine dei nomi. fits dice se un testo sta nella finestra.
+        /// </summary>
+        public static string FitLine(string text, Func<string, bool> fits)
+        {
+            if (string.IsNullOrEmpty(text) || fits(text)) return text ?? "";
+            var m = ShowTimes.Match(text);
+            if (!m.Success) return text;   // un artista: lo tronca il disegno
+            string who = m.Groups[1].Value, left = m.Groups[2].Value;
+            if (fits(who + left)) return who + left;
+            string Cut(int length) => who.Substring(0, length).TrimEnd(' ', ',') + "…" + left;
+            int lo = 0, hi = who.Length - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (fits(Cut(mid))) lo = mid; else hi = mid - 1;
+            }
+            if (lo > 0 && char.IsHighSurrogate(who[lo - 1])) lo--;
+            return lo > 0 ? Cut(lo) : left.Substring(3);
         }
 
         /// <summary>Le stazioni da mostrare (al massimo visible), con quella scelta il più possibile al centro; current &lt; 0 = le prime.</summary>

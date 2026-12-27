@@ -828,7 +828,7 @@ namespace RadioTray
                 using (Font title = Narrow(25), artist = Plain(16), station = Plain(13.5f, true), small = Plain(13))
                 {
                     Text_(g, Title, x, w, y + 27, title, true, ink, -1);
-                    Text_(g, Artist, x, w, y + 54, artist, false, ink, -1);
+                    Text_(g, RadioDial.FitLine(Artist, s => Measure(s, artist, false) <= w), x, w, y + 54, artist, false, ink, -1);
                     Text_(g, name, x, w, y + 86, station, false, ink, -1);
                     Text_(g, rest, x, w, y + 106, small, false, soft, -1);
                 }
@@ -837,7 +837,7 @@ namespace RadioTray
                 using (Font title = Narrow(19), artist = Plain(12.5f), station = Plain(11.5f))
                 {
                     Text_(g, Title, x, w, _plate.Y + 17, title, true, ink, -1);
-                    Text_(g, Artist, x, w, _plate.Y + 37, artist, false, ink, -1);
+                    Text_(g, RadioDial.FitLine(Artist, s => Measure(s, artist, false) <= w), x, w, _plate.Y + 37, artist, false, ink, -1);
                     Text_(g, Station, x, w, _plate.Y + 54, station, false, soft, -1);
                 }
         }

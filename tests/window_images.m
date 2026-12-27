@@ -157,7 +157,7 @@ int main(int argc, const char *argv[])
 
         // programma da seguire e versione nuova
         song();
-        [c updateTitle:@"Tutto Esaurito" artist:@"con Marco Galli · 7:00–10:00 · mancano 55 min" station:@"Radio 105 · FM 96.1" quality:nil
+        [c updateTitle:@"Tutto Esaurito" artist:@"con Marco Galli, Pierluigi Pardo e Giovanni Capuano · 07:00–10:00 · mancano 55 min" station:@"Radio 105 · FM 96.1" quality:nil
                artwork:cover playing:YES active:YES favorite:NO canFavorite:NO hasPrevious:YES hasNext:YES volume:35];
         [c setStations:stations current:3];
         [c setFollowState:1];

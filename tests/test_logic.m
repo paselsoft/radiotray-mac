@@ -1073,6 +1073,13 @@ static void testRadioDial(void)
     CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:39 visible:13], NSMakeRange(27, 13)));
     CHECK(NSEqualRanges([RTRadioDial rangeForCount:40 current:NSNotFound visible:13], NSMakeRange(0, 13)));
     CHECK(NSEqualRanges([RTRadioDial rangeForCount:0 current:NSNotFound visible:13], NSMakeRange(0, 0)));
+    // la riga del programma: prima perde l'orario, poi i nomi, mai i minuti che mancano
+    NSString *showLine = @"con Carlo Genta e Pierluigi Pardo · 17:05–19:00 · mancano 2 min";
+    CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 80; }], showLine);
+    CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 55; }], @"con Carlo Genta e Pierluigi Pardo · mancano 2 min");
+    CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 32; }], @"con Carlo Genta… · mancano 2 min");
+    CHECK_EQ([RTRadioDial fitLine:showLine fits:^BOOL(NSString *s) { return s.length <= 14; }], @"mancano 2 min");
+    CHECK_EQ([RTRadioDial fitLine:@"Un artista dal nome molto lungo" fits:^BOOL(NSString *s) { return s.length <= 10; }], @"Un artista dal nome molto lungo");
 }
 
 static void testSkins(void)

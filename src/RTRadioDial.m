@@ -36,6 +36,33 @@
     return [[s substringToIndex:[s rangeOfComposedCharacterSequenceAtIndex:kMax - 1].location] stringByAppendingString:@"…"];
 }
 
++ (NSString *)fitLine:(NSString *)text fits:(BOOL (^)(NSString *))fits
+{
+    if (!text.length || fits(text)) return text ?: @"";
+    static NSRegularExpression *times;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        times = [NSRegularExpression regularExpressionWithPattern:@"^(.*) · \\d{1,2}:\\d{2}–\\d{1,2}:\\d{2}( · mancano \\d+ min)$"
+                                                          options:NSRegularExpressionDotMatchesLineSeparators error:nil];
+    });
+    NSTextCheckingResult *m = [times firstMatchInString:text options:0 range:NSMakeRange(0, text.length)];
+    if (!m) return text;   // un artista: lo tronca il disegno
+    NSString *who = [text substringWithRange:[m rangeAtIndex:1]], *left = [text substringWithRange:[m rangeAtIndex:2]];
+    if (fits([who stringByAppendingString:left])) return [who stringByAppendingString:left];
+    NSString *(^cut)(NSUInteger) = ^NSString *(NSUInteger length) {
+        NSString *s = [who substringToIndex:length];
+        while ([s hasSuffix:@" "] || [s hasSuffix:@","]) s = [s substringToIndex:s.length - 1];
+        return [NSString stringWithFormat:@"%@…%@", s, left];
+    };
+    NSUInteger lo = 0, hi = who.length ? who.length - 1 : 0;
+    while (lo < hi) {
+        NSUInteger mid = (lo + hi + 1) / 2;
+        if (fits(cut(mid))) lo = mid; else hi = mid - 1;
+    }
+    if (lo > 0) lo = [who rangeOfComposedCharacterSequenceAtIndex:lo].location;   // senza spezzare un'emoji o un accento
+    return lo > 0 ? cut(lo) : [left substringFromIndex:3];
+}
+
 + (NSRange)rangeForCount:(NSUInteger)count current:(NSUInteger)current visible:(NSUInteger)visible
 {
     if (count <= visible) return NSMakeRange(0, count);

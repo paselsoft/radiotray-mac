@@ -1259,6 +1259,14 @@ static class Program
         Eq(RadioDial.Range(40, 39, 13), (27, 13));
         Eq(RadioDial.Range(40, -1, 13), (0, 13));
         Eq(RadioDial.Range(0, -1, 13), (0, 0));
+        // la riga del programma: prima perde l'orario, poi i nomi, mai i minuti che mancano
+        const string line = "con Carlo Genta e Pierluigi Pardo · 17:05–19:00 · mancano 2 min";
+        Eq(RadioDial.FitLine(line, s => s.Length <= 80), line);
+        Eq(RadioDial.FitLine(line, s => s.Length <= 55), "con Carlo Genta e Pierluigi Pardo · mancano 2 min");
+        Eq(RadioDial.FitLine(line, s => s.Length <= 32), "con Carlo Genta… · mancano 2 min");
+        Eq(RadioDial.FitLine(line, s => s.Length <= 14), "mancano 2 min");
+        Eq(RadioDial.FitLine("Un artista dal nome molto lungo", s => s.Length <= 10), "Un artista dal nome molto lungo");
+        Eq(RadioDial.FitLine(null, s => true), "");
     }
 
     static void TestMonthSkins()
