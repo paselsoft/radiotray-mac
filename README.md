@@ -72,7 +72,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.44.0 | radio d'epoca: aspetto della finestra In riproduzione con scala delle stazioni, lancetta e manopole (solo Mac) | fatta (provata sull'iMac) |
 | 1.44.1 | radio d'epoca anche su Windows (Windows 0.31.0); Mac invariato | fatta |
 | 1.44.2 | radio d'epoca: lettere non più accavallate su Windows 10, riga del programma accorciata (Windows 0.31.2) | fatta |
-| 1.44.3 | radio d'epoca: nomi scostati dalla lancetta, riga piccola più pulita (Windows 0.31.3) | fatta (da provare sul PC d'ufficio) |
+| 1.44.3 | radio d'epoca: nomi scostati dalla lancetta, riga piccola più pulita (Windows 0.31.3) | fatta |
 
 ## Scaricare
 
