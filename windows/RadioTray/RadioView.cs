@@ -178,7 +178,7 @@ namespace RadioTray
         private float NameWidth(string station)
         {
             if (!_widths.TryGetValue(station, out float w))
-                using (var f = Narrow(13, false)) _widths[station] = w = Measure(RadioDial.ShortName(station), f, true);
+                using (var f = Narrow(13)) _widths[station] = w = Measure(RadioDial.ShortName(station), f, true);
             return w;
         }
 
@@ -480,7 +480,29 @@ namespace RadioTray
         private static readonly float Larger = NarrowName != null && NarrowName.StartsWith("Bahnschrift") ? 1.13f : 1;   // a parità di misura è più minuto
         public static string NarrowFont => NarrowName ?? "Segoe UI (stretto)";
 
-        private static Font Narrow(float size, bool bold) => new Font(NarrowName ?? "Segoe UI", size * Larger, bold || NarrowName == null || NarrowName == "Arial Narrow" ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+        // Bahnschrift è già semigrassetto: mai chiedergli anche FontStyle.Bold, perché su Windows 10 le lettere si allargano
+        // ma lo spazio tra loro no, e si accavallano. I titoli si distinguono per la misura e il colore
+        private static readonly FontStyle NarrowStyle = NarrowName != null && NarrowName.StartsWith("Bahnschrift") ? FontStyle.Regular : FontStyle.Bold;
+        private static Font Narrow(float size) => new Font(NarrowName ?? "Segoe UI", size * Larger, NarrowStyle, GraphicsUnit.Pixel);
+
+        /// <summary>Per le prove: la lettera più larga rispetto al suo spazio (oltre 1 le lettere si toccano). bold = con il grassetto aggiunto da Windows.</summary>
+        public static double WidestLetter(bool bold)
+        {
+            double worst = 0;
+            using (var normal = Narrow(60))
+            using (var font = new Font(normal, bold ? FontStyle.Bold : normal.Style))
+                foreach (char c in "HSRTmnoe")
+                    using (var b = new Bitmap(200, 160))
+                    {
+                        using (var g = Graphics.FromImage(b)) Text_(g, c.ToString(), 50, 140, 80, font, true, Color.Black, -1);
+                        int first = -1, last = -1;
+                        for (int x = 0; x < b.Width; x++)
+                            for (int y = 0; y < b.Height; y++)
+                                if (b.GetPixel(x, y).A > 127) { if (first < 0) first = x; last = x; break; }
+                        worst = Math.Max(worst, (last - first + 1) / (double)Measure(c.ToString(), font, true));
+                    }
+            return worst;
+        }
         private static Font Plain(float size, bool semibold = false) => new Font(semibold ? "Segoe UI Semibold" : "Segoe UI", size, GraphicsUnit.Pixel);
 
         private static readonly Bitmap MeasureBitmap = new Bitmap(1, 1);
@@ -649,7 +671,7 @@ namespace RadioTray
                 Gradient(g, block, C("knob1"), C("knob2"));
                 using (var pen = new Pen(Color.FromArgb(204, edge), 1)) g.DrawPath(pen, block);
             }
-            using (var f = Narrow(17, true)) Text_(g, "RadioTray", _w / 2 - 80, 160, _h - 19, f, true, C("badge"), 0);
+            using (var f = Narrow(17)) Text_(g, "RadioTray", _w / 2 - 80, 160, _h - 19, f, true, C("badge"), 0);
         }
 
         /// <param name="ring">quante tacche della ghiera sono accese (0…1); negativo = ghiera senza valore</param>
@@ -680,7 +702,7 @@ namespace RadioTray
             double m = degrees * Math.PI / 180;
             using (var pen = new Pen(Color.FromArgb(199, 46, 28), _big ? 3 : 2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 g.DrawLine(pen, On(m, _knobR * 0.72), On(m, _knobR * 0.92));
-            if (_big) using (var f = Narrow(13, false)) Text_(g, label, c.X - 45, 90, c.Y + _knobR + 22, f, true, C("ink"), 0);
+            if (_big) using (var f = Narrow(13)) Text_(g, label, c.X - 45, 90, c.Y + _knobR + 22, f, true, C("ink"), 0);
         }
 
         private void DrawKeyIcon(Graphics g, string key, float x, float y, Color color)
@@ -717,7 +739,7 @@ namespace RadioTray
             RectangleF first = _keyRects[0], last = _keyRects[_keyRects.Length - 1];
             float o = _big ? 2 : 4;
             using (var bed = Round(Rect(first.X - o, first.Y - o + 1, last.Right - first.X + 2 * o, first.Height + 2 * o - 1), 4)) Fill(g, bed, C("edge"));
-            using (var font = Narrow(14, false))
+            using (var font = Narrow(14))
                 for (int i = 0; i < _keys.Length; i++)
                 {
                     string key = _keys[i];
@@ -752,7 +774,7 @@ namespace RadioTray
             float needle = (float)(_x0 + (_x1 - _x0) * _needle);
             if (_needle >= 0) Fill(g, Rect(needle - 1.5f, _dialY - 9, 3, _big ? 73 : 24), C("needle"));
             if (!_big) return;
-            using (Font normal = Narrow(13, false), strong = Narrow(14.5f, true), arrow = Narrow(16, true))
+            using (Font normal = Narrow(13), strong = Narrow(14.5f), arrow = Narrow(16))
             {
                 // ci sono altre stazioni oltre i bordi della scala
                 if (r.start > 0) Text_(g, "‹", _x0 - 28, 12, _dialY - 1, arrow, true, soft, 0);
@@ -785,7 +807,7 @@ namespace RadioTray
                 p.AddPolygon(new[] { new PointF(mx, y), new PointF(mx - 5, y - 10), new PointF(mx + 5, y - 10) });
                 Fill(g, p, C("needle"));
             }
-            using (var f = Narrow(12.5f, false))
+            using (var f = Narrow(12.5f))
             {
                 Text_(g, ScaleStart, x - 48, 42, y - 3, f, true, soft, 1);
                 Text_(g, ScaleEnd, x + w + 6, 42, y - 3, f, true, soft, -1);
@@ -802,7 +824,7 @@ namespace RadioTray
                 int dot = Station.IndexOf(" · ", StringComparison.Ordinal);
                 string name = dot < 0 ? Station : Station.Substring(0, dot), rest = dot < 0 ? "" : Station.Substring(dot + 3);
                 float y = MidY(_plate) - 65;
-                using (Font title = Narrow(25, true), artist = Plain(16), station = Plain(13.5f, true), small = Plain(13))
+                using (Font title = Narrow(25), artist = Plain(16), station = Plain(13.5f, true), small = Plain(13))
                 {
                     Text_(g, Title, x, w, y + 27, title, true, ink, -1);
                     Text_(g, Artist, x, w, y + 54, artist, false, ink, -1);
@@ -811,7 +833,7 @@ namespace RadioTray
                 }
             }
             else
-                using (Font title = Narrow(19, true), artist = Plain(12.5f), station = Plain(11.5f))
+                using (Font title = Narrow(19), artist = Plain(12.5f), station = Plain(11.5f))
                 {
                     Text_(g, Title, x, w, _plate.Y + 17, title, true, ink, -1);
                     Text_(g, Artist, x, w, _plate.Y + 37, artist, false, ink, -1);
@@ -869,7 +891,7 @@ namespace RadioTray
             {
                 DrawKnob(g, _stationKnob, _needle >= 0 ? 135 + 270 * _needle : 135, -1, "Stazioni");
                 bool update = UpdateTitle.Length > 0;
-                using (var f = update ? Narrow(14, true) : Plain(10.5f))
+                using (var f = update ? Narrow(14) : Plain(10.5f))
                     Text_(g, update ? UpdateTitle : Version, _updateRect.X, _updateRect.Width, MidY(_updateRect), f, update, C("badge"), 1);
             }
             DrawKeys(g);

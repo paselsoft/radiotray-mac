@@ -63,7 +63,7 @@ namespace RadioTray
             w.SetSeekButtons(false);
             w.SetProgress(-1, 0);
             w.SetDial(Names, 6, true, "22:00", "24:00", 0.56);
-            w.SetVersion("0.31.0", null, false);
+            w.SetVersion("0.31.1", null, false);
             w.Show("Love’s Holiday", "Earth, Wind & Fire", "Radio Monte Carlo · Monte Carlo Nights Story", "MP3 128 kbps", "In riproduzione", true, true, false, 80);
             Application.DoEvents();
         }
@@ -116,6 +116,9 @@ namespace RadioTray
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             Console.WriteLine("carattere stretto: " + RadioView.NarrowFont);
+            double widest = RadioView.WidestLetter(false);
+            Console.WriteLine($"lettera più larga: {widest:0.00} del suo spazio (con il grassetto aggiunto: {RadioView.WidestLetter(true):0.00})");
+            Eq((widest > 0.5 && widest < 1).ToString(), "True", "le lettere non si accavallano");
 
             using (var w = Open(null, false)) { Song(w); Save(w, 480, 256, "0-classica"); }
 
@@ -161,7 +164,7 @@ namespace RadioTray
                 Song(w);
                 w.SetDial(Names, 3, true, "7:00", "10:00", 0.7);
                 w.Show("Tutto Esaurito", "con Marco Galli · 07:00–10:00 · mancano 55 min", "Radio 105 · FM 96.1", null, "In riproduzione", true, true, false, 35, true, false);
-                w.SetVersion("0.31.0", "0.32.0", false);
+                w.SetVersion("0.31.1", "0.32.0", false);
                 Save(w, 600, 372, "6-programma-e-aggiornamento");
                 w.ClientSize = new Size(602, 374);
                 Eq(Click(v, "follow"), "follow", "segui");
