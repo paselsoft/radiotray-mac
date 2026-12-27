@@ -70,7 +70,8 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.42.0 | serie TV di RaiPlay nel menu (prossimo episodio, visti, avvisi dei nuovi episodi), Windows 0.29.0 | fatta (provata sul PC d'ufficio) |
 | 1.43.0 | logo grande della stazione da TuneIn al posto della favicon (per esempio Smooth Jazz Global), Windows 0.30.0 | fatta (provata su Mac) |
 | 1.44.0 | radio d'epoca: aspetto della finestra In riproduzione con scala delle stazioni, lancetta e manopole (solo Mac) | fatta (provata sull'iMac) |
-| 1.44.1 | radio d'epoca anche su Windows (Windows 0.31.0); Mac invariato | fatta (da provare sul PC d'ufficio) |
+| 1.44.1 | radio d'epoca anche su Windows (Windows 0.31.0); Mac invariato | fatta |
+| 1.44.2 | radio d'epoca: lettere non più accavallate su Windows 10, riga del programma accorciata (Windows 0.31.2) | fatta (da provare sul PC d'ufficio) |
 
 ## Scaricare
 

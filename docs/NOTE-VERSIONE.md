@@ -9,6 +9,11 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 `RadioTray.exe`; non serve installare niente né essere amministratori. La prima volta SmartScreen può dire
 "PC protetto da Windows": "Ulteriori informazioni" → "Esegui comunque". Istruzioni nel file LEGGIMI.txt dentro lo .zip.
 
+### Novità della 1.44.2 (Windows 0.31.2)
+- **Radio d'epoca, Windows 10**: il titolo, la stazione accesa e il nome RadioTray avevano le lettere accavallate; ora si leggono bene
+- **Radio d'epoca, Mac e Windows**: con tanti conduttori la riga del programma si accorcia, e si legge sempre quanti minuti mancano
+  alla fine senza allargare la finestra
+
 ### Novità della 1.44.1 (Windows 0.31.0; sul Mac niente di nuovo)
 - **Radio d'epoca anche su Windows**: lo stesso aspetto della finestra In riproduzione arrivato sul Mac con la 1.44, con la
   scala delle stazioni, la lancetta, le manopole e la seconda scala. Si sceglie in **Preferenze ▸ Aspetto della finestra In
