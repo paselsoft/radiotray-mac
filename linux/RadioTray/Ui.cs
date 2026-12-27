@@ -40,6 +40,24 @@ namespace RadioTray
             Text = text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Opacity = soft ? 0.7 : 1,
         };
 
+        /// <summary>Una finestra con i comandi in alto, il contenuto in mezzo, lo stato e i pulsanti in basso.</summary>
+        public static Control Framed(Control top, Control middle, Control status, Control buttons)
+        {
+            top.Margin = new Thickness(12);
+            var bottom = new DockPanel { Margin = new Thickness(12) };
+            DockPanel.SetDock(buttons, Dock.Right);
+            status.Margin = new Thickness(0, 0, 12, 0);
+            bottom.Children.Add(buttons);
+            bottom.Children.Add(status);
+            var all = new DockPanel();
+            DockPanel.SetDock(top, Dock.Top);
+            DockPanel.SetDock(bottom, Dock.Bottom);
+            all.Children.Add(top);
+            all.Children.Add(bottom);
+            all.Children.Add(middle);
+            return all;
+        }
+
         public static StackPanel Row(params Control[] items)
         {
             var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };

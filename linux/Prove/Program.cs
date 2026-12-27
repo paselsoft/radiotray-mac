@@ -111,6 +111,14 @@ namespace RadioTray
             Eq(Local(), "Comune,Mia2,Linux", "modifiche unite: qui");
             Eq(Remote(hub), "Comune,Mia2,Linux", "modifiche unite: GitHub");
 
+            // editor aperto mentre arriva una sincronizzazione: si tengono le modifiche di tutti e due
+            string Names(string json) => string.Join(",", Bookmarks.Parse(json, out _).Groups.SelectMany(g => g.Stations).Select(s => s.Name));
+            string before = Stations("A", "B", "C");
+            Eq(Names(BookmarksSync.MergeEdited(before, Stations("A", "C", "Mia"), before)), "A,C,Mia", "editor: niente di nuovo");
+            Eq(string.Join(",", Names(BookmarksSync.MergeEdited(before, Stations("A", "C", "Mia"), Stations("A", "B", "C", "Arrivata"))).Split(',').OrderBy(x => x)), "A,Arrivata,C,Mia", "editor: stazione arrivata intanto");
+            Eq(Names(BookmarksSync.MergeEdited(before, Stations("A", "B", "C", "Mia"), Stations("A", "C"))), "A,C,Mia", "editor: stazione tolta altrove");
+            Eq(Names(BookmarksSync.MergeEdited(before, Stations("A"), null)), "A", "editor: file sparito");
+
             // elenco predefinito già modificato a mano: è dell'utente, si unisce
             StationSync.Forget();
             Ui.WriteText(AppPaths.Bookmarks, Stations("Predefinita1", "Comune", "Aggiunta"));

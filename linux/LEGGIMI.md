@@ -56,9 +56,17 @@ solo dal tuo utente.
 
 **Avvio automatico**: menu ▸ Preferenze ▸ Avvia RadioTray con il desktop.
 
+## Trovare e modificare le stazioni
+
+- **Cerca stazioni…**: Radio Browser, SomaFM o Xiph, per nome, genere o tra le più ascoltate. Doppio clic per ascoltare, poi
+  "Aggiungi alle stazioni…".
+- **Modifica stazioni…**: nomi, indirizzi, gruppi e ordine; le modifiche valgono dopo "Salva" (Ctrl+S). Se intanto arrivano novità
+  dagli altri computer, si uniscono. La versione di prima resta in `bookmarks.json.bak`.
+- **Apri indirizzo…**: ascolta uno stream o una playlist senza aggiungerla.
+
 ## Che cosa manca ancora
 
-Ricerca ed editor delle stazioni (seconda parte della fase 2); finestra In riproduzione con la radio d'epoca e
+Finestra In riproduzione con la radio d'epoca e
 palinsesti (fase 3); podcast, timer, sveglia e avviso di nuova versione (fase 4).
 
 ## Com'è fatta

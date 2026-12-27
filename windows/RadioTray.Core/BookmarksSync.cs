@@ -407,6 +407,21 @@ namespace RadioTray
             }
         }
 
+        /// <summary>
+        /// Salvataggio dall'editor: se intanto il file è cambiato (è arrivata una sincronizzazione), le modifiche fatte qui si uniscono
+        /// a quelle, invece di cancellarle. Testi di quando si è aperto l'editor, modificato e attuale; restituisce quello da scrivere.
+        /// </summary>
+        public static string MergeEdited(string opened, string edited, string current)
+        {
+            if (current == null || current == opened) return edited;
+            try
+            {
+                if (!(Json.Parse(opened) is List<object> before) || !(Json.Parse(edited) is List<object> mine) || !(Json.Parse(current) is List<object> now)) return edited;
+                return Json.Write(WithLocalImages(Merge(before, mine, now, true), mine));
+            }
+            catch (Json.JsonException) { return edited; }
+        }
+
         /// <summary>"2025-01-31T10:00:00Z" → ora UTC, oppure null.</summary>
         public static DateTime? ParseTime(string iso) =>
             DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t : (DateTime?)null;

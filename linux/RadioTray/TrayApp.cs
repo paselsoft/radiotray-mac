@@ -46,6 +46,9 @@ namespace RadioTray
         private DateTime _nextSync = DateTime.Now.AddSeconds(15), _quietUntil;
         private SyncWindow _syncWindow;
         private FavoritesWindow _favoritesWindow;
+        private SearchWindow _searchWindow;
+        private StationEditor _stationEditor;
+        private bool _opened;             // si ascolta un indirizzo che non è nell'elenco (ricerca, prova, Apri indirizzo)
 
         private string _group;
         private Station _station;
@@ -198,7 +201,7 @@ namespace RadioTray
             _bookmarks = b;
             Log.Write($"Caricate {b.StationCount} stazioni in {b.Groups.Count} gruppi");
             if (announce) _desktop.Notify("Stazioni ricaricate", $"{b.StationCount} stazioni");
-            if (_station != null) _station = _bookmarks.StationNamed(_station.Name, _group) ?? _station;
+            if (_station != null && !_opened) _station = _bookmarks.StationNamed(_station.Name, _group) ?? _station;
         }
 
         private void Watch()
@@ -232,16 +235,131 @@ namespace RadioTray
             _station = last.station;
         }
 
-        private string StationKey => _station == null ? null : _group + "\n" + _station.Name;
+        private string StationKey => _station == null ? null : _opened ? "url\n" + _station.Url : _group + "\n" + _station.Name;
 
         private void PlayStation(string group, Station station)
         {
+            _opened = false;
             _group = group;
             _station = station;
             _settings.LastGroup = group;
             _settings.LastStation = station.Name;
             _settings.Save();
             Play();
+        }
+
+        /// <summary>Ascolta un indirizzo che non è nell'elenco.</summary>
+        private void PlayUrl(string name, string url)
+        {
+            _opened = true;
+            _group = null;
+            _station = new Station { Name = string.IsNullOrEmpty(name) ? new Uri(url).Host : name, Url = url };
+            Play();
+        }
+
+        private async void OpenAddress() => await Dialogs.Form(null, _on, "Apri indirizzo - RadioTray", "Ascolta",
+            new[] { new Dialogs.Field { Label = "Indirizzo di uno stream o di una playlist (.pls, .m3u, .m3u8)", Value = _settings.LastOpenedUrl ?? "" } }, v =>
+            {
+                if (!BookmarksDocument.IsWebUrl(v[0])) return "L'indirizzo deve cominciare con http:// o https://";
+                _settings.LastOpenedUrl = v[0];
+                _settings.Save();
+                PlayUrl(null, v[0]);
+                return null;
+            });
+
+        private void ShowSearch()
+        {
+            if (_searchWindow == null)
+            {
+                _searchWindow = new SearchWindow(_on, _settings, PlayUrl, (owner, s) => AddToStations(owner, s.Name, s.Url, s));
+                _searchWindow.Closed += (s, e) => _searchWindow = null;
+            }
+            _searchWindow.Show();
+            _searchWindow.Activate();
+        }
+
+        private void ShowEditor()
+        {
+            if (_stationEditor == null)
+            {
+                string text = ReadBookmarks(out string error);
+                if (text == null)
+                {
+                    _desktop.Notify("Il file delle stazioni ha un errore e va corretto come testo", error);
+                    Open(AppPaths.Bookmarks);
+                    return;
+                }
+                _stationEditor = new StationEditor(_on, text, SaveBookmarks, PlayUrl);
+                _stationEditor.Closed += (s, e) => _stationEditor = null;
+            }
+            _stationEditor.Show();
+            _stationEditor.Activate();
+        }
+
+        private static string ReadBookmarks(out string error)
+        {
+            try
+            {
+                string text = File.ReadAllText(AppPaths.Bookmarks, Encoding.UTF8);
+                return Bookmarks.Parse(text, out error) == null ? null : text;
+            }
+            catch (IOException e) { error = e.Message; return null; }
+        }
+
+        /// <summary>Salva le stazioni modificate partendo da opened; se intanto ne sono arrivate altre, le unisce. Tiene una copia di prima.</summary>
+        private (string error, string saved) SaveBookmarks(string opened, string edited)
+        {
+            if (_syncing) return ("C'è una sincronizzazione in corso: riprova tra qualche secondo", null);
+            string text = BookmarksSync.MergeEdited(opened, edited, ReadBookmarks(out _));
+            if (Bookmarks.Parse(text, out string error) == null) return (error, null);
+            try
+            {
+                if (File.Exists(AppPaths.Bookmarks)) File.Copy(AppPaths.Bookmarks, AppPaths.Bookmarks + ".bak", true);
+                Ui.WriteText(AppPaths.Bookmarks, text);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return ("Impossibile salvare: " + e.Message, null); }
+            Log.Write("Stazioni modificate");
+            _quietUntil = DateTime.Now.AddSeconds(4);
+            LoadBookmarks(false);
+            Refresh();
+            return (null, text);
+        }
+
+        /// <summary>Aggiunge una stazione all'elenco chiedendo nome e gruppo; found: per proporre il gruppo dal genere o dal paese.</summary>
+        private async void AddToStations(Window owner, string name, string url, FoundStation found)
+        {
+            string opened = ReadBookmarks(out string problem);
+            if (opened == null) { _desktop.Notify("Il file delle stazioni ha un errore", problem); return; }
+            var start = BookmarksDocument.Parse(opened, out _);
+            if (start.ContainsUrl(url) && await Dialogs.Ask(owner, _on, "Aggiungi alle stazioni", "Un'altra stazione ha già questo indirizzo. Aggiungerla lo stesso?", "Annulla", "Aggiungi") != 1) return;
+            var groups = start.Groups.Where(g => !g.IsRoot).Select(g => g.Name).ToList();
+            string suggested = (found != null ? RadioBrowser.SuggestGroup(found.Name, found.Tags, found.Country, groups) : null) ?? groups.FirstOrDefault() ?? "";
+            await Dialogs.Form(owner, _on, "Aggiungi alle stazioni", "Aggiungi", new[]
+            {
+                new Dialogs.Field { Label = "Nome della stazione", Value = name },
+                new Dialogs.Field { Label = "Gruppo (scegli o scrivi un nome nuovo)", Value = suggested, Choices = groups.Append("(senza gruppo)").ToArray() },
+            }, v =>
+            {
+                if (_stationEditor != null) return "Prima chiudi l'editor delle stazioni";
+                if (v[0].Length == 0) return "Serve un nome per la stazione";
+                var doc = BookmarksDocument.Parse(opened, out _);
+                string error = StationEditor.FindGroup(doc, v[1], out var group) ?? doc.AddStation(group, v[0], url, out var created) ?? Homepage(created);
+                string Homepage(BookmarksDocument.DocStation s) { if (found?.Homepage != null) doc.SetHomepage(s, found.Homepage); return null; }
+                if (error == null) error = SaveBookmarks(opened, doc.ToJson()).error;
+                if (error != null) return error;
+                _desktop.Notify("Stazione aggiunta", $"{v[0]} in \"{group.DisplayName}\"");
+                if (_opened && _station?.Url == url)
+                {
+                    // da ora è una stazione dell'elenco
+                    _opened = false;
+                    _settings.LastGroup = _group = group.Name;
+                    _settings.LastStation = v[0];
+                    _station = _bookmarks.StationNamed(v[0], _group) ?? _station;
+                    _settings.Save();
+                    Refresh();
+                }
+                return null;
+            });
         }
 
         private void Play()
@@ -620,6 +738,11 @@ namespace RadioTray
                 m.Add(Sub(Short(g.Name), g.Stations.Count > 0 ? g.Stations.Select(s => StationItem(g, s)) : new[] { Item("(nessuna stazione)", null) }));
             foreach (var g in _bookmarks.Groups.Where(g => g.IsRoot)) m.AddRange(g.Stations.Select(s => StationItem(g, s)));
             m.Add(Line);
+            m.Add(Item("Cerca stazioni…", ShowSearch));
+            m.Add(Item("Modifica stazioni…", ShowEditor));
+            m.Add(Item("Apri indirizzo…", OpenAddress));
+            if (_opened) m.Add(Item($"Aggiungi «{Short(_station.Name)}» alle stazioni…", () => AddToStations(null, _station.Name, _station.Url, null)));
+            m.Add(Line);
 
             var recent = _history.Tracks.Reverse().Take(15).Select(t => Item((_favorites.Find(t.Title, t.Artist) != null ? "★ " : "") + Short(t.DisplayText),
                                                                              () => AddFavorite(t.Title, t.Artist, t.Station))).ToList();
@@ -633,7 +756,7 @@ namespace RadioTray
         }
 
         private Entry StationItem(Group g, Station s) =>
-            Item((g.Name == _group && s.Name == _station?.Name && _player.State != PlayerState.Stopped ? "● " : "") + Short(s.Name), () => PlayStation(g.Name, s));
+            Item((!_opened && g.Name == _group && s.Name == _station?.Name && _player.State != PlayerState.Stopped ? "● " : "") + Short(s.Name), () => PlayStation(g.Name, s));
 
         private IEnumerable<Entry> Preferences()
         {
@@ -658,7 +781,7 @@ namespace RadioTray
             });
             yield return Sub("Elenco delle scorciatoie", HotKeys.All.Select(k => Item(k.text + (_hotKeys?.Failed.Contains(k.text) == true ? "  (usata da un altro programma)" : ""), null)));
             yield return Line;
-            yield return Item("Modifica le stazioni (file di testo)", () => Open(AppPaths.Bookmarks));
+            yield return Item("Apri il file delle stazioni (testo)", () => Open(AppPaths.Bookmarks));
             yield return Item("Apri la cartella di RadioTray", () => Open(AppPaths.Folder));
             yield return Item("Apri il registro", () => Open(AppPaths.LogFile));
             yield return Item("RadioTray " + Net.Version + " per Linux", null);

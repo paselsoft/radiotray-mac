@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 
@@ -54,22 +52,10 @@ namespace RadioTray
             Add("Copia", Copy);
             _list.ContextMenu = menu;
 
-            var top = Ui.Row(_search, _station, _order);
-            top.Margin = new Thickness(12);
             Button Sel(Button b) { _forSelection.Add(b); return b; }
             var buttons = Ui.Row(Sel(Ui.Button("Cerca su YouTube", () => SearchWeb(TrackSearchSite.YouTube))), Sel(Ui.Button("Copia", Copy)), Sel(Ui.Button("Elimina", Delete)),
                                  Ui.Button("Esporta CSV…", Export), Ui.Button("Chiudi", Close));
-            var bottom = new DockPanel { Margin = new Thickness(12) };
-            DockPanel.SetDock(buttons, Dock.Right);
-            bottom.Children.Add(buttons);
-            bottom.Children.Add(_status);
-            var all = new DockPanel();
-            DockPanel.SetDock(top, Dock.Top);
-            DockPanel.SetDock(bottom, Dock.Bottom);
-            all.Children.Add(top);
-            all.Children.Add(bottom);
-            all.Children.Add(_list);
-            Content = all;
+            Content = Ui.Framed(Ui.Row(_search, _station, _order), _list, _status, buttons);
 
             KeyDown += (s, e) =>
             {
