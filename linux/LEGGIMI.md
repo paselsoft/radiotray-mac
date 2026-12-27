@@ -78,13 +78,21 @@ Menu ▸ **Finestra In riproduzione**: una radio d'epoca con la copertina, la sc
 stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
 
 - Si **sposta** trascinando il legno e si **ridimensiona** dai bordi: piccola diventa compatta.
-- **Tasto destro**: chiara o scura, sempre in primo piano, barra del titolo, chiudi.
+- **Tasto destro**: aspetto, sempre in primo piano, barra del titolo, chiudi.
+- **Aspetto** (anche in Preferenze): radio d'epoca chiara o scura, skin del mese, un mese fisso o i colori del desktop.
 - Dalla tastiera: spazio accende e spegne, ← → cambiano stazione, ↑ ↓ regolano il volume.
+
+## Programmi e palinsesti
+
+- **Segui**, nella finestra o nel menu, per il programma in onda; **Palinsesto di oggi** mostra gli altri della stessa radio. Un avviso
+  arriva 5 minuti prima (si cambia in Programmi seguiti ▸ Quando avvisare), con il pulsante per ascoltare.
+- I palinsesti si aggiornano da soli una volta al giorno. Li hanno le radio italiane più ascoltate; per le radio Rai si vede il
+  programma in onda, ma non si può seguire.
+- Preferenze ▸ **Frequenze FM**: accanto alla stazione, la frequenza della tua zona.
 
 ## Che cosa manca ancora
 
-"Segui" con l'avviso, palinsesto del giorno, aspetto classico e skin del mese (seconda parte della fase 3); podcast, timer, sveglia
-e avviso di nuova versione (fase 4).
+Podcast e puntate da riascoltare, serie TV, timer, sveglia, backup e avviso di nuova versione (fase 4).
 
 ## Com'è fatta
 

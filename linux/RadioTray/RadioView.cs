@@ -27,6 +27,13 @@ namespace RadioTray
         /// <summary>Premuto fuori dai comandi: si sposta la finestra.</summary>
         public event Action<PointerPressedEventArgs> DragWindow;
 
+        /// <summary>Lo stato è cambiato: lo mostra anche l'aspetto classico.</summary>
+        public event Action Reloaded;
+
+        /// <summary>Un comando o il volume scelti dall'aspetto classico, come se venissero da qui.</summary>
+        public void Press(string key) { if (Enabled_(key)) Pressed?.Invoke(key); }
+        public void PickVolume(int volume) => ChangeVolume(volume);
+
         public bool Dark, Active, Favorite, CanFavorite, HasStations = true, SeekMode;
         public string Title = "", Artist = "", Station = "", Version = "", ScaleStart = "", ScaleEnd = "";
         public Bitmap Artwork;
@@ -231,6 +238,7 @@ namespace RadioTray
             MoveNeedle();
             AutomationProperties.SetName(this, string.Join(", ", new[] { "Radio", Title, Artist, Station }.Where(s => !string.IsNullOrEmpty(s))));
             InvalidateVisual();
+            Reloaded?.Invoke();
         }
 
         private double NeedleTarget()
@@ -257,7 +265,7 @@ namespace RadioTray
             InvalidateVisual();
         }
 
-        private bool Enabled_(string key)
+        public bool Enabled_(string key)
         {
             switch (key)
             {
@@ -269,9 +277,9 @@ namespace RadioTray
         }
 
         /// <summary>I tasti che restano abbassati, come nelle radio vere.</summary>
-        private bool Down(string key) => (_dragInside && _drag == key) || (key == "play" && Active) || (key == "fav" && Favorite) || (key == "follow" && Follow == true);
+        public bool Down(string key) => (_dragInside && _drag == key) || (key == "play" && Active) || (key == "fav" && Favorite) || (key == "follow" && Follow == true);
 
-        private string Describe(string key)
+        public string Describe(string key)
         {
             switch (key)
             {

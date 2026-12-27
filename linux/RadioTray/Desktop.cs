@@ -69,8 +69,7 @@ namespace RadioTray
         private INotifications _notifications;
         private bool _canAct;
         private uint _songNotification;
-        private uint _actionId;
-        private Action _action;
+        private readonly Queue<(uint id, Action action)> _actions = new Queue<(uint, Action)>();   // quelle ancora valide: le ultime dieci
         private NowPlaying _now = new NowPlaying();
         private int _track;
         private Action<PropertyChanges> RootChanged, PlayerChanged;
@@ -108,7 +107,7 @@ namespace RadioTray
             {
                 var n = _bus.CreateProxy<INotifications>("org.freedesktop.Notifications", "/org/freedesktop/Notifications");
                 _canAct = Array.IndexOf(await n.GetCapabilitiesAsync().ConfigureAwait(false), "actions") >= 0;
-                await n.WatchActionInvokedAsync(x => _ui.Post(_ => { if (x.id == _actionId) _action?.Invoke(); }, null)).ConfigureAwait(false);
+                await n.WatchActionInvokedAsync(x => _ui.Post(_ => { foreach (var a in _actions) if (a.id == x.id) { a.action(); break; } }, null)).ConfigureAwait(false);
                 _notifications = n;
             }
             catch (Exception e) { Log.Write("Notifiche non disponibili: " + e.Message); }
@@ -126,7 +125,8 @@ namespace RadioTray
                 var hints = new Dictionary<string, object> { ["desktop-entry"] = "radiotray", ["transient"] = song };
                 uint id = await n.NotifyAsync(Identity, song ? _songNotification : 0, "radiotray", title ?? "", body, actions, hints, 6000);
                 if (song) _songNotification = id;
-                if (action != null) { _actionId = id; _action = action; }
+                if (action != null) _actions.Enqueue((id, action));
+                while (_actions.Count > 10) _actions.Dequeue();
             }
             catch (Exception e) { Log.Write("Notifica non mostrata: " + e.Message); }
         }

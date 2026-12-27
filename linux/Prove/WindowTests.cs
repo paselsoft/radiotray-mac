@@ -25,9 +25,9 @@ namespace RadioTray
         private static string _last, _folder;
         private static NowPlayingWindow _w;
 
-        private static void Eq(string got, string want, string what)
+        private static void Eq(object got, object want, string what)
         {
-            if (got == want) return;
+            if (Equals(got, want)) return;
             _failures++;
             Console.WriteLine($"ERRORE {what}: \"{got}\" invece di \"{want}\"");
         }
@@ -179,6 +179,39 @@ namespace RadioTray
             r.Reload();
             Save(600, 372, "9-lancetta-e-riga-piccola");
             Eq(Click("station:Radio m2o"), "station Radio m2o", "nome scostato dalla lancetta");
+            // aspetto classico: skin del mese, colori del desktop, forme piccole
+            void Look(string value) { settings.Skin = value; _w.ApplyOptions(); Wait(); }
+            string ClickClassic(string control)
+            {
+                _last = null;
+                if (!(_w.Classic.PointFor(control) is Point p)) return "(assente)";
+                _w.MouseDown(p, MouseButton.Left);
+                _w.MouseUp(p, MouseButton.Left);
+                Wait();
+                return _last ?? "(niente)";
+            }
+            Song();
+            Look("5");
+            Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "480×256", "classica: dimensione");
+            Eq(_w.IsRadio.ToString(), "False", "classica: non è la radio");
+            Save(480, 256, "10-classica-maggio");
+            foreach (string key in new[] { "prev", "play", "next", "fav" }) Eq(ClickClassic(key), key, "classica: " + key);
+            Eq(ClickClassic("follow"), "(assente)", "classica: niente da seguire");
+            Eq(ClickClassic("volume")?.StartsWith("volume "), true, "classica: volume");
+            Song();
+            Look("12");
+            r.Follow = true; r.Favorite = true; r.Reload();
+            Save(480, 256, "11-classica-dicembre");
+            Eq(ClickClassic("follow"), "follow", "classica: segui");
+            Eq(ClickClassic("fav"), "(niente)", "classica: ★ già nei preferiti");
+            Song();
+            Look("classic");
+            Save(480, 256, "12-classica-desktop");
+            Save(300, 130, "13-classica-piccola");
+            Look("radio-light");
+            Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "600×372", "ritorno alla radio: la sua dimensione");
+            Eq($"{settings.NowPlayingBounds?.Width}×{settings.NowPlayingBounds?.Height}", "300×130", "dimensione classica ricordata");
+            Save(600, 372, "14-di-nuovo-radio");
             Console.WriteLine(_failures == 0 ? "finestra: tutto bene" : $"{_failures} errori");
             return _failures == 0 ? 0 : 1;
         }

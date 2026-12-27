@@ -52,6 +52,9 @@ namespace RadioTray
 
         private NowPlayingWindow _nowPlaying;
         private bool _quitting;
+        private readonly HashSet<string> _showAlerts = new HashSet<string>();   // avvisi già dati (programma e ora di inizio)
+        private DateTime _nextSchedules = DateTime.Now.AddMinutes(2);
+        private int _month = DateTime.Now.Month;
         private CancellationTokenSource _imageCts;
         private string _imageFor, _dialGroup;   // per che cosa è l'immagine mostrata; gruppo delle stazioni sulla scala
         private string _nextText, _serviceNext, _serviceCover;   // "A seguire alle 20:00: …"
@@ -77,7 +80,7 @@ namespace RadioTray
             _off = LoadIcon("spenta.png");
             _favorites = LoadTracks(AppPaths.Favorites);
             _history = LoadTracks(AppPaths.History);
-            _schedules = Shows.ParseBuiltIn(Resource("palinsesti.json"));
+            _schedules = Shows.ParseBuiltIn(Shows.MergeSchedules(Resource("palinsesti.json"), ReadCachedSchedules()));
 
             _desktop = new Desktop(_ui, c => Run(c), v => SetVolume(v, false));
             _player = new Player(_ui) { Volume = _settings.Volume };
@@ -101,7 +104,7 @@ namespace RadioTray
             TrayIcon.SetIcons(this, new TrayIcons { _icon });
 
             var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-            clock.Tick += (s, e) => { UpdateShow(); Refresh(); if (SyncEnabled && DateTime.Now >= _nextSync) SyncNow(false); };
+            clock.Tick += (s, e) => { CheckFollowed(DateTime.Now); if (DateTime.Now >= _nextSchedules) RefreshSchedules(); CheckMonth(); UpdateShow(); Refresh(); if (SyncEnabled && DateTime.Now >= _nextSync) SyncNow(false); };
             clock.Start();
             _term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
             _int = PosixSignalRegistration.Create(PosixSignal.SIGINT, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
@@ -674,7 +677,7 @@ namespace RadioTray
             {
                 var w = _nowPlaying = new NowPlayingWindow(_on, _settings);
                 w.OptionsChanged += _settings.Save;
-                w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
+                w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else if (key == "follow") { if (Followable) ToggleFollow(_show); } else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
                 w.Radio.VolumeChanged += v => SetVolume(v, false);
                 w.Radio.StationChosen += name => { var s = _bookmarks.StationNamed(name, _dialGroup); if (s != null) PlayStation(_dialGroup, s); };
                 w.Closing += (s, e) => w.Remember();
@@ -704,7 +707,7 @@ namespace RadioTray
             var state = _player.State;
             var now = DateTime.Now;
             bool playing = state == PlayerState.Playing, onAir = playing && _track.IsEmpty && _show != null;
-            string station = _station?.Name ?? "", format = playing && _player.Format != null ? " · " + _player.Format : "";
+            string station = (_station?.Name ?? "") + (Fm() is string fm ? " · " + fm : ""), format = playing && _player.Format != null ? " · " + _player.Format : "";
             if (onAir)
             {
                 string times = Shows.DescribeTimes(_show, now);
@@ -721,6 +724,7 @@ namespace RadioTray
             r.Active = state != PlayerState.Stopped;
             r.CanFavorite = playing && !_track.IsEmpty;
             r.Favorite = r.CanFavorite && _favorites.Find(_track.Title, _track.Artist) != null;
+            r.Follow = playing && Followable ? _settings.FollowedShows.Contains(Shows.FollowKey(_show)) : (bool?)null;
             r.Volume = _player.Volume;
             r.HasStations = _bookmarks.StationCount > 0;
             // sulla scala: il gruppo in ascolto, o il primo che ha stazioni
@@ -769,10 +773,115 @@ namespace RadioTray
                 if (cts.IsCancellationRequested || _nowPlaying == null) return;
                 var old = _nowPlaying.Radio.Artwork;
                 _nowPlaying.Radio.Artwork = ImageCache.ToImage(data);
-                _nowPlaying.Radio.InvalidateVisual();
+                _nowPlaying.Radio.Reload();
                 old?.Dispose();
             }
             catch (OperationCanceledException) { }
+        }
+
+        #endregion
+
+        #region Palinsesti e programmi seguiti
+
+        private static string SchedulesCache => Path.Combine(AppPaths.Folder, "palinsesti.json");
+        private static string ReadCachedSchedules() { try { return File.Exists(SchedulesCache) ? File.ReadAllText(SchedulesCache) : null; } catch (IOException) { return null; } }
+
+        /// <summary>I palinsesti aggiornati, da GitHub una volta al giorno; se non risponde restano quelli che ci sono.</summary>
+        private async void RefreshSchedules()
+        {
+            _nextSchedules = DateTime.Now.AddHours(24);
+            try
+            {
+                string text = await Task.Run(() => ImageCache.GetString(Shows.OnlineUrl, CancellationToken.None));
+                if (text == null || text == ReadCachedSchedules()) return;
+                if (Shows.ParseBuiltIn(text).Count == 0) { Log.Write("Palinsesti da GitHub non validi: si tengono quelli di prima"); return; }
+                Ui.WriteText(SchedulesCache, text);
+                _schedules = Shows.ParseBuiltIn(Shows.MergeSchedules(Resource("palinsesti.json"), text));
+                Log.Write("Palinsesti aggiornati da GitHub");
+                UpdateShow();
+                Refresh();
+            }
+            catch (Exception e) when (e is NetException || e is IOException || e is System.Net.Http.HttpRequestException) { Log.Write("Palinsesti non aggiornati: " + e.Message); }
+        }
+
+        /// <summary>Il programma in onda si può seguire: è in un palinsesto, non solo un nome mandato dalla radio.</summary>
+        private bool Followable => _show != null && !_show.FromService;
+
+        private void ToggleFollow(Show show)
+        {
+            string key = Shows.FollowKey(show);
+            bool on = !_settings.FollowedShows.Remove(key);
+            if (on) _settings.FollowedShows.Add(key);
+            _settings.Save();
+            _desktop.Notify(on ? "★ Programma seguito" : "Programma non più seguito",
+                            show.Name + (on ? ": ti avviso " + (_settings.ShowAlertMinutes == 0 ? "quando inizia" : $"{_settings.ShowAlertMinutes} minuti prima") : ""));
+            Refresh();
+        }
+
+        /// <summary>Avvisa poco prima che inizi un programma seguito, se non si sta già ascoltando quella radio.</summary>
+        private void CheckFollowed(DateTime now)
+        {
+            if (_settings.FollowedShows.Count == 0) return;
+            foreach (var (show, start) in Shows.DueAlerts(_schedules.SelectMany(r => r.Shows), _settings.FollowedShows, now, _settings.ShowAlertMinutes))
+            {
+                if (!_showAlerts.Add(Shows.FollowKey(show) + "\n" + start.Ticks)) continue;
+                var radio = _schedules.FirstOrDefault(r => r.Shows.Contains(show));
+                if (_player.State != PlayerState.Stopped && _station != null && Shows.RadioForUrl(_schedules, _station.Url) == radio) continue;
+                var target = AllStations().FirstOrDefault(x => Shows.RadioForUrl(_schedules, x.station.Url) == radio);
+                Log.Write($"Avviso del programma seguito: {show.Name} alle {start:HH:mm}");
+                _desktop.Notify("🎙 " + show.Name, Shows.DescribeAlert(show.Station, start, now), false, "▶ Ascolta", target.station == null ? null : () => PlayStation(target.group.Name, target.station));
+            }
+        }
+
+        /// <summary>A mezzanotte del primo del mese cambia la skin.</summary>
+        private void CheckMonth()
+        {
+            if (_month == DateTime.Now.Month) return;
+            _month = DateTime.Now.Month;
+            _nowPlaying?.ApplyOptions();
+        }
+
+        /// <summary>"FM 90.3", se si è scelto il luogo e la radio ha le frequenze.</summary>
+        private string Fm()
+        {
+            if (string.IsNullOrEmpty(_settings.FmPlace) || _station == null) return null;
+            return Shows.DescribeFm(Shows.FmFor(Shows.RadioForUrl(_schedules, _station.Url), _settings.FmPlace, out _), false);
+        }
+
+        private Entry TodayMenu()
+        {
+            var radio = _station == null ? null : Shows.RadioForUrl(_schedules, _station.Url);
+            var today = radio == null ? null : Shows.Today(radio.Shows, DateTime.Now);
+            if (today == null || today.Count == 0) return null;
+            return Sub("Palinsesto di oggi (clic: segui)", today.Select(x =>
+                Item($"{x.minute / 60}:{x.minute % 60:00}  {(_settings.FollowedShows.Contains(Shows.FollowKey(x.show)) ? "★ " : "")}{Short(x.show.Name)}", () => ToggleFollow(x.show))));
+        }
+
+        private Entry FollowedMenu()
+        {
+            var list = _settings.FollowedShows.OrderBy(Shows.FollowLabel, StringComparer.CurrentCultureIgnoreCase)
+                .Select(k => Item("★ " + Short(Shows.FollowLabel(k)), () => { _settings.FollowedShows.Remove(k); _settings.Save(); Refresh(); })).ToList();
+            bool any = list.Count > 0;
+            if (!any) list.Add(Item("Nessuno: scegline uno dal Palinsesto di oggi", null));
+            list.Add(Line);
+            list.Add(Sub("Quando avvisare", new[] { 0, 5, 10, 15 }.Select(m => Item((_settings.ShowAlertMinutes == m ? "● " : "") + (m == 0 ? "All'inizio" : $"{m} minuti prima"),
+                                                                                     () => { _settings.ShowAlertMinutes = m; _settings.Save(); Refresh(); }))));
+            return Sub(any ? $"Programmi seguiti ({_settings.FollowedShows.Count}, clic: togli)" : "Programmi seguiti", list);
+        }
+
+        private Entry FmMenu()
+        {
+            Entry Place(string code, string name) => Item((string.IsNullOrEmpty(_settings.FmPlace) ? code == null : _settings.FmPlace == code) ? "● " + name : name,
+                                                          () => { _settings.FmPlace = code; _settings.Save(); Refresh(); });
+            return Sub("Frequenze FM", new[] { Place(null, "Non mostrarle") }.Concat(Shows.FmPlaces.Select(p => Place(p.code, p.name))));
+        }
+
+        private Entry LookMenu()
+        {
+            string look = NowPlayingWindow.LookOf(_settings);
+            Entry Choice(string text, string value) => Item((look == value ? "● " : "") + text, () => { _settings.Skin = value; _settings.Save(); _nowPlaying?.ApplyOptions(); Refresh(); });
+            return Sub("Aspetto della finestra In riproduzione", NowPlayingWindow.Looks().Select(l => l.text == null ? Line : Choice(l.text, l.value))
+                .Append(Sub("Skin di un mese fisso", MonthSkin.All.Select(k => Choice($"{k.Name} ({k.Theme})", k.Month.ToString())))));
         }
 
         #endregion
@@ -863,7 +972,11 @@ namespace RadioTray
             else if (state == PlayerState.Playing && _show != null)
             {
                 string times = Shows.DescribeTimes(_show, DateTime.Now);
-                m.Add(Item("🎙 " + Short(_show.Name) + (times == null ? "" : " · " + times), null));
+                string text = "🎙 " + Short(_show.Name) + (times == null ? "" : " · " + times);
+                var show = _show;
+                m.Add(!Followable ? Item(text, null)
+                    : Sub(text, new[] { Item(_settings.FollowedShows.Contains(Shows.FollowKey(show)) ? "★ Programma seguito (clic: non seguire più)" : "☆ Segui questo programma", () => ToggleFollow(show)) }));
+                if (_nextText != null) m.Add(Item(Short(_nextText), null));
             }
             if (state == PlayerState.Connecting) m.Add(Item("Connessione…", null));
             else if (_player.Format != null) m.Add(Item(_player.Format, null));
@@ -893,6 +1006,8 @@ namespace RadioTray
             m.Add(Sub("Ascoltati di recente (clic: ★)", recent.Count > 0 ? recent : new List<Entry> { Item("(ancora nessun brano)", null) }));
             m.Add(Item("Brani preferiti…", ShowFavorites));
             m.Add(Item((_nowPlaying != null ? "● " : "") + "Finestra In riproduzione", ToggleNowPlaying));
+            if (TodayMenu() is Entry today) m.Add(today);
+            m.Add(FollowedMenu());
             m.Add(Item("Palinsesti di tutte le radio (sito)", () => Open(Shows.SiteUrl)));
             m.Add(SyncMenu());
             m.Add(Sub("Preferenze", Preferences()));
@@ -916,6 +1031,9 @@ namespace RadioTray
                 yield return PerStation($"«{Short(_station.Name)}»: titolo e artista al contrario", _settings.SwappedStations);
                 yield return PerStation($"«{Short(_station.Name)}»: ignora i titoli", _settings.IgnoredTitleStations);
             }
+            yield return Line;
+            yield return LookMenu();
+            yield return FmMenu();
             yield return Line;
             yield return Option("Scorciatoie da tastiera", _settings.HotKeys, v =>
             {

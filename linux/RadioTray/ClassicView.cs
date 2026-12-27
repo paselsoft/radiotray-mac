@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+
+namespace RadioTray
+{
+    /// <summary>
+    /// L'altro aspetto della finestra In riproduzione: copertina, testi, pulsanti e volume, con i colori del mese o quelli del desktop.
+    /// Come nella versione per Windows, rimpicciolendo spariscono nell'ordine qualità, stazione, artista e copertina.
+    /// Lo stato è quello tenuto dalla RadioView, che resta la fonte unica anche quando non si vede.
+    /// </summary>
+    internal sealed class ClassicView : Canvas
+    {
+        public static readonly Size StartSize = new Size(480, 256), SmallestSize = new Size(260, 112);
+
+        private static readonly Dictionary<string, Geometry> Shapes = new Dictionary<string, Geometry>
+        {
+            ["prev"] = Geometry.Parse("M0,0 H2.6 V13 H0 Z M12,0 V13 L3,6.5 Z"),
+            ["next"] = Geometry.Parse("M9.4,0 H12 V13 H9.4 Z M0,0 L9,6.5 L0,13 Z"),
+            ["play"] = Geometry.Parse("M0,0 L13,8 L0,16 Z"),
+            ["pause"] = Geometry.Parse("M0,0 H4.2 V14 H0 Z M8,0 H12.2 V14 H8 Z"),
+            ["follow"] = Geometry.Parse("M7,0 C4,0 2.5,2.5 2.5,5 V9 L0.5,11.5 H13.5 L11.5,9 V5 C11.5,2.5 10,0 7,0 Z M5,12.6 H9 C9,15 5,15 5,12.6 Z"),
+            ["fav"] = Geometry.Parse("M" + string.Join(" L", Enumerable.Range(0, 10).Select(i =>
+            {
+                double a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 8.6 : 3.6;
+                return FormattableString.Invariant($"{9 + Math.Cos(a) * r:0.##},{9 + Math.Sin(a) * r:0.##}");
+            })) + " Z"),
+        };
+
+        private readonly RadioView _state;
+        private readonly Border _band = new Border(), _cover = new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true };
+        private readonly Image _picture = new Image { Stretch = Stretch.Uniform };
+        private readonly TextBlock _title = Line(17, FontWeight.Bold), _artist = Line(14), _station = Line(13), _quality = Line(13), _volumeLabel = Line(13), _volumeText = Line(13), _version = Line(11);
+        private readonly Slider _volume = new Slider { Minimum = 0, Maximum = 100, SmallChange = 5, LargeChange = 10 };
+        private readonly Dictionary<string, Button> _buttons = new Dictionary<string, Button>();
+        private bool _updating;
+        private MonthSkin _skin;
+
+        private static TextBlock Line(double size, FontWeight weight = FontWeight.Normal) => new TextBlock
+        {
+            FontSize = size, FontWeight = weight, TextTrimming = TextTrimming.CharacterEllipsis, IsHitTestVisible = false,
+        };
+
+        public ClassicView(RadioView state)
+        {
+            _state = state;
+            _volumeLabel.Text = "Volume";
+            _volumeText.TextAlignment = TextAlignment.Right;
+            _version.TextAlignment = TextAlignment.Right;
+            _title.TextWrapping = TextWrapping.Wrap;
+            _cover.Child = _picture;
+            _cover.IsHitTestVisible = false;
+            Children.AddRange(new Control[] { _band, _cover, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _version });
+            foreach (string key in new[] { "fav", "prev", "play", "next", "follow" })
+            {
+                var b = new Button { Padding = default, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1) };
+                string k = key;
+                b.Click += (s, e) => _state.Press(k);
+                _buttons[key] = b;
+                Children.Add(b);
+            }
+            _volume.ValueChanged += (s, e) =>
+            {
+                _volumeText.Text = $"{e.NewValue:0}%";
+                if (!_updating) _state.PickVolume((int)Math.Round(e.NewValue));
+            };
+            _state.Reloaded += Refresh;
+        }
+
+        /// <summary>La skin del mese, null = i colori del desktop.</summary>
+        public void Apply(MonthSkin skin)
+        {
+            _skin = skin;
+            Background = skin == null ? null : B(skin.Background);
+            if (skin == null) Background = Brushes.Transparent;   // così si può trascinare anche dallo sfondo
+            _band.IsVisible = skin != null;
+            _band.Background = skin == null ? null : B(skin.Bar);
+            _cover.Background = skin == null ? new SolidColorBrush(Color.FromArgb(28, 128, 128, 128)) : B(skin.Cover);
+            foreach (var t in new[] { _title, _artist, _volumeText }) Paint(t, skin?.Text);
+            foreach (var t in new[] { _station, _quality, _volumeLabel, _version }) { Paint(t, skin?.Muted); t.Opacity = skin == null ? 0.7 : 1; }
+            foreach (string part in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed", "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" })
+                if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.Accent);
+            foreach (string part in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" })
+                if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.ButtonBorder);
+            Refresh();
+        }
+
+        private static SolidColorBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+        private static void Paint(TextBlock t, string hex) { if (hex == null) t.ClearValue(TextBlock.ForegroundProperty); else t.Foreground = B(hex); }
+
+        private void Refresh()
+        {
+            _updating = true;
+            _title.Text = _state.Title;
+            _artist.Text = _state.Artist;
+            // "Radio 105 · A seguire… · MP3 128 kbps": la qualità, che qui ha la sua riga
+            string station = RadioDial.FitStation(_state.Station, s => false);
+            _station.Text = station;
+            _quality.Text = _state.Station.Length > station.Length ? _state.Station.Substring(station.Length).TrimStart(' ', '·') : "";
+            _version.Text = _state.Version;
+            _picture.Source = _state.Artwork;
+            _volume.Value = _state.Volume;
+            _volumeText.Text = _state.Volume + "%";
+            foreach (var (key, b) in _buttons)
+            {
+                bool on = _state.Enabled_(key), pressed = _state.Down(key), accent = key == "play";
+                string tip = _state.Describe(key);
+                ToolTip.SetTip(b, tip);
+                AutomationProperties.SetName(b, tip);
+                b.IsEnabled = on || pressed;
+                b.IsHitTestVisible = on;
+                string fill = _skin == null ? null : accent ? _skin.AccentText : _skin.ButtonText;
+                bool outline = (key == "fav" || key == "follow") && !pressed;
+                IBrush brush = fill != null ? B(fill) : null;
+                if (pressed && (key == "fav" || key == "follow")) brush = _skin != null ? B(_skin.Star) : (IBrush)Brushes.DarkOrange;
+                var icon = new Path { Data = Shapes[key == "play" && _state.Active ? "pause" : key], Opacity = b.IsEnabled ? 1 : 0.4 };
+                // senza skin l'icona prende il colore del testo del desktop
+                IBrush color = brush ?? (b.Foreground ?? Brushes.Gray);
+                if (outline) { icon.Stroke = color; icon.StrokeThickness = 1.4; icon.StrokeJoin = PenLineJoin.Round; } else icon.Fill = color;
+                b.Content = icon;
+                if (_skin == null) { b.ClearValue(TemplatedControl.BackgroundProperty); b.ClearValue(TemplatedControl.BorderBrushProperty); }
+                else { b.Background = B(accent ? _skin.Accent : _skin.Button); b.BorderBrush = B(accent ? _skin.Accent : _skin.ButtonBorder); }
+            }
+            _updating = false;
+            InvalidateMeasure();
+            InvalidateArrange();
+        }
+
+        /// <summary>Il centro di un comando (per le prove).</summary>
+        public Point? PointFor(string key)
+        {
+            var c = key == "volume" ? _volume : _buttons.TryGetValue(key, out var b) && b.IsVisible ? (Control)b : null;
+            return c?.Bounds.Center;
+        }
+
+        protected override Size ArrangeOverride(Size c)
+        {
+            void Put(Control x, double left, double top, double w, double h) { x.Measure(new Size(Math.Max(0, w), Math.Max(0, h))); x.Arrange(new Rect(left, top, Math.Max(0, w), Math.Max(0, h))); }
+            void Show(Control x, bool on) { if (x.IsVisible != on) x.IsVisible = on; }
+            bool small = c.Height < 200;
+            double m = small ? 8 : 16;
+            double size = small ? 14.5 : 17;
+            if (_title.FontSize != size) _title.FontSize = size;
+
+            // copertina: solo se a destra restano almeno 200 punti per testi e comandi
+            double side = Math.Min(c.Height - 2 * m, (c.Width - 3 * m) / 2);
+            bool picture = side >= 64 && c.Width - side - 3 * m >= 200;
+            Show(_cover, picture);
+            if (picture) Put(_cover, m, m, side, side);
+            Put(_band, 0, 0, c.Width, small ? 4 : 5);
+            double x0 = picture ? m + side + m : m, width = Math.Max(100, c.Width - x0 - m);
+
+            // comandi, dal basso
+            double y = c.Height - m;
+            Show(_version, !small);
+            if (!small) { y -= 16; Put(_version, x0, y, width, 16); y -= 6; }
+            y -= 28;
+            bool label = width >= 200;
+            Show(_volumeLabel, label);
+            if (label) Put(_volumeLabel, x0, y + 6, 54, 20);
+            double vx = label ? x0 + 58 : x0;
+            Put(_volumeText, x0 + width - 42, y + 6, 42, 20);
+            Put(_volume, vx, y - 9, Math.Max(60, x0 + width - 48 - vx), 48);   // il cursore ha un margine sopra e sotto la linea
+            double bh = small ? 28 : 32;
+            y -= bh + (small ? 6 : 8);
+            bool follow = _state.Follow.HasValue;
+            Show(_buttons["follow"], follow);
+            var row = _buttons.Where(b => b.Key != "follow" || follow).Select(b => b.Value).ToList();
+            double bw = Math.Clamp((width - (row.Count - 1) * 6) / row.Count, 36, 72), bx = x0;
+            foreach (var b in row) { Put(b, bx, y, bw, bh); bx += bw + 6; }
+
+            // testi, dall'alto: titolo (più righe se c'è spazio), poi artista, stazione e qualità finché c'è posto
+            double bottom = y - (small ? 4 : 8), line = Math.Ceiling(size * 1.4), space = bottom - m - line;
+            bool artist = space >= 22, station = space >= 42, quality = space >= 62 && !string.IsNullOrEmpty(_quality.Text);
+            Show(_artist, artist);
+            Show(_station, station);
+            Show(_quality, quality);
+            double ty = bottom;
+            if (quality) { ty -= 20; Put(_quality, x0, ty, width, 20); }
+            if (station) { ty -= 20; Put(_station, x0, ty, width, 20); }
+            if (artist) { ty -= 22; Put(_artist, x0, ty, width, 22); }
+            double room = Math.Max(line, ty - m);
+            _title.MaxLines = Math.Max(1, (int)(room / line));
+            Put(_title, x0, m, width, room);
+            return c;
+        }
+    }
+}

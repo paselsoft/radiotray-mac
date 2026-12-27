@@ -9,15 +9,22 @@ using Avalonia.Styling;
 namespace RadioTray
 {
     /// <summary>
-    /// La finestra In riproduzione: la radio d'epoca, di solito senza la barra del desktop. Si sposta trascinando il legno, si
-    /// ridimensiona dai bordi e ha un menu con il tasto destro.
+    /// La finestra In riproduzione: la radio d'epoca oppure l'aspetto classico, di solito senza la barra del desktop. Si sposta
+    /// trascinando lo sfondo, si ridimensiona dai bordi e ha un menu con il tasto destro.
     /// </summary>
     internal sealed class NowPlayingWindow : Window
     {
         public static readonly Size StartSize = new Size(600, 372);
         private const double Grip = 7;
         public readonly RadioView Radio = new RadioView { Version = Net.Version };
+        public readonly ClassicView Classic;
         private readonly Settings _settings;
+        private bool? _isRadio;   // null finché non si è scelto l'aspetto
+        private bool _opened;
+        public bool IsRadio => _isRadio == true;
+
+        /// <summary>"Skin del mese" si scrive "month": "auto", il valore iniziale, su Linux è la radio d'epoca.</summary>
+        public const string MonthLook = "month";
 
         /// <summary>Cambiata un'opzione dal menu della finestra: va salvata.</summary>
         public event Action OptionsChanged;
@@ -27,15 +34,13 @@ namespace RadioTray
             _settings = settings;
             Title = "In riproduzione - RadioTray";
             Icon = icon;
-            Width = StartSize.Width; Height = StartSize.Height;
-            MinWidth = 360; MinHeight = 140;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            Background = Brushes.Black;
-            Content = Radio;
+            Classic = new ClassicView(Radio);
+            Classic.PointerPressed += (s, e) => { if (e.Source == Classic && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e); };
             Radio.DragWindow += e => { if (Edge(e.GetPosition(this)) == null) BeginMoveDrag(e); };
             AddHandler(PointerPressedEvent, OnEdgePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
             AddHandler(PointerMovedEvent, (s, e) => ShowEdge(e.GetPosition(this)), Avalonia.Interactivity.RoutingStrategies.Tunnel);
-            Opened += (s, e) => { Restore(); Radio.Focus(); };
+            Opened += (s, e) => { _opened = true; Restore(); if (IsRadio) Radio.Focus(); };
             ActualThemeVariantChanged += (s, e) => ApplyOptions();
             Ui.LogClosing(this);
             ApplyOptions();
@@ -43,7 +48,7 @@ namespace RadioTray
 
         #region Opzioni
 
-        private string Style_ => RadioDial.StyleFor(_settings.Skin) ?? "radio";
+        private string Look => string.IsNullOrEmpty(_settings.Skin) || _settings.Skin == "auto" ? "radio" : _settings.Skin;
 
         private bool SystemDark()
         {
@@ -51,36 +56,76 @@ namespace RadioTray
             return ActualThemeVariant == ThemeVariant.Dark || colors?.ThemeVariant == PlatformThemeVariant.Dark;
         }
 
-        private void ApplyOptions()
+        /// <summary>Applica le impostazioni: aspetto, barra del titolo, primo piano. La radio e l'aspetto classico hanno dimensioni proprie.</summary>
+        public void ApplyOptions()
         {
-            Radio.Dark = Style_ == "radio-dark" || (Style_ == "radio" && SystemDark());
+            string radio = RadioDial.StyleFor(Look);
+            bool isRadio = radio != null;
+            if (_isRadio != isRadio)
+            {
+                if (_isRadio != null) Remember();
+                _isRadio = isRadio;
+                var size = isRadio ? StartSize : ClassicView.StartSize;
+                MinWidth = isRadio ? 360 : ClassicView.SmallestSize.Width;
+                MinHeight = isRadio ? 140 : ClassicView.SmallestSize.Height;
+                Width = size.Width;
+                Height = size.Height;
+                Content = isRadio ? Radio : Classic;
+                if (_opened) Restore();
+            }
+            Radio.Dark = radio == "radio-dark" || (radio == "radio" && SystemDark());
+            if (isRadio) Background = Brushes.Black;
+            else
+            {
+                var skin = MonthSkin.For(Look, DateTime.Now);
+                Classic.Apply(skin);
+                if (skin == null) ClearValue(BackgroundProperty); else Background = Classic.Background;
+                // i comandi (volume, menu) seguono il fondo della skin
+                RequestedThemeVariant = skin == null ? null : skin.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            }
+            if (isRadio) RequestedThemeVariant = null;
             SystemDecorations = _settings.NowPlayingHideTitle ? SystemDecorations.None : SystemDecorations.Full;
             Topmost = _settings.NowPlayingOnTop;
             Radio.Reload();
             BuildMenu();
         }
 
+        /// <summary>Gli aspetti possibili: testo e valore dell'impostazione (null = riga di separazione).</summary>
+        public static System.Collections.Generic.IEnumerable<(string text, string value)> Looks()
+        {
+            yield return ("Radio d'epoca, chiara o scura come il desktop", "radio");
+            yield return ("Radio d'epoca chiara", "radio-light");
+            yield return ("Radio d'epoca scura", "radio-dark");
+            yield return (null, null);
+            yield return ($"Skin del mese (ora {MonthSkin.All[DateTime.Now.Month - 1].Name})", MonthLook);
+            yield return ("Classica (colori del desktop)", "classic");
+        }
+
+        /// <summary>L'aspetto scelto, come valore di <see cref="Looks"/> o "1"…"12".</summary>
+        public static string LookOf(Settings s) => string.IsNullOrEmpty(s.Skin) || s.Skin == "auto" ? "radio" : s.Skin;
+
         private void BuildMenu()
         {
             var menu = new ContextMenu();
-            void Add(string text, bool on, Action action)
+            MenuItem Item(string text, bool on, Action action)
             {
                 var i = new MenuItem { Header = text, ToggleType = MenuItemToggleType.CheckBox, IsChecked = on };
                 i.Click += (s, e) => { action(); ApplyOptions(); OptionsChanged?.Invoke(); };
-                menu.Items.Add(i);
+                return i;
             }
-            void Look(string text, string style) => Add(text, Style_ == style, () => _settings.Skin = style);
-            Look("Chiara o scura come il desktop", "radio");
-            Look("Sempre chiara", "radio-light");
-            Look("Sempre scura", "radio-dark");
+            foreach (var (text, value) in Looks())
+                menu.Items.Add(text == null ? new Separator() : Item(text, Look == value, () => _settings.Skin = value));
+            var months = new MenuItem { Header = "Skin di un mese fisso" };
+            foreach (var k in MonthSkin.All) months.Items.Add(Item($"{k.Name} ({k.Theme})", Look == k.Month.ToString(), () => _settings.Skin = k.Month.ToString()));
+            menu.Items.Add(months);
             menu.Items.Add(new Separator());
-            Add("Sempre in primo piano", _settings.NowPlayingOnTop, () => _settings.NowPlayingOnTop = !_settings.NowPlayingOnTop);
-            Add("Barra del titolo", !_settings.NowPlayingHideTitle, () => _settings.NowPlayingHideTitle = !_settings.NowPlayingHideTitle);
+            menu.Items.Add(Item("Sempre in primo piano", _settings.NowPlayingOnTop, () => _settings.NowPlayingOnTop = !_settings.NowPlayingOnTop));
+            menu.Items.Add(Item("Barra del titolo", !_settings.NowPlayingHideTitle, () => _settings.NowPlayingHideTitle = !_settings.NowPlayingHideTitle));
             menu.Items.Add(new Separator());
             var close = new MenuItem { Header = "Chiudi la finestra" };
             close.Click += (s, e) => Close();
             menu.Items.Add(close);
-            Radio.ContextMenu = menu;
+            ContextMenu = menu;
         }
 
         #endregion
@@ -90,7 +135,7 @@ namespace RadioTray
         /// <summary>Dov'era l'ultima volta, se lo schermo c'è ancora.</summary>
         private void Restore()
         {
-            if (!(_settings.NowPlayingRadioBounds is System.Drawing.Rectangle b)) return;
+            if (!((IsRadio ? _settings.NowPlayingRadioBounds : _settings.NowPlayingBounds) is System.Drawing.Rectangle b)) return;
             Width = Math.Max(MinWidth, b.Width);
             Height = Math.Max(MinHeight, b.Height);
             var middle = new PixelPoint(b.X + b.Width / 2, b.Y + b.Height / 2);
@@ -100,8 +145,9 @@ namespace RadioTray
 
         public void Remember()
         {
-            if (WindowState != WindowState.Normal) return;
-            _settings.NowPlayingRadioBounds = new System.Drawing.Rectangle(Position.X, Position.Y, (int)Math.Round(ClientSize.Width), (int)Math.Round(ClientSize.Height));
+            if (WindowState != WindowState.Normal || !_opened) return;
+            var bounds = new System.Drawing.Rectangle(Position.X, Position.Y, (int)Math.Round(ClientSize.Width), (int)Math.Round(ClientSize.Height));
+            if (IsRadio) _settings.NowPlayingRadioBounds = bounds; else _settings.NowPlayingBounds = bounds;
         }
 
         // senza la barra del desktop i bordi per ridimensionare sono i nostri
