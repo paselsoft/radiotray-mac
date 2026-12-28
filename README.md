@@ -75,6 +75,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.44.3 | radio d'epoca: nomi scostati dalla lancetta, riga piccola più pulita (Windows 0.31.3) | fatta |
 | 1.44.4 | **RadioTray per Linux** (0.3.4, cartella `linux/`); brani preferiti sul Mac aggiornati dopo la sincronizzazione; editor delle stazioni di Windows (0.31.4) | fatta (Linux provata su CachyOS) |
 | 1.44.5 | Linux 0.5.0: finestra In riproduzione con la radio d'epoca, skin del mese, "Segui" e palinsesto di oggi; Mac e Windows invariati | fatta (provata su CachyOS) |
+| 1.44.6 | Linux 0.7.0: podcast, puntate da riascoltare, serie TV, timer, radiosveglia, backup e avviso di nuova versione; Mac e Windows invariati | fatta (provata su CachyOS) |
 
 ## Scaricare
 

@@ -13,6 +13,12 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 EndeavourOS, Manjaro e Artix; `sudo apt install ./RadioTray-Linux-….deb` su Debian 13, Ubuntu e Linux Mint 22.
 [Istruzioni](https://github.com/paselsoft/radiotray-mac/blob/main/linux/LEGGIMI.md).
 
+### Novità della 1.44.6 (Linux 0.7.0; su Mac e Windows niente di nuovo)
+- **Linux: podcast** con coda, ripresa dal punto in cui eri, salti di 30 secondi e barra del tempo; puntate da riascoltare dei
+  programmi della radio; **serie TV** seguite, con l'avviso dei nuovi episodi. Tutto sincronizzato con il sito, il Mac e Windows
+- **Linux: timer di spegnimento** con il volume che cala, **radiosveglia**, **backup** compatibile con Mac e Windows
+- **Linux: avviso di nuova versione**: scarica il pacchetto, lo controlla e dà il comando per installarlo
+
 ### Novità della 1.44.5 (Linux 0.5.0; su Mac e Windows niente di nuovo)
 - **Linux: finestra In riproduzione** con la radio d'epoca, chiara o scura: copertina, scala delle stazioni, manopole e orario del
   programma; rimpicciolita diventa compatta. In alternativa la skin del mese o i colori del desktop
