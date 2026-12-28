@@ -222,6 +222,35 @@ namespace RadioTray
             Save(480, 256, "16-classica-aggiorna");
             r.UpdateTitle = "";
             Look("radio-light");
+            // una puntata: barra e salti, nei due aspetti
+            double sought = -1;
+            r.SeekTo += s => sought = s;
+            void Podcast()
+            {
+                Song();
+                r.SeekMode = true; r.Follow = null; r.CanFavorite = false;
+                r.Title = "La notte più lunga: come nasce una radio"; r.Artist = "Tecnica Arcana · 4 dic"; r.Station = "12:34 / 1:35:29 · MP3 128 kbps";
+                r.ScaleStart = "12:34"; r.ScaleEnd = "1:35:29"; r.ScaleSeconds = 5729; r.ScaleAt = 754.0 / 5729;
+                r.Reload();
+            }
+            Podcast();
+            Save(600, 372, "17-radio-puntata");
+            Eq(Click("next"), "next", "puntata: avanti");
+            Click("scale:0.5");
+            Eq(Math.Abs(sought - 2864.5) < 30, true, "puntata: clic sulla barra della radio");
+            Podcast();
+            Save(440, 170, "18-radio-piccola-puntata");
+            Look("12");
+            Podcast();
+            Save(480, 256, "19-classica-puntata");
+            sought = -1;
+            ClickClassic("bar");
+            Eq(Math.Abs(sought - 2864.5) < 60, true, "puntata: clic sulla barra classica");
+            Eq(ClickClassic("prev"), "prev", "puntata: indietro");
+            r.SeekMode = false; r.ScaleSeconds = 0; r.ScaleAt = -1;
+            Song();
+            Eq(_w.Classic.PointFor("bar") == null, true, "senza puntata niente barra");
+            Look("radio-light");
             Console.WriteLine(_failures == 0 ? "finestra: tutto bene" : $"{_failures} errori");
             return _failures == 0 ? 0 : 1;
         }

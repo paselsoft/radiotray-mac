@@ -10,7 +10,7 @@ namespace RadioTray
     internal enum PlayerState { Stopped, Connecting, Playing }
 
     /// <summary>
-    /// Suona una stazione con mpv: prova l'indirizzo, poi quelli di riserva; se la radio cade si ricollega da solo con
+    /// Suona una stazione, o una puntata che ha una fine, con mpv: prova l'indirizzo, poi quelli di riserva; se la radio cade si ricollega da solo con
     /// attese sempre più lunghe. Se mpv si blocca o il suono si ferma senza che la radio cada, riavvia mpv. Gli eventi arrivano sul thread dell'interfaccia.
     /// </summary>
     internal sealed class Player : IDisposable
@@ -38,6 +38,16 @@ namespace RadioTray
         public event Action<string, string, string> SongReceived;
         public event Action<string> Failed;
         public event Action<string> Notice;
+        /// <summary>Una puntata è arrivata alla fine; se chi ascolta non fa partire altro, il lettore si ferma.</summary>
+        public event Action Finished;
+        /// <summary>Il punto della puntata, ogni secondo.</summary>
+        public event Action Moved;
+
+        private const string EndOfStream = "Connessione interrotta dalla radio";
+        private volatile bool _finite;   // una puntata, non una radio
+        /// <summary>Punto e durata della puntata, in secondi (durata 0 = non si sa ancora).</summary>
+        public double Position { get; private set; }
+        public double Duration { get; private set; }
 
         public Player(SynchronizationContext ui) { _ui = ui; }
 
@@ -54,9 +64,13 @@ namespace RadioTray
 
         private static async Task Quietly(Task t) { try { await t.ConfigureAwait(false); } catch (Exception e) { Log.Write("mpv: " + e.Message); } }
 
-        public void Play(string url, bool direct, List<string> mirrors)
+        /// <param name="finite">una puntata: ha una fine, un punto e una durata</param>
+        public void Play(string url, bool direct, List<string> mirrors, bool finite = false, double start = 0)
         {
             _session?.Cancel();
+            _finite = finite;
+            Position = start;
+            Duration = 0;
             var cts = _session = new CancellationTokenSource();
             Format = null;
             _lastMeta = null;
@@ -108,6 +122,32 @@ namespace RadioTray
                 }
             }
             catch (System.ComponentModel.Win32Exception) { return "pactl non installato"; }
+        }
+
+        /// <summary>Va a un punto della puntata che sta suonando.</summary>
+        public void SeekTo(double seconds)
+        {
+            var mpv = _mpv;
+            if (mpv == null || !_finite) return;
+            Position = seconds;
+            _ = Quietly(mpv.Command("seek", seconds, "absolute"));
+        }
+
+        /// <summary>Segue il punto della puntata finché suona.</summary>
+        private async Task Follow(Mpv mpv, TaskCompletionSource<string> ended, CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested && !ended.Task.IsCompleted)
+            {
+                double before = Position;
+                object at = await mpv.Get("time-pos").ConfigureAwait(false), length = await mpv.Get("duration").ConfigureAwait(false);
+                Post(ct, () =>
+                {
+                    if (length is double l && l > 0) Duration = l;
+                    if (at is double p && p >= 0 && Position == before) Position = p;   // se intanto si è saltato altrove, questo è vecchio
+                    Moved?.Invoke();
+                });
+                await Task.Delay(1000, ct).ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
+            }
         }
 
         private void SetState(PlayerState s)
@@ -204,7 +244,7 @@ namespace RadioTray
                     string reason = d.TryGetValue("reason", out var r) ? r as string : null;
                     if (reason == "stop" || reason == "redirect") break;   // cambiata da noi, o una playlist che porta altrove
                     string error = d.TryGetValue("file_error", out var fe) ? fe as string : null;
-                    _ended?.TrySetResult(reason == "error" ? Describe(error) : "Connessione interrotta dalla radio");
+                    _ended?.TrySetResult(reason == "error" ? Describe(error) : EndOfStream);
                     _started?.TrySetResult(false);
                     break;
                 case "log-message":
@@ -231,7 +271,7 @@ namespace RadioTray
         private void OnMetadata(Dictionary<string, object> meta)
         {
             var session = _session;
-            if (session == null) return;
+            if (session == null || _finite) return;   // i dati di una puntata non sono un brano
             // RDS e simili: un campo con tutti i dati del brano, in JSON
             foreach (var v in meta.Values.OfType<string>().Where(v => v.StartsWith('{')))
             {
@@ -256,6 +296,8 @@ namespace RadioTray
             bool everPlayed = false;
             int failures = 0;
             string problem = null;
+            bool finite = _finite;
+            double lastEnd = -1;
             try
             {
                 while (!ct.IsCancellationRequested)
@@ -277,6 +319,12 @@ namespace RadioTray
                                 error = await PlayOne(url, ct, played).ConfigureAwait(false);
                             }
                             ct.ThrowIfCancellationRequested();
+                            if (finite && error == EndOfStream)
+                            {
+                                // finita davvero, o caduta la rete? Se riprendendo si ferma allo stesso punto, è finita (la durata può essere una stima)
+                                if (Duration <= 0 || Position > Duration - 15 || Math.Abs(Position - lastEnd) < 5) { Post(ct, () => { Finished?.Invoke(); if (!ct.IsCancellationRequested) Stop(); }); return; }
+                                lastEnd = Position;
+                            }
                             problem = error;
                             Log.Write($"  {url}: {error}");
                             if (everPlayed) break;
@@ -291,7 +339,7 @@ namespace RadioTray
             }
             catch (OperationCanceledException) { return; }
             catch (Exception e) when (e is NetException || e is TimeoutException) { problem = e.Message; }
-            string text = problem ?? "La radio non risponde";
+            string text = finite ? "La puntata non si riesce ad ascoltare: riprova tra poco" : problem ?? "La radio non risponde";
             Post(ct, () => { Stop(); Failed?.Invoke(text); });
         }
 
@@ -305,6 +353,7 @@ namespace RadioTray
             _ended = ended;
             _started = started;
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            await Send(mpv, "set_property", "start", _finite && Position > 0 ? Position.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "none").ConfigureAwait(false);
             await Send(mpv, "loadfile", url, "replace").ConfigureAwait(false);   // senza "stop" prima: chiuderebbe l'uscita audio
             bool ok;
             try { ok = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false); }
@@ -313,6 +362,7 @@ namespace RadioTray
             onPlaying();
             Log.Write($"  in onda dopo {clock.Elapsed.TotalSeconds:0.0} s, uscita {await mpv.Get("current-ao").ConfigureAwait(false)}");
             Post(ct, () => SetState(PlayerState.Playing));
+            if (_finite) _ = Quietly(Follow(mpv, ended, ct));
             _ = Quietly(ReadFormat(mpv, ct));
             _ = Quietly(Watch(mpv, ended, ct));
             return await ended.Task.WaitAsync(ct).ConfigureAwait(false);

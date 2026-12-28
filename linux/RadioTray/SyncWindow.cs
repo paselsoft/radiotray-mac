@@ -32,7 +32,7 @@ namespace RadioTray
             KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
             var panel = new StackPanel { Margin = new Thickness(20), Spacing = 14, Width = 480 };
             panel.Children.Add(new TextBlock { Text = "Le stesse stazioni e gli stessi brani ★ ovunque", FontSize = 18, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-            panel.Children.Add(Ui.Text("Stazioni e brani preferiti diventano uguali su Mac, Windows, Linux e sito, attraverso un Gist segreto del tuo account GitHub."));
+            panel.Children.Add(Ui.Text("Stazioni, brani preferiti, podcast e serie TV diventano uguali su Mac, Windows, Linux e sito, attraverso un Gist segreto del tuo account GitHub."));
             panel.Children.Add(Ui.Text("Incolla la chiave di GitHub che usi già sugli altri computer. Se non l'hai più, creane una di tipo \"classic\" con il solo permesso \"gist\":"));
             panel.Children.Add(Ui.Button("Crea la chiave su GitHub…", () => Ui.Open(BookmarksSync.NewTokenUrl)));
             panel.Children.Add(_key);

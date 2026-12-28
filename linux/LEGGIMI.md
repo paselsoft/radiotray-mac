@@ -98,9 +98,18 @@ stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
 - **Nuova versione**: l'app guarda una volta al giorno, scarica il pacchetto, ne controlla l'impronta e dà il comando da incollare nel
   terminale. L'avviso si spegne in Preferenze.
 
-## Che cosa manca ancora
+## Podcast e serie TV
 
-Podcast e puntate da riascoltare, serie TV (seconda parte della fase 4).
+- **🎧 Podcast**: la coda "Da ascoltare", le nuove puntate e i podcast del sito, compresi quelli aggiunti con Scopri. Una puntata riprende
+  da dove eri arrivato, anche sul sito o su un altro computer; finita una della coda parte la successiva.
+- Durante una puntata ⏮ e ⏭ della finestra saltano di 30 secondi, e sulla barra si va a un punto qualsiasi. Pausa ricorda il punto.
+- **⟲ Riascolta le ultime puntate** è nel Palinsesto di oggi e sul programma in onda, per quelli che hanno un podcast (Radio 24, Rai…).
+- **📺 Serie TV**: nuovi episodi e prossimo da vedere delle serie seguite sul sito, con un avviso quando ne esce uno; si guardano su RaiPlay.
+- Coda, posizioni, serie seguite ed episodi visti passano dalla sincronizzazione.
+
+## Che cosa manca
+
+Il palinsesto personale, che c'è su Mac e Windows.
 
 ## Com'è fatta
 

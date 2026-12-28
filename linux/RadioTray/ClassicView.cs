@@ -41,6 +41,8 @@ namespace RadioTray
         private readonly TextBlock _title = Line(17, FontWeight.Bold), _artist = Line(14), _station = Line(13), _quality = Line(13), _volumeLabel = Line(13), _volumeText = Line(13), _version = Line(11);
         private readonly Slider _volume = new Slider { Minimum = 0, Maximum = 100, SmallChange = 5, LargeChange = 10 };
         private readonly Dictionary<string, Button> _buttons = new Dictionary<string, Button>();
+        private readonly TextBlock _position = Line(13), _duration = Line(13);
+        private readonly SeekBar _bar = new SeekBar();
         private bool _updating;
         private MonthSkin _skin;
 
@@ -55,10 +57,13 @@ namespace RadioTray
             _volumeLabel.Text = "Volume";
             _volumeText.TextAlignment = TextAlignment.Right;
             _version.TextAlignment = TextAlignment.Right;
+            _duration.TextAlignment = TextAlignment.Right;
+            _bar.Picked += part => _state.Seek(part * _state.ScaleSeconds);
+            ToolTip.SetTip(_bar, "Clic o trascina per saltare a un punto della puntata");
             _title.TextWrapping = TextWrapping.Wrap;
             _cover.Child = _picture;
             _cover.IsHitTestVisible = false;
-            Children.AddRange(new Control[] { _band, _cover, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _version });
+            Children.AddRange(new Control[] { _band, _cover, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _version, _position, _bar, _duration });
             foreach (string key in new[] { "fav", "prev", "play", "next", "follow" })
             {
                 var b = new Button { Padding = default, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1) };
@@ -85,12 +90,14 @@ namespace RadioTray
             _band.IsVisible = skin != null;
             _band.Background = skin == null ? null : B(skin.Bar);
             _cover.Background = skin == null ? new SolidColorBrush(Color.FromArgb(28, 128, 128, 128)) : B(skin.Cover);
-            foreach (var t in new[] { _title, _artist, _volumeText }) Paint(t, skin?.Text);
+            foreach (var t in new[] { _title, _artist, _volumeText, _position, _duration }) Paint(t, skin?.Text);
             foreach (var t in new[] { _station, _quality, _volumeLabel, _version }) { Paint(t, skin?.Muted); t.Opacity = skin == null ? 0.7 : 1; }
             foreach (string part in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed", "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" })
                 if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.Accent);
             foreach (string part in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" })
                 if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.ButtonBorder);
+            _bar.Fill = skin == null ? Brushes.SteelBlue : B(skin.Accent);
+            _bar.Track = skin == null ? new SolidColorBrush(Color.FromArgb(90, 128, 128, 128)) : B(skin.ButtonBorder);
             Refresh();
         }
 
@@ -110,6 +117,9 @@ namespace RadioTray
             _version.Text = update ? "⬆ " + _state.UpdateTitle : _state.Version;
             _version.FontWeight = update ? FontWeight.SemiBold : FontWeight.Normal;
             _version.IsHitTestVisible = update;
+            _position.Text = _state.ScaleStart;
+            _duration.Text = _state.ScaleEnd;
+            _bar.At = _state.ScaleAt;
             _picture.Source = _state.Artwork;
             _volume.Value = _state.Volume;
             _volumeText.Text = _state.Volume + "%";
@@ -129,7 +139,7 @@ namespace RadioTray
                 // senza skin l'icona prende il colore del testo del desktop
                 IBrush color = brush ?? (b.Foreground ?? Brushes.Gray);
                 if (outline) { icon.Stroke = color; icon.StrokeThickness = 1.4; icon.StrokeJoin = PenLineJoin.Round; } else icon.Fill = color;
-                b.Content = icon;
+                b.Content = _state.SeekMode && (key == "prev" || key == "next") ? new TextBlock { Text = key == "prev" ? "−30" : "+30", Foreground = color } : (object)icon;
                 if (_skin == null) { b.ClearValue(TemplatedControl.BackgroundProperty); b.ClearValue(TemplatedControl.BorderBrushProperty); }
                 else { b.Background = B(accent ? _skin.Accent : _skin.Button); b.BorderBrush = B(accent ? _skin.Accent : _skin.ButtonBorder); }
             }
@@ -138,10 +148,42 @@ namespace RadioTray
             InvalidateArrange();
         }
 
+        /// <summary>La barra della puntata: clic o trascinamento.</summary>
+        private sealed class SeekBar : Control
+        {
+            public event Action<double> Picked;
+            public IBrush Fill = Brushes.SteelBlue, Track = Brushes.Gray;
+            private double _at, _drag = -1;
+            public double At { set { _at = value; InvalidateVisual(); } }
+
+            public override void Render(DrawingContext g)
+            {
+                double w = Bounds.Width, y = Bounds.Height / 2, x = w * Math.Clamp(_drag >= 0 ? _drag : _at, 0, 1);
+                if (w < 20) return;   // non ha ancora un posto
+                g.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));   // tutta l'altezza si può cliccare
+                g.FillRectangle(Track, new Rect(0, y - 2, w, 4), 2);
+                g.FillRectangle(Fill, new Rect(0, y - 2, x, 4), 2);
+                g.DrawEllipse(Fill, null, new Point(Math.Clamp(x, 5, w - 5), y), 5, 5);
+            }
+
+            private void Drag(PointerEventArgs e) { _drag = Math.Clamp(e.GetPosition(this).X / Bounds.Width, 0, 1); InvalidateVisual(); }
+            protected override void OnPointerPressed(PointerPressedEventArgs e) { if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return; e.Pointer.Capture(this); Drag(e); e.Handled = true; }
+            protected override void OnPointerMoved(PointerEventArgs e) { if (_drag >= 0) Drag(e); }
+            protected override void OnPointerReleased(PointerReleasedEventArgs e)
+            {
+                if (_drag < 0) return;
+                double part = _drag;
+                _at = part;
+                _drag = -1;
+                e.Pointer.Capture(null);
+                Picked?.Invoke(part);
+            }
+        }
+
         /// <summary>Il centro di un comando (per le prove).</summary>
         public Point? PointFor(string key)
         {
-            var c = key == "volume" ? _volume : _buttons.TryGetValue(key, out var b) && b.IsVisible ? (Control)b : null;
+            var c = key == "volume" ? _volume : key == "bar" ? (_bar.IsVisible ? _bar : null) : _buttons.TryGetValue(key, out var b) && b.IsVisible ? (Control)b : null;
             return c?.Bounds.Center;
         }
 
@@ -185,11 +227,21 @@ namespace RadioTray
             double bottom = y - (small ? 4 : 8), line = Math.Ceiling(size * 1.4), space = bottom - m - line;
             bool artist = space >= 22, station = space >= 42, quality = space >= 62 && !string.IsNullOrEmpty(_quality.Text);
             Show(_artist, artist);
-            Show(_station, station);
             Show(_quality, quality);
             double ty = bottom;
             if (quality) { ty -= 20; Put(_quality, x0, ty, width, 20); }
-            if (station) { ty -= 20; Put(_station, x0, ty, width, 20); }
+            // durante una puntata, al posto della stazione: tempo trascorso, barra, durata
+            bool progress = station && _state.SeekMode && _state.ScaleSeconds > 0;
+            Show(_station, station && !progress);
+            foreach (var x in new Control[] { _position, _bar, _duration }) Show(x, progress);
+            if (station) ty -= 20;
+            if (progress)
+            {
+                Put(_position, x0, ty, 56, 20);
+                Put(_duration, x0 + width - 56, ty, 56, 20);
+                Put(_bar, x0 + 58, ty + 1, Math.Max(40, width - 116), 18);
+            }
+            else if (station) Put(_station, x0, ty, width, 20);
             if (artist) { ty -= 22; Put(_artist, x0, ty, width, 22); }
             double room = Math.Max(line, ty - m);
             _title.MaxLines = Math.Max(1, (int)(room / line));

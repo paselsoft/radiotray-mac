@@ -32,6 +32,7 @@ namespace RadioTray
 
         /// <summary>Un comando o il volume scelti dall'aspetto classico, come se venissero da qui.</summary>
         public void Press(string key) { if (Enabled_(key)) Pressed?.Invoke(key); }
+        public void Seek(double seconds) => SeekTo?.Invoke(seconds);
         public void PickVolume(int volume) => ChangeVolume(volume);
 
         public bool Dark, Active, Favorite, CanFavorite, HasStations = true, SeekMode;
