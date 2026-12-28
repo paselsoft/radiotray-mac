@@ -23,6 +23,7 @@ namespace RadioTray
         public bool HotKeys = true;
         public bool NowPlayingVisible;
         public bool NowPlayingOnTop;
+        public bool NowPlayingAtLaunch;   // Linux: la finestra si apre sempre all'avvio, anche se era chiusa
         public bool NowPlayingHideTitle = true;   // barra del titolo solo al passaggio del mouse
         public Rectangle? NowPlayingBounds;
         public Rectangle? NowPlayingRadioBounds;          // la radio d'epoca ha dimensione e posizione sue
@@ -75,6 +76,7 @@ namespace RadioTray
                 s.HotKeys = Bool("hotKeys", true);
                 s.NowPlayingVisible = Bool("nowPlayingVisible", false);
                 s.NowPlayingOnTop = Bool("nowPlayingOnTop", false);
+                s.NowPlayingAtLaunch = Bool("nowPlayingAtLaunch", false);
                 s.NowPlayingHideTitle = Bool("nowPlayingHideTitle", true);
                 s.Skin = Str("skin") ?? "auto";
                 s.CheckUpdates = Bool("checkUpdates", true);
@@ -136,6 +138,7 @@ namespace RadioTray
                 ["hotKeys"] = HotKeys,
                 ["nowPlayingVisible"] = NowPlayingVisible,
                 ["nowPlayingOnTop"] = NowPlayingOnTop,
+                ["nowPlayingAtLaunch"] = NowPlayingAtLaunch,
                 ["nowPlayingHideTitle"] = NowPlayingHideTitle,
                 ["skin"] = Skin,
                 ["checkUpdates"] = CheckUpdates,

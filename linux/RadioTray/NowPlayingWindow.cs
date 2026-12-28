@@ -36,6 +36,8 @@ namespace RadioTray
             Icon = icon;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Classic = new ClassicView(Radio);
+            Classic.OnTop.Click += (s, e) => { _settings.NowPlayingOnTop = Classic.OnTop.IsChecked == true; ApplyOptions(); OptionsChanged?.Invoke(); };
+            Classic.AtLaunch.Click += (s, e) => { _settings.NowPlayingAtLaunch = Classic.AtLaunch.IsChecked == true; ApplyOptions(); OptionsChanged?.Invoke(); };
             Classic.PointerPressed += (s, e) => { if (e.Source == Classic && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e); };
             Radio.DragWindow += e => { if (Edge(e.GetPosition(this)) == null) BeginMoveDrag(e); };
             AddHandler(PointerPressedEvent, OnEdgePressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -86,6 +88,8 @@ namespace RadioTray
             if (isRadio) RequestedThemeVariant = null;
             SystemDecorations = _settings.NowPlayingHideTitle ? SystemDecorations.None : SystemDecorations.Full;
             Topmost = _settings.NowPlayingOnTop;
+            Classic.OnTop.IsChecked = _settings.NowPlayingOnTop;
+            Classic.AtLaunch.IsChecked = _settings.NowPlayingAtLaunch;
             Radio.Reload();
             BuildMenu();
         }
@@ -120,6 +124,7 @@ namespace RadioTray
             menu.Items.Add(months);
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Sempre in primo piano", _settings.NowPlayingOnTop, () => _settings.NowPlayingOnTop = !_settings.NowPlayingOnTop));
+            menu.Items.Add(Item("Apri all'avvio", _settings.NowPlayingAtLaunch, () => _settings.NowPlayingAtLaunch = !_settings.NowPlayingAtLaunch));
             menu.Items.Add(Item("Barra del titolo", !_settings.NowPlayingHideTitle, () => _settings.NowPlayingHideTitle = !_settings.NowPlayingHideTitle));
             menu.Items.Add(new Separator());
             var close = new MenuItem { Header = "Chiudi la finestra" };

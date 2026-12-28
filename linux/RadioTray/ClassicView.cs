@@ -14,12 +14,13 @@ namespace RadioTray
 {
     /// <summary>
     /// L'altro aspetto della finestra In riproduzione: copertina, testi, pulsanti e volume, con i colori del mese o quelli del desktop.
-    /// Come nella versione per Windows, rimpicciolendo spariscono nell'ordine qualità, stazione, artista e copertina.
+    /// Come nella versione per Windows, rimpicciolendo spariscono nell'ordine
+    /// le caselle (restano nel menu del tasto destro), qualità, stazione, artista e copertina.
     /// Lo stato è quello tenuto dalla RadioView, che resta la fonte unica anche quando non si vede.
     /// </summary>
     internal sealed class ClassicView : Canvas
     {
-        public static readonly Size StartSize = new Size(480, 256), SmallestSize = new Size(260, 112);
+        public static readonly Size StartSize = new Size(480, 280), SmallestSize = new Size(260, 112);
 
         private static readonly Dictionary<string, Geometry> Shapes = new Dictionary<string, Geometry>
         {
@@ -43,6 +44,7 @@ namespace RadioTray
         private readonly Dictionary<string, Button> _buttons = new Dictionary<string, Button>();
         private readonly TextBlock _position = Line(13), _duration = Line(13);
         private readonly SeekBar _bar = new SeekBar();
+        public readonly CheckBox OnTop = Box("Sempre in primo piano", "La finestra resta sopra le altre"), AtLaunch = Box("Apri all'avvio", "Apre questa finestra ogni volta che parte RadioTray");
         private bool _updating;
         private MonthSkin _skin;
 
@@ -50,6 +52,13 @@ namespace RadioTray
         {
             FontSize = size, FontWeight = weight, TextTrimming = TextTrimming.CharacterEllipsis, IsHitTestVisible = false,
         };
+
+        private static CheckBox Box(string text, string tip)
+        {
+            var b = new CheckBox { Content = text, FontSize = 12.5, MinHeight = 0, MinWidth = 0, Padding = new Thickness(6, 0, 0, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            ToolTip.SetTip(b, tip);
+            return b;
+        }
 
         public ClassicView(RadioView state)
         {
@@ -63,7 +72,7 @@ namespace RadioTray
             _title.TextWrapping = TextWrapping.Wrap;
             _cover.Child = _picture;
             _cover.IsHitTestVisible = false;
-            Children.AddRange(new Control[] { _band, _cover, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _version, _position, _bar, _duration });
+            Children.AddRange(new Control[] { _band, _cover, _title, _artist, _station, _quality, _volumeLabel, _volume, _volumeText, _version, _position, _bar, _duration, OnTop, AtLaunch });
             foreach (string key in new[] { "fav", "prev", "play", "next", "follow" })
             {
                 var b = new Button { Padding = default, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1) };
@@ -96,6 +105,11 @@ namespace RadioTray
                 if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.Accent);
             foreach (string part in new[] { "SliderTrackFill", "SliderTrackFillPointerOver", "SliderTrackFillPressed" })
                 if (skin == null) _volume.Resources.Remove(part); else _volume.Resources[part] = B(skin.ButtonBorder);
+            foreach (var box in new[] { OnTop, AtLaunch })
+                foreach (string state in new[] { "", "PointerOver", "Pressed" })
+                    foreach (var (part, color) in new[] { ("CheckBoxForegroundUnchecked", skin?.Text), ("CheckBoxForegroundChecked", skin?.Text), ("CheckBoxCheckBackgroundStrokeUnchecked", skin?.Muted),
+                                                          ("CheckBoxCheckBackgroundFillChecked", skin?.Accent), ("CheckBoxCheckBackgroundStrokeChecked", skin?.Accent), ("CheckBoxCheckGlyphForegroundChecked", skin?.AccentText) })
+                        if (color == null) box.Resources.Remove(part + state); else box.Resources[part + state] = B(color);
             _bar.Fill = skin == null ? Brushes.SteelBlue : B(skin.Accent);
             _bar.Track = skin == null ? new SolidColorBrush(Color.FromArgb(90, 128, 128, 128)) : B(skin.ButtonBorder);
             Refresh();
@@ -114,7 +128,7 @@ namespace RadioTray
             _station.Text = station;
             _quality.Text = _state.Station.Length > station.Length ? _state.Station.Substring(station.Length).TrimStart(' ', '·') : "";
             bool update = _state.UpdateTitle.Length > 0;
-            _version.Text = update ? "⬆ " + _state.UpdateTitle : _state.Version;
+            _version.Text = update ? "⬆ " + _state.UpdateTitle : "RadioTray " + _state.Version;
             _version.FontWeight = update ? FontWeight.SemiBold : FontWeight.Normal;
             _version.IsHitTestVisible = update;
             _position.Text = _state.ScaleStart;
@@ -183,7 +197,7 @@ namespace RadioTray
         /// <summary>Il centro di un comando (per le prove).</summary>
         public Point? PointFor(string key)
         {
-            var c = key == "volume" ? _volume : key == "bar" ? (_bar.IsVisible ? _bar : null) : _buttons.TryGetValue(key, out var b) && b.IsVisible ? (Control)b : null;
+            var c = key == "volume" ? _volume : key == "ontop" ? (OnTop.IsVisible ? OnTop : null) : key == "atlaunch" ? (AtLaunch.IsVisible ? AtLaunch : null) : key == "bar" ? (_bar.IsVisible ? _bar : null) : _buttons.TryGetValue(key, out var b) && b.IsVisible ? (Control)b : null;
             return c?.Bounds.Center;
         }
 
@@ -207,7 +221,29 @@ namespace RadioTray
             // comandi, dal basso
             double y = c.Height - m;
             Show(_version, !small);
-            if (!small) { y -= 16; Put(_version, x0, y, width, 16); y -= 6; }
+            if (!small)
+            {
+                double Wide(Control x) { x.Measure(Size.Infinity); return Math.Ceiling(x.DesiredSize.Width); }
+                const double step = 24, box = 32;   // il quadratino di Avalonia sta in 32 punti: le righe si sovrappongono un po'
+                foreach (var b in new[] { OnTop, AtLaunch }) if (!b.IsVisible) b.IsVisible = true;
+                double top = Wide(OnTop), launch = Wide(AtLaunch), version = Wide(_version);
+                // tutto su una riga, o le caselle una sotto l'altra; se non c'è posto neanche così, della versione resta il numero
+                bool oneRow = top + 14 + launch + 14 + version <= width, boxes = oneRow || c.Height >= 240;
+                Show(OnTop, boxes);
+                Show(AtLaunch, boxes);
+                if (!oneRow && boxes && launch + 14 + version > width && _state.UpdateTitle.Length == 0) _version.Text = _state.Version;
+                y -= boxes ? step : 16;
+                double after = !boxes ? 0 : oneRow ? top + 14 + launch : launch;
+                Put(_version, x0 + after, y + (boxes ? 4 : 0), width - after, 16);
+                if (boxes)
+                {
+                    Put(AtLaunch, oneRow ? x0 + top + 14 : x0, y - (box - step) / 2, launch, box);
+                    if (!oneRow) y -= step;
+                    Put(OnTop, x0, y - (box - step) / 2, top, box);
+                }
+                y -= 6;
+            }
+            else { Show(OnTop, false); Show(AtLaunch, false); }
             y -= 28;
             bool label = width >= 200;
             Show(_volumeLabel, label);

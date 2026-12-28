@@ -78,7 +78,8 @@ Menu ▸ **Finestra In riproduzione**: una radio d'epoca con la copertina, la sc
 stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
 
 - Si **sposta** trascinando il legno e si **ridimensiona** dai bordi: piccola diventa compatta.
-- **Tasto destro**: aspetto, sempre in primo piano, barra del titolo, chiudi.
+- **Tasto destro**: aspetto, sempre in primo piano, apri all'avvio, barra del titolo, chiudi. Con la skin del mese e i colori del desktop le
+  opzioni "Sempre in primo piano" e "Apri all'avvio" sono anche caselle nella finestra.
 - **Aspetto** (anche in Preferenze): radio d'epoca chiara o scura, skin del mese, un mese fisso o i colori del desktop.
 - Dalla tastiera: spazio accende e spegne, ← → cambiano stazione, ↑ ↓ regolano il volume.
 
@@ -107,9 +108,9 @@ stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
 - **📺 Serie TV**: nuovi episodi e prossimo da vedere delle serie seguite sul sito, con un avviso quando ne esce uno; si guardano su RaiPlay.
 - Coda, posizioni, serie seguite ed episodi visti passano dalla sincronizzazione.
 
-## Che cosa manca
+## Differenze dal Mac
 
-Il palinsesto personale, che c'è su Mac e Windows.
+Mancano il palinsesto personale e il testo dei brani.
 
 ## Com'è fatta
 

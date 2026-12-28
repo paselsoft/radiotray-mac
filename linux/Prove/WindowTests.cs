@@ -192,7 +192,7 @@ namespace RadioTray
             }
             Song();
             Look("5");
-            Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "480×256", "classica: dimensione");
+            Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "480×280", "classica: dimensione");
             Eq(_w.IsRadio.ToString(), "False", "classica: non è la radio");
             Save(480, 256, "10-classica-maggio");
             foreach (string key in new[] { "prev", "play", "next", "fav" }) Eq(ClickClassic(key), key, "classica: " + key);
@@ -205,6 +205,22 @@ namespace RadioTray
             Eq(ClickClassic("follow"), "follow", "classica: segui");
             Eq(ClickClassic("fav"), "(niente)", "classica: ★ già nei preferiti");
             Song();
+            // le caselle: clic, impostazioni e posto quando la finestra cambia forma
+            void Toggle(string box) { var at = _w.Classic.PointFor(box); if (at is Point p) { _w.MouseDown(p, MouseButton.Left); _w.MouseUp(p, MouseButton.Left); Wait(); } }
+            Toggle("ontop");
+            Eq(settings.NowPlayingOnTop, true, "casella Sempre in primo piano");
+            Eq(_w.Topmost, true, "in primo piano davvero");
+            Toggle("ontop");
+            Eq(settings.NowPlayingOnTop, false, "casella Sempre in primo piano tolta");
+            Toggle("atlaunch");
+            Eq(settings.NowPlayingAtLaunch, true, "casella Apri all'avvio");
+            Save(480, 280, "20-classica-caselle");
+            Save(630, 255, "21-classica-larga");
+            Save(760, 300, "22-classica-una-riga");
+            Look("5");
+            Save(480, 280, "23-classica-caselle-maggio");
+            Save(480, 210, "24-classica-bassa");
+            Eq(_w.Classic.PointFor("ontop") == null, true, "finestra bassa: niente caselle");
             Look("classic");
             Save(480, 256, "12-classica-desktop");
             Save(300, 130, "13-classica-piccola");

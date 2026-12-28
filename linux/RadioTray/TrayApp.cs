@@ -125,7 +125,7 @@ namespace RadioTray
             ConnectDesktop();
             if (_settings.HotKeys) StartHotKeys();
             if (_settings.PlayOnStart) Play();
-            if (_settings.NowPlayingVisible) ShowNowPlaying();
+            if (_settings.NowPlayingVisible || _settings.NowPlayingAtLaunch) ShowNowPlaying();
             base.OnFrameworkInitializationCompleted();
         }
 
@@ -699,7 +699,7 @@ namespace RadioTray
             if (_nowPlaying == null)
             {
                 var w = _nowPlaying = new NowPlayingWindow(_on, _settings);
-                w.OptionsChanged += _settings.Save;
+                w.OptionsChanged += () => { _settings.Save(); Refresh(); };
                 w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else if (key == "follow") { if (Followable) ToggleFollow(_show); } else if (key == "update") ShowUpdate(); else if (_episode != null && key != "play") SeekEpisode(EpisodePosition + (key == "prev" ? -EpisodeStep : EpisodeStep)); else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
                 w.Radio.SeekTo += SeekEpisode;
                 w.Radio.VolumeChanged += v => SetVolume(v, false);
@@ -748,7 +748,7 @@ namespace RadioTray
             }
             else
             {
-                r.Title = playing && !_track.IsEmpty ? _track.Title : state == PlayerState.Connecting ? "Connessione…" : playing ? "In riproduzione" : "Spenta";
+                r.Title = playing && !_track.IsEmpty ? _track.Title : state == PlayerState.Connecting ? "Connessione…" : playing ? "In riproduzione" : "Radio spenta";
                 r.Artist = playing ? _track.Artist : "";
                 r.Station = station + (playing && _show != null ? " · " + _show.Name : "") + format;
             }
@@ -1332,6 +1332,7 @@ namespace RadioTray
             }
             yield return Line;
             yield return LookMenu();
+            yield return Option("Apri la finestra In riproduzione all'avvio", _settings.NowPlayingAtLaunch, v => { _settings.NowPlayingAtLaunch = v; _nowPlaying?.ApplyOptions(); });
             yield return FmMenu();
             yield return Line;
             yield return Option("Scorciatoie da tastiera", _settings.HotKeys, v =>
