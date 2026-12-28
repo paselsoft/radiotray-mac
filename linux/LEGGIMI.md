@@ -90,9 +90,17 @@ stazioni (si trascinano o si usa la rotella) e l'orario del programma in onda.
   programma in onda, ma non si può seguire.
 - Preferenze ▸ **Frequenze FM**: accanto alla stazione, la frequenza della tua zona.
 
+## Timer, sveglia, backup, nuove versioni
+
+- **Timer di spegnimento**: da 15 minuti a 2 ore; negli ultimi 30 secondi il volume cala, poi torna quello di prima.
+- **Radiosveglia**: ora, giorni, stazione e volume crescente. Il computer deve essere acceso, con RadioTray aperta.
+- **Backup** (Preferenze): lo stesso file di Mac e Windows. Importando si aggiunge quello che manca. Esporta anche le stazioni in `.m3u`.
+- **Nuova versione**: l'app guarda una volta al giorno, scarica il pacchetto, ne controlla l'impronta e dà il comando da incollare nel
+  terminale. L'avviso si spegne in Preferenze.
+
 ## Che cosa manca ancora
 
-Podcast e puntate da riascoltare, serie TV, timer, sveglia, backup e avviso di nuova versione (fase 4).
+Podcast e puntate da riascoltare, serie TV (seconda parte della fase 4).
 
 ## Com'è fatta
 

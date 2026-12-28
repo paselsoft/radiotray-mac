@@ -52,6 +52,16 @@ namespace RadioTray
 
         private NowPlayingWindow _nowPlaying;
         private bool _quitting;
+        private readonly DispatcherTimer _second = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };   // solo mentre il volume cala o cresce
+        private DateTime? _sleepAt;
+        private int _fadeFrom, _fadeTo = -1;       // sveglia: volume iniziale e finale; -1 = nessuna salita in corso
+        private int _sleepVolume = -1;             // volume da rimettere dopo il calo del timer
+        private DateTime _fadeStart;
+        private AlarmWindow _alarmWindow;
+        private BackupWindow _backupWindow;
+        private UpdateWindow _updateWindow;
+        private UpdateCheck.Release _release;      // versione più nuova di questa, se c'è
+        private DateTime _nextUpdateCheck = DateTime.Now.AddMinutes(1);
         private readonly HashSet<string> _showAlerts = new HashSet<string>();   // avvisi già dati (programma e ora di inizio)
         private DateTime _nextSchedules = DateTime.Now.AddMinutes(2);
         private int _month = DateTime.Now.Month;
@@ -104,7 +114,8 @@ namespace RadioTray
             TrayIcon.SetIcons(this, new TrayIcons { _icon });
 
             var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-            clock.Tick += (s, e) => { CheckFollowed(DateTime.Now); if (DateTime.Now >= _nextSchedules) RefreshSchedules(); CheckMonth(); UpdateShow(); Refresh(); if (SyncEnabled && DateTime.Now >= _nextSync) SyncNow(false); };
+            _second.Tick += (s, e) => Fade(DateTime.Now);
+            clock.Tick += (s, e) => { CheckAlarm(DateTime.Now); if (_sleepAt != null) Fade(DateTime.Now); if (DateTime.Now >= _nextUpdateCheck) CheckUpdates(false); CheckFollowed(DateTime.Now); if (DateTime.Now >= _nextSchedules) RefreshSchedules(); CheckMonth(); UpdateShow(); Refresh(); if (SyncEnabled && DateTime.Now >= _nextSync) SyncNow(false); };
             clock.Start();
             _term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
             _int = PosixSignalRegistration.Create(PosixSignal.SIGINT, c => { c.Cancel = true; _ui.Post(_ => Quit(), null); });
@@ -156,8 +167,8 @@ namespace RadioTray
                 case "stop": Stop(); break;
                 case "next": Step(+1); break;
                 case "previous": Step(-1); break;
-                case "volume-up": SetVolume(_player.Volume + 5, true); break;
-                case "volume-down": SetVolume(_player.Volume - 5, true); break;
+                case "volume-up": SetVolume(UsualVolume + 5, true); break;
+                case "volume-down": SetVolume(UsualVolume - 5, true); break;
                 case "favorite": AddCurrentFavorite(); break;
                 case "restart-audio": if (_player.State != PlayerState.Stopped) RestartAudio(); break;
                 case "quit": _ui.Post(_ => Quit(), null); return "RadioTray si chiude";
@@ -415,8 +426,13 @@ namespace RadioTray
             PlayStation(all[i].group.Name, all[i].station);
         }
 
+        /// <summary>Il volume senza il calo del timer.</summary>
+        private int UsualVolume => _sleepVolume >= 0 ? _sleepVolume : _player.Volume;
+
         private void SetVolume(int volume, bool announce)
         {
+            _fadeTo = -1;   // scelto dall'utente: la sveglia non lo cambia più
+            _sleepVolume = -1;
             _player.Volume = volume;
             _settings.Volume = _player.Volume;
             if (StationKey != null) _settings.StationVolumes[StationKey] = _player.Volume;
@@ -434,7 +450,7 @@ namespace RadioTray
         private void OnState(PlayerState state)
         {
             _icon.Icon = state == PlayerState.Stopped ? _off : _on;
-            if (state == PlayerState.Stopped) { ClearTrack(); _serviceProgram = null; _onAir.Stop(); }
+            if (state == PlayerState.Stopped) { ClearTrack(); _serviceProgram = null; _onAir.Stop(); EndSleep(); EndAlarmFade(); }
             UpdateShow();
             Refresh();
         }
@@ -677,7 +693,7 @@ namespace RadioTray
             {
                 var w = _nowPlaying = new NowPlayingWindow(_on, _settings);
                 w.OptionsChanged += _settings.Save;
-                w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else if (key == "follow") { if (Followable) ToggleFollow(_show); } else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
+                w.Radio.Pressed += key => { if (key == "fav") AddCurrentFavorite(); else if (key == "follow") { if (Followable) ToggleFollow(_show); } else if (key == "update") ShowUpdate(); else Run(key == "prev" ? "previous" : key == "play" ? "play-pause" : key); };
                 w.Radio.VolumeChanged += v => SetVolume(v, false);
                 w.Radio.StationChosen += name => { var s = _bookmarks.StationNamed(name, _dialGroup); if (s != null) PlayStation(_dialGroup, s); };
                 w.Closing += (s, e) => w.Remember();
@@ -726,6 +742,7 @@ namespace RadioTray
             r.Favorite = r.CanFavorite && _favorites.Find(_track.Title, _track.Artist) != null;
             r.Follow = playing && Followable ? _settings.FollowedShows.Contains(Shows.FollowKey(_show)) : (bool?)null;
             r.Volume = _player.Volume;
+            r.UpdateTitle = _release == null ? "" : "Aggiorna a " + _release.WindowsVersion;
             r.HasStations = _bookmarks.StationCount > 0;
             // sulla scala: il gruppo in ascolto, o il primo che ha stazioni
             var group = _bookmarks.Groups.FirstOrDefault(g => !_opened && g.Name == _group && g.Stations.Count > 0) ?? _bookmarks.Groups.FirstOrDefault(g => g.Stations.Count > 0);
@@ -777,6 +794,244 @@ namespace RadioTray
                 old?.Dispose();
             }
             catch (OperationCanceledException) { }
+        }
+
+        #endregion
+
+        #region Timer e radiosveglia
+
+        public static string DayText(DateTime d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        private const int SleepFadeSeconds = 30, AlarmFadeSeconds = 120;
+
+        private void StartSleep(int minutes)
+        {
+            if (_player.State == PlayerState.Stopped) Play();
+            EndSleep();
+            _sleepAt = DateTime.Now.AddMinutes(minutes);
+            Log.Write($"Timer di spegnimento: {minutes} minuti");
+            _desktop.Notify("Timer di spegnimento", $"La radio si spegne alle {_sleepAt:HH:mm}");
+            Refresh();
+        }
+
+        /// <summary>Toglie il timer e rimette il volume di prima, se stava calando.</summary>
+        private void EndSleep()
+        {
+            _sleepAt = null;
+            if (_sleepVolume >= 0) _player.Volume = _sleepVolume;
+            _sleepVolume = -1;
+        }
+
+        /// <summary>La radio si spegne mentre la sveglia alza il volume: la prossima volta si riparte da quello abituale.</summary>
+        private void EndAlarmFade()
+        {
+            if (_fadeTo >= 0) _player.Volume = _fadeTo;
+            _fadeTo = -1;
+        }
+
+        /// <summary>Il volume che cala negli ultimi 30 secondi del timer, o che cresce con la sveglia. Le impostazioni non cambiano.</summary>
+        private void Fade(DateTime now)
+        {
+            if (_sleepAt is DateTime end)
+            {
+                double left = (end - now).TotalSeconds;
+                if (left <= 0)
+                {
+                    Log.Write("Timer di spegnimento: radio spenta");
+                    int volume = _sleepVolume;
+                    _player.Stop();   // prima si spegne, poi OnState rimette il volume
+                    if (volume >= 0) _player.Volume = volume;
+                    _desktop.Notify("Timer di spegnimento", "Radio spenta. Buonanotte!");
+                }
+                else if (left <= SleepFadeSeconds)
+                {
+                    if (_sleepVolume < 0) _sleepVolume = _player.Volume;
+                    _player.Volume = (int)Math.Round(_sleepVolume * left / SleepFadeSeconds);
+                }
+                else if (left <= SleepFadeSeconds + 25) _second.Start();   // il prossimo giro da 20 secondi arriverebbe tardi
+            }
+            else if (_fadeTo >= 0)
+            {
+                double part = Math.Min(1, (now - _fadeStart).TotalSeconds / AlarmFadeSeconds);
+                _player.Volume = (int)Math.Round(_fadeFrom + (_fadeTo - _fadeFrom) * part);
+                if (part >= 1) _fadeTo = -1;
+            }
+            if (_sleepAt == null && _fadeTo < 0) _second.Stop();
+            Refresh();
+        }
+
+        private void CheckAlarm(DateTime now)
+        {
+            if (!_settings.AlarmEnabled) return;
+            DateTime? last = DateTime.TryParseExact(_settings.AlarmLastFired, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : (DateTime?)null;
+            if (!Alarm.ShouldFire(now, _settings.AlarmMinutes, _settings.AlarmDays, last)) return;
+            _settings.AlarmLastFired = DayText(now);
+            _settings.Save();
+            var station = _bookmarks.StationNamed(_settings.AlarmStation, _settings.AlarmGroup);
+            if (station == null) { _desktop.Notify("⏰ Radiosveglia", $"La stazione «{_settings.AlarmStation}» non è più nell'elenco"); return; }
+            Log.Write($"Radiosveglia: accendo «{station.Name}»");
+            EndSleep();
+            PlayStation(_settings.AlarmGroup, station);   // mette il volume di questa stazione, se ce n'è uno
+            if (_settings.AlarmFadeIn)
+            {
+                _fadeTo = _player.Volume;
+                _fadeFrom = Math.Max(1, _fadeTo / 10);
+                _fadeStart = now;
+                _player.Volume = _fadeFrom;
+                _second.Start();
+            }
+            _desktop.Notify("⏰ Radiosveglia", "Buongiorno! " + station.Name, false, "Spegni", Stop);
+        }
+
+        private void ShowAlarm()
+        {
+            var stations = AllStations().Select(x => (x.group.Name, x.station.Name)).ToList();
+            if (stations.Count == 0) { _desktop.Notify("Radiosveglia", "Non ci sono stazioni da scegliere"); return; }
+            if (_alarmWindow == null)
+            {
+                _alarmWindow = new AlarmWindow(_on, _settings, stations, _group, _station?.Name, () =>
+                {
+                    var next = _settings.AlarmEnabled ? Alarm.NextFire(DateTime.Now, _settings.AlarmMinutes, _settings.AlarmDays) : null;
+                    _desktop.Notify(_settings.AlarmEnabled ? "⏰ Radiosveglia attiva" : "Radiosveglia spenta",
+                                    next == null ? "" : $"{_settings.AlarmStation}, {next.Value.ToString("dddd d MMMM, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}");
+                    Refresh();
+                });
+                _alarmWindow.Closed += (s, e) => _alarmWindow = null;
+            }
+            _alarmWindow.Show();
+            _alarmWindow.Activate();
+        }
+
+        private Entry SleepMenu()
+        {
+            var items = new List<Entry>();
+            string title = "Timer di spegnimento";
+            if (_sleepAt is DateTime at)
+            {
+                title += $": {Math.Max(1, (int)Math.Ceiling((at - DateTime.Now).TotalMinutes))} min";
+                items.Add(Item($"Annulla (spegne alle {at:HH:mm})", () => { EndSleep(); Refresh(); }));
+                items.Add(Line);
+            }
+            foreach (var (minutes, text) in new[] { (15, "15 minuti"), (30, "30 minuti"), (45, "45 minuti"), (60, "1 ora"), (90, "1 ora e mezza"), (120, "2 ore") })
+                items.Add(Item(text, () => StartSleep(minutes), _station != null));
+            return Sub(title, items);
+        }
+
+        #endregion
+
+        #region Backup e nuove versioni
+
+        private void ShowBackup()
+        {
+            if (_backupWindow == null)
+            {
+                _backupWindow = new BackupWindow(_on, CurrentBackup, MergeBackup,
+                    () => PlaylistParser.ToM3u(AllStations().Select(x => new KeyValuePair<string, string>(x.station.Name, x.station.Url)).ToList()));
+                _backupWindow.Closed += (s, e) => _backupWindow = null;
+            }
+            _backupWindow.Show();
+            _backupWindow.Activate();
+        }
+
+        /// <summary>Lo stesso formato di Mac e Windows, con i nomi delle impostazioni della versione per Mac.</summary>
+        private Backup CurrentBackup()
+        {
+            var b = new Backup { AppVersion = "Linux " + Net.Version, Created = DateTime.UtcNow, Favorites = _favorites, History = _history };
+            if (ReadBookmarks(out _) is string text) b.Bookmarks = Json.Parse(text) as List<object>;
+            List<object> L(IEnumerable<string> l) => l.Cast<object>().ToList();
+            b.Settings[Backup.KeyVolume] = _settings.Volume;
+            b.Settings[Backup.KeyNotifications] = _settings.Notifications;
+            if (_settings.LastGroup != null) b.Settings[Backup.KeyLastGroup] = _settings.LastGroup;
+            if (_settings.LastStation != null) b.Settings[Backup.KeyLastStation] = _settings.LastStation;
+            if (_settings.LastOpenedUrl != null) b.Settings[Backup.KeyLastUrl] = _settings.LastOpenedUrl;
+            b.Settings[Backup.KeySwapped] = L(_settings.SwappedStations);
+            b.Settings[Backup.KeyIgnored] = L(_settings.IgnoredTitleStations);
+            b.Settings["hot-keys"] = _settings.HotKeys;
+            b.Settings["shows"] = _settings.Shows.Select(Shows.ShowToJson).Cast<object>().ToList();
+            b.Settings["followed-shows"] = L(_settings.FollowedShows);
+            b.Settings["show-alert-minutes"] = _settings.ShowAlertMinutes;
+            b.Settings["alarm-enabled"] = _settings.AlarmEnabled;
+            b.Settings["alarm-minutes"] = _settings.AlarmMinutes;
+            b.Settings["alarm-days"] = _settings.AlarmDays;
+            if (_settings.AlarmGroup != null) b.Settings["alarm-group"] = _settings.AlarmGroup;
+            if (_settings.AlarmStation != null) b.Settings["alarm-station"] = _settings.AlarmStation;
+            b.Settings["alarm-fade-in"] = _settings.AlarmFadeIn;
+            return b;
+        }
+
+        /// <summary>Aggiunge quello che manca, non toglie niente; restituisce il riassunto.</summary>
+        private string MergeBackup(Backup b)
+        {
+            int stations = 0;
+            string problem = null;
+            if (b.Bookmarks != null)
+            {
+                string opened = ReadBookmarks(out problem);
+                if (opened != null)
+                {
+                    var doc = BookmarksDocument.Parse(opened, out _);
+                    stations = doc.Merge(Bookmarks.Parse(Json.Write(b.Bookmarks), out _));
+                    if (stations > 0) problem = SaveBookmarks(opened, doc.ToJson()).error;
+                    if (problem != null) stations = 0;
+                }
+            }
+            int favorites = _favorites.Merge(b.Favorites);
+            if (favorites > 0) FavoritesChanged();
+            int history = _history.Merge(b.History);
+            while (_history.Tracks.Count > HistoryLimit) _history.Remove(new[] { _history.Tracks[0] });
+            if (history > 0) SaveTracks(AppPaths.History, _history);
+            foreach (var show in Shows.ShowsFromJson(b.Settings.TryGetValue("shows", out var v) ? v : null))   // qui non si usano ancora, ma non vanno persi
+                if (!_settings.Shows.Any(x => x.Name == show.Name && x.Group == show.Group && x.Station == show.Station)) _settings.Shows.Add(show);
+            void Add(List<string> to, string key) => to.AddRange(b.SettingStrings(key).Where(k => !to.Contains(k)).ToList());
+            Add(_settings.SwappedStations, Backup.KeySwapped);
+            Add(_settings.IgnoredTitleStations, Backup.KeyIgnored);
+            Add(_settings.FollowedShows, "followed-shows");
+            _settings.Save();
+            Refresh();
+            Log.Write($"Backup importato: {stations} stazioni, {favorites} preferiti, {history} ascoltati");
+            return $"Importati: {stations} stazioni nuove, {favorites} brani preferiti nuovi, {history} ascoltati di recente." + (problem == null ? "" : "\nLe stazioni no: " + problem);
+        }
+
+        /// <summary>Guarda su GitHub se c'è una versione più nuova: una volta al giorno, o quando lo si chiede.</summary>
+        private async void CheckUpdates(bool manual)
+        {
+            _nextUpdateCheck = DateTime.Now.AddHours(6);
+            if (!manual)
+            {
+                DateTime? last = string.IsNullOrEmpty(_settings.LastUpdateCheck) ? (DateTime?)null : FavoriteTracks.ParseDate(_settings.LastUpdateCheck);
+                if (!_settings.CheckUpdates || !UpdateCheck.IsDue(last, DateTime.UtcNow)) return;
+            }
+            try
+            {
+                string json = await Task.Run(() => ImageCache.GetString(UpdateCheck.LatestReleaseUrl, CancellationToken.None));
+                if (json == null) throw new NetException("GitHub non risponde come previsto");
+                _settings.LastUpdateCheck = FavoriteTracks.FormatDate(DateTime.UtcNow);
+                _settings.Save();
+                var release = UpdateCheck.ParseLinux(json, UpdateWindow.Extension);
+                _release = release != null && UpdateCheck.IsNewer(release.WindowsVersion, Net.Version) ? release : null;
+                Refresh();
+                if (_release == null) { UpdateWindow.Clean(); if (manual) _desktop.Notify("RadioTray è aggiornata", $"Hai l'ultima versione per Linux ({Net.Version})"); return; }
+                Log.Write("Nuova versione disponibile: " + _release.WindowsVersion);
+                if (manual) ShowUpdate();
+                else _desktop.Notify($"È disponibile RadioTray {_release.WindowsVersion}", $"Hai la {Net.Version}", false, "Aggiorna…", ShowUpdate);
+            }
+            catch (Exception e) when (e is NetException || e is IOException || e is System.Net.Http.HttpRequestException || e is OperationCanceledException)
+            {
+                Log.Write("Controllo della nuova versione non riuscito: " + e.Message);
+                if (manual) _desktop.Notify("Controllo non riuscito", e.Message);
+            }
+        }
+
+        private void ShowUpdate()
+        {
+            if (_release == null) return;
+            if (_updateWindow == null)
+            {
+                _updateWindow = new UpdateWindow(_on, _release);
+                _updateWindow.Closed += (s, e) => _updateWindow = null;
+            }
+            _updateWindow.Show();
+            _updateWindow.Activate();
         }
 
         #endregion
@@ -1009,7 +1264,10 @@ namespace RadioTray
             if (TodayMenu() is Entry today) m.Add(today);
             m.Add(FollowedMenu());
             m.Add(Item("Palinsesti di tutte le radio (sito)", () => Open(Shows.SiteUrl)));
+            m.Add(SleepMenu());
+            m.Add(Item(_settings.AlarmEnabled ? $"⏰ Radiosveglia: {Alarm.DescribeMinutes(_settings.AlarmMinutes)}, {Alarm.DescribeDays(_settings.AlarmDays)}…" : "Radiosveglia…", ShowAlarm));
             m.Add(SyncMenu());
+            if (_release != null) m.Add(Item($"⬆ Aggiorna a RadioTray {_release.WindowsVersion}…", ShowUpdate));
             m.Add(Sub("Preferenze", Preferences()));
             m.Add(Item("Esci", Quit));
             return m;
@@ -1043,6 +1301,10 @@ namespace RadioTray
                 if (v) StartHotKeys();
             });
             yield return Sub("Elenco delle scorciatoie", HotKeys.All.Select(k => Item(k.text + (_hotKeys?.Failed.Contains(k.text) == true ? "  (usata da un altro programma)" : ""), null)));
+            yield return Line;
+            yield return Item("Backup…", ShowBackup);
+            yield return Option("Avvisami quando c'è una nuova versione", _settings.CheckUpdates, v => _settings.CheckUpdates = v);
+            yield return Item("Controlla ora se c'è una nuova versione", () => CheckUpdates(true));
             yield return Line;
             yield return Item("Apri il file delle stazioni (testo)", () => Open(AppPaths.Bookmarks));
             yield return Item("Apri la cartella di RadioTray", () => Open(AppPaths.Folder));

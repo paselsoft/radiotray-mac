@@ -18,7 +18,8 @@ namespace RadioTray
         {
             public string Tag;           // "v1.19.0"
             public string PageUrl;       // pagina della release
-            public string WindowsVersion;   // "0.5.0", dal nome dello .zip
+            public string WindowsVersion;   // "0.5.0", dal nome del file (.zip per Windows, pacchetto per Linux)
+            public string FileName;
             public string DownloadUrl;   // lo .zip per Windows
             public long Size;            // dimensione dello .zip (byte), 0 se non si sa
             public string Sha256;        // impronta dello .zip in esadecimale minuscolo, null se GitHub non la dà
@@ -67,7 +68,12 @@ namespace RadioTray
         }
 
         /// <summary>La release dal JSON di GitHub; null se non è valida o non contiene lo .zip per Windows.</summary>
-        public static Release Parse(string json)
+        public static Release Parse(string json) => Parse(json, @"^RadioTray-Windows-(\d+(?:\.\d+)*)\.zip$");
+
+        /// <summary>La stessa cosa per l'app per Linux: il pacchetto "pkg.tar.zst" o "deb".</summary>
+        public static Release ParseLinux(string json, string extension) => Parse(json, @"^RadioTray-Linux-(\d+(?:\.\d+)*)\." + Regex.Escape(extension) + "$");
+
+        private static Release Parse(string json, string pattern)
         {
             Dictionary<string, object> d;
             try { d = Json.Parse(json) as Dictionary<string, object>; }
@@ -77,7 +83,7 @@ namespace RadioTray
             if (d.TryGetValue("draft", out var draft) && draft is bool db && db) return null;
             if (d.TryGetValue("prerelease", out var pre) && pre is bool pb && pb) return null;
             if (!(d.TryGetValue("assets", out var a) && a is List<object> assets)) return null;
-            var re = new Regex(@"^RadioTray-Windows-(\d+(?:\.\d+)*)\.zip$", RegexOptions.IgnoreCase);
+            var re = new Regex(pattern, RegexOptions.IgnoreCase);
             foreach (var asset in assets.OfType<Dictionary<string, object>>())
             {
                 var m = re.Match(Str(asset, "name") ?? "");
@@ -86,7 +92,7 @@ namespace RadioTray
                 long size = asset.TryGetValue("size", out var sz) && sz is double dsz ? (long)dsz : 0;
                 return new Release
                 {
-                    Tag = Str(d, "tag_name"), PageUrl = Str(d, "html_url"), WindowsVersion = m.Groups[1].Value, DownloadUrl = url,
+                    Tag = Str(d, "tag_name"), PageUrl = Str(d, "html_url"), WindowsVersion = m.Groups[1].Value, FileName = m.Value, DownloadUrl = url,
                     Size = size, Sha256 = ParseDigest(Str(asset, "digest")),
                 };
             }

@@ -19,7 +19,7 @@ namespace RadioTray
     /// </summary>
     internal sealed class RadioView : Control
     {
-        /// <summary>"prev", "play", "next", "fav", "follow"</summary>
+        /// <summary>"prev", "play", "next", "fav", "follow", "update"</summary>
         public event Action<string> Pressed;
         public event Action<int> VolumeChanged;
         public event Action<string> StationChosen;
@@ -35,7 +35,7 @@ namespace RadioTray
         public void PickVolume(int volume) => ChangeVolume(volume);
 
         public bool Dark, Active, Favorite, CanFavorite, HasStations = true, SeekMode;
-        public string Title = "", Artist = "", Station = "", Version = "", ScaleStart = "", ScaleEnd = "";
+        public string Title = "", Artist = "", Station = "", Version = "", UpdateTitle = "", ScaleStart = "", ScaleEnd = "";
         public Bitmap Artwork;
         public bool? Follow;                        // null nessun programma, false da seguire, true seguito
         public int Volume;
@@ -214,6 +214,7 @@ namespace RadioTray
             int key = Array.IndexOf(_keys, control);
             if (key >= 0) return _keyRects[key].Center * _scale;
             if (control == "volume") return _volumeKnob * _scale;
+            if (control == "update" && _big) return new Point(_versionRect.Right - 30, _versionRect.Center.Y) * _scale;
             if (control == "stations" && _big) return _stationKnob * _scale;
             if (control.StartsWith("scale:"))
                 return new Point(_scaleRect.X + _scaleRect.Width * double.Parse(control.Substring(6), CultureInfo.InvariantCulture), _scaleRect.Center.Y) * _scale;
@@ -272,6 +273,7 @@ namespace RadioTray
                 case "prev": case "next": return HasStations || SeekMode;
                 case "fav": return CanFavorite && !Favorite;
                 case "follow": return Follow.HasValue;
+                case "update": return UpdateTitle.Length > 0;
                 default: return true;
             }
         }
@@ -287,6 +289,7 @@ namespace RadioTray
                 case "next": return SeekMode ? "Avanti di 30 secondi" : "Stazione successiva (Ctrl+Alt+Pag↓)";
                 case "play": return (Active ? "Spegni" : "Accendi") + " (Ctrl+Alt+P)";
                 case "fav": return Favorite ? "Già nei brani preferiti" : "Aggiungi ai brani preferiti (Ctrl+Alt+B)";
+                case "update": return "Scarica la nuova versione";
                 default: return Follow == true ? "Programma seguito: ti avviso prima che inizi (clic: non seguire più)" : "Segui questo programma: ti avviso prima che inizi";
             }
         }
@@ -294,6 +297,7 @@ namespace RadioTray
         private string TipAt(Point p)
         {
             for (int i = 0; i < _keys.Length; i++) if (_keyRects[i].Contains(p)) return Enabled_(_keys[i]) || Down(_keys[i]) ? Describe(_keys[i]) : "";
+            if (Enabled_("update") && _versionRect.Contains(p)) return Describe("update");
             if (KnobRect(_volumeKnob).Contains(p)) return $"Volume {Volume}%: trascina o usa la rotella";
             if (_big && KnobRect(_stationKnob).Contains(p)) return "Stazioni: trascina o usa la rotella";
             if (ScaleVisible && ScaleSeconds > 0 && _scaleRect.Contains(p)) return "Clic o trascina per saltare a un punto della puntata";
@@ -330,6 +334,7 @@ namespace RadioTray
             else if (_big && Stations.Count > 0 && KnobRect(_stationKnob).Contains(p)) { _drag = "stations"; _dragValue = 0; }
             else if (ScaleVisible && ScaleSeconds > 0 && _scaleRect.Inflate(new Thickness(6, 4)).Contains(p)) { _drag = "scale"; DragTo(p); }
             else if (DialVisible && Stations.Count > 0 && DialRect.Contains(p)) { _drag = "dial"; DragTo(p); }
+            else if (Enabled_("update") && _versionRect.Contains(p)) { _drag = "update"; _dragInside = true; }
             else { DragWindow?.Invoke(e); return; }
             e.Pointer.Capture(this);
             e.Handled = true;
@@ -373,7 +378,8 @@ namespace RadioTray
                     InvalidateVisual();
                     break;
                 default:
-                    bool inside = _keyRects[Array.IndexOf(_keys, _drag)].Contains(p);
+                    int key = Array.IndexOf(_keys, _drag);
+                    bool inside = (key < 0 ? _versionRect : _keyRects[key]).Contains(p);
                     if (inside != _dragInside) { _dragInside = inside; InvalidateVisual(); }
                     break;
             }
@@ -819,7 +825,8 @@ namespace RadioTray
                 if (_big)
                 {
                     DrawKnob(g, _stationKnob, _needle >= 0 ? 135 + 270 * _needle : 135, -1, "Stazioni");
-                    Text(g, Version, _versionRect.X, _versionRect.Width, _versionRect.Center.Y, Plain, 10.5, C("badge"), 1);
+                    bool update = UpdateTitle.Length > 0;
+                    Text(g, update ? "⬆ " + UpdateTitle : Version, _versionRect.X, _versionRect.Width, _versionRect.Center.Y, update ? Narrow : Plain, update ? 14 : 10.5, C("badge"), 1);
                 }
                 DrawKeys(g);
             }

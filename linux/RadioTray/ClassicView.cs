@@ -72,6 +72,7 @@ namespace RadioTray
                 _volumeText.Text = $"{e.NewValue:0}%";
                 if (!_updating) _state.PickVolume((int)Math.Round(e.NewValue));
             };
+            _version.PointerPressed += (s, e) => { _state.Press("update"); e.Handled = true; };
             _state.Reloaded += Refresh;
         }
 
@@ -105,7 +106,10 @@ namespace RadioTray
             string station = RadioDial.FitStation(_state.Station, s => false);
             _station.Text = station;
             _quality.Text = _state.Station.Length > station.Length ? _state.Station.Substring(station.Length).TrimStart(' ', '·') : "";
-            _version.Text = _state.Version;
+            bool update = _state.UpdateTitle.Length > 0;
+            _version.Text = update ? "⬆ " + _state.UpdateTitle : _state.Version;
+            _version.FontWeight = update ? FontWeight.SemiBold : FontWeight.Normal;
+            _version.IsHitTestVisible = update;
             _picture.Source = _state.Artwork;
             _volume.Value = _state.Volume;
             _volumeText.Text = _state.Volume + "%";

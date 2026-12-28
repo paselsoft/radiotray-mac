@@ -212,6 +212,16 @@ namespace RadioTray
             Eq($"{_w.ClientSize.Width}×{_w.ClientSize.Height}", "600×372", "ritorno alla radio: la sua dimensione");
             Eq($"{settings.NowPlayingBounds?.Width}×{settings.NowPlayingBounds?.Height}", "300×130", "dimensione classica ricordata");
             Save(600, 372, "14-di-nuovo-radio");
+            // nuova versione: al posto del numero c'è il comando per aggiornare
+            Song();
+            Eq(Click("update"), "(niente)", "radio: nessun aggiornamento");
+            r.UpdateTitle = "Aggiorna a 0.9.1"; r.Reload();
+            Save(600, 372, "15-radio-aggiorna");
+            Eq(Click("update"), "update", "radio: aggiorna");
+            Look("5");
+            Save(480, 256, "16-classica-aggiorna");
+            r.UpdateTitle = "";
+            Look("radio-light");
             Console.WriteLine(_failures == 0 ? "finestra: tutto bene" : $"{_failures} errori");
             return _failures == 0 ? 0 : 1;
         }

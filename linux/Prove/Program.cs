@@ -149,6 +149,17 @@ namespace RadioTray
             Eq(await StationSync.ReadKey(place), null, "chiave tolta");
             Eq(File.ReadAllText(AppPaths.LogFile).Contains("ghp_"), false, "la chiave non è nel registro");
 
+            // nuova versione: il pacchetto giusto per la distribuzione
+            const string release = "{\"tag_name\":\"v1.50.0\",\"html_url\":\"https://github.com/x\",\"assets\":[" +
+                "{\"name\":\"RadioTray-Windows-0.40.0.zip\",\"browser_download_url\":\"https://github.com/w.zip\",\"size\":1}," +
+                "{\"name\":\"RadioTray-Linux-0.9.1.deb\",\"browser_download_url\":\"https://github.com/l.deb\",\"size\":2}," +
+                "{\"name\":\"RadioTray-Linux-0.9.1.pkg.tar.zst\",\"browser_download_url\":\"https://github.com/l.zst\",\"size\":3}]}";
+            Eq(UpdateCheck.ParseLinux(release, "deb")?.DownloadUrl, "https://github.com/l.deb", "pacchetto per Debian");
+            Eq(UpdateCheck.ParseLinux(release, "pkg.tar.zst")?.FileName, "RadioTray-Linux-0.9.1.pkg.tar.zst", "pacchetto per Arch");
+            Eq(UpdateCheck.ParseLinux(release, "deb")?.WindowsVersion, "0.9.1", "versione per Linux");
+            Eq(UpdateCheck.Parse(release)?.WindowsVersion, "0.40.0", "versione per Windows");
+            Eq(UpdateCheck.ParseLinux(release.Replace("Linux", "Altro"), "deb") == null, true, "release senza Linux");
+
             Eq(Startup.IsEnabled, false, "avvio automatico spento");
             Startup.Set(true);
             Eq(Startup.IsEnabled, true, "avvio automatico acceso");
