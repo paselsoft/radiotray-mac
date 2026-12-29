@@ -12,13 +12,13 @@ distribuzione (il numero è quello del file scaricato).
 **CachyOS, Arch, EndeavourOS, Manjaro, Artix**
 
 ```bash
-sudo pacman -U RadioTray-Linux-0.7.1.pkg.tar.zst
+sudo pacman -U RadioTray-Linux-0.7.2.pkg.tar.zst
 ```
 
 **Debian 13, Ubuntu 24.04 e 26.04, Linux Mint 22**
 
 ```bash
-sudo apt install ./RadioTray-Linux-0.7.1.deb
+sudo apt install ./RadioTray-Linux-0.7.2.deb
 ```
 
 Si avvia dal menu delle applicazioni (Multimedia ▸ RadioTray) o con `radiotray`. Per aggiornarla si installa allo stesso modo

@@ -77,6 +77,7 @@ con **macOS High Sierra 10.13** (funziona anche sulle versioni successive).
 | 1.44.5 | Linux 0.5.0: finestra In riproduzione con la radio d'epoca, skin del mese, "Segui" e palinsesto di oggi; Mac e Windows invariati | fatta (provata su CachyOS) |
 | 1.44.6 | Linux 0.7.0: podcast, puntate da riascoltare, serie TV, timer, radiosveglia, backup e avviso di nuova versione; Mac e Windows invariati | fatta (provata su CachyOS) |
 | 1.44.7 | Linux 0.7.1: caselle "Sempre in primo piano" e "Apri all'avvio" nella finestra In riproduzione; Mac e Windows invariati | fatta (provata su Ubuntu) |
+| 1.44.8 | Linux 0.7.2: l'icona torna quando il pannello si riavvia, carattere per le icone del menu; Mac e Windows invariati | fatta (provata su Artix) |
 
 ## Scaricare
 
