@@ -4,7 +4,8 @@ Le tue radio nell'area di notifica del pannello. Pensata per XFCE su X11; l'audi
 
 ## Installazione
 
-Serve un computer a 64 bit (x86_64). mpv e le librerie si installano insieme. Scarica il pacchetto dalla pagina
+Serve un computer a 64 bit (x86_64). mpv e le librerie si installano insieme. Per le icone a colori nel menu serve un carattere con le emoji:
+su Debian, Ubuntu e Mint arriva da solo, su Arch e derivate è `noto-fonts-emoji`. Scarica il pacchetto dalla pagina
 [Release](https://github.com/paselsoft/radiotray-mac/releases/latest) e, dalla cartella in cui sta, usa il comando della tua
 distribuzione (il numero è quello del file scaricato).
 
@@ -49,7 +50,7 @@ aggiorna da solo. Nella stessa cartella ci sono le impostazioni e il registro `r
 
 ## Le stesse stazioni e gli stessi brani ovunque
 
-Menu ▸ **Sincronizza stazioni e brani…** e si incolla la chiave di GitHub con il permesso "gist", la stessa di Mac, Windows e sito.
+Menu ▸ **Sincronizza con gli altri computer…** e si incolla la chiave di GitHub con il permesso "gist", la stessa di Mac, Windows e sito.
 Poi si aggiornano da soli ogni 5 minuti. Se qui c'è ancora l'elenco predefinito, viene sostituito dal tuo; se l'hai modificato, i due
 elenchi si uniscono. La copia di com'era prima è `bookmarks-prima-della-sincronizzazione.json`.
 

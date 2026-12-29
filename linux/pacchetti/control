@@ -4,6 +4,7 @@ Architecture: amd64
 Maintainer: paselsoft <paselsoft@users.noreply.github.com>
 Installed-Size: @DIMENSIONE@
 Depends: mpv, libicu78 | libicu77 | libicu76 | libicu74 | libicu72, libssl3t64 | libssl3, libfontconfig1, libx11-6, libxi6, libxrandr2, libxcursor1, libxext6, libice6, libsm6, libstdc++6, libgcc-s1, hicolor-icon-theme, xdg-utils, libsecret-tools, ca-certificates
+Recommends: fonts-noto-color-emoji
 Conflicts: radiotray
 Section: sound
 Priority: optional

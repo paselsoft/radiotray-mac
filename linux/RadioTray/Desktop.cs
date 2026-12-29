@@ -18,6 +18,13 @@ namespace RadioTray
         Task<IDisposable> WatchActionInvokedAsync(Action<(uint id, string action)> handler, Action<Exception> onError = null);
     }
 
+    [DBusInterface("org.kde.StatusNotifierWatcher")]
+    internal interface IStatusNotifierWatcher : IDBusObject
+    {
+        Task RegisterStatusNotifierItemAsync(string service);
+        Task<T> GetAsync<T>(string prop);
+    }
+
     [DBusInterface("org.mpris.MediaPlayer2")]
     internal interface IMprisRoot : IDBusObject
     {
@@ -111,6 +118,28 @@ namespace RadioTray
                 _notifications = n;
             }
             catch (Exception e) { Log.Write("Notifiche non disponibili: " + e.Message); }
+            try { await _bus.ResolveServiceOwnerAsync(TrayWatcher, e => { if (!string.IsNullOrEmpty(e.NewOwner)) _ = ShowIconAgain(); }).ConfigureAwait(false); }
+            catch (Exception e) { Log.Write("Riavvii del pannello non seguiti: " + e.Message); }
+        }
+
+        private const string TrayWatcher = "org.kde.StatusNotifierWatcher";
+
+        /// <summary>Quando il pannello riparte dimentica le icone, e Avalonia non annuncia di nuovo la nostra: lo si fa qui.</summary>
+        private async Task ShowIconAgain()
+        {
+            try
+            {
+                await Task.Delay(1500).ConfigureAwait(false);   // il pannello finisce di aprirsi
+                string mine = $"org.kde.StatusNotifierItem-{Environment.ProcessId}-";
+                string item = Array.Find(await _bus.ListServicesAsync().ConfigureAwait(false), s => s.StartsWith(mine, StringComparison.Ordinal));
+                if (item == null) return;
+                var watcher = _bus.CreateProxy<IStatusNotifierWatcher>(TrayWatcher, "/StatusNotifierWatcher");
+                var shown = await watcher.GetAsync<string[]>("RegisteredStatusNotifierItems").ConfigureAwait(false);
+                if (Array.Exists(shown, s => s.StartsWith(item, StringComparison.Ordinal))) return;
+                await watcher.RegisterStatusNotifierItemAsync(item).ConfigureAwait(false);
+                Log.Write("Il pannello è ripartito: icona rimessa");
+            }
+            catch (Exception e) { Log.Write("Icona non rimessa nel pannello: " + e.Message); }
         }
 
         /// <summary>Una notifica; song = prende il posto di quella del brano precedente. action: il pulsante, se il desktop li mostra.</summary>

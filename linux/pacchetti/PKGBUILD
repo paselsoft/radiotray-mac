@@ -8,6 +8,7 @@ arch=('x86_64')
 url="https://github.com/paselsoft/radiotray-mac"
 license=('custom')
 depends=('mpv' 'icu' 'openssl' 'fontconfig' 'libx11' 'libxi' 'libxrandr' 'libxcursor' 'libxext' 'libice' 'libsm' 'gcc-libs' 'hicolor-icon-theme' 'xdg-utils' 'libsecret')
+optdepends=('noto-fonts-emoji: icone a colori nel menu (Podcast, Serie TV)')
 conflicts=('radiotray')
 source=('radice.tar.gz')
 sha256sums=('SKIP')
