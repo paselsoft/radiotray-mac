@@ -13,6 +13,9 @@ clic destro sull'app → Apri → Apri. Istruzioni complete nel file LEGGIMI.txt
 EndeavourOS, Manjaro e Artix; `sudo apt install ./RadioTray-Linux-….deb` su Debian 13, Ubuntu e Linux Mint 22.
 [Istruzioni](https://github.com/paselsoft/radiotray-mac/blob/main/linux/LEGGIMI.md).
 
+### Novità della 1.44.9 (solo Mac; su Windows e Linux niente di nuovo)
+- **Mac: la finestra In riproduzione torna dove l'hai lasciata**: prima, all'avvio, poteva spostarsi da sola e finire sotto il Dock
+
 ### Novità della 1.44.8 (Linux 0.7.2; su Mac e Windows niente di nuovo)
 - **Linux: l'icona torna da sola** quando il pannello del desktop si riavvia
 - **Linux: icone a colori nel menu**: il carattere che serve si installa da solo su Debian, Ubuntu e Mint, ed è consigliato su Arch e derivate
