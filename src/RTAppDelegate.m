@@ -2884,6 +2884,7 @@ static const NSInteger RTMaxSleepMinutes = 24 * 60;
         self.nowPlayingWindow.delegate = self;
         [self applyNowPlayingSkin];
         [self.nowPlayingWindow setHidesTitleBar:self.settings.nowPlayingHideTitle];
+        [self.nowPlayingWindow restorePosition];
     }
     [self.nowPlayingWindow setOpensAtLaunch:self.settings.nowPlayingAtLaunch];
     [self updateNowPlayingVersion];

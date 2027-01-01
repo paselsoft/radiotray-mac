@@ -34,6 +34,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak, nullable) id<RTNowPlayingDelegate> delegate;
 - (instancetype)initFloating:(BOOL)floating;
 - (void)showWithoutActivating;
+/// Rimette la finestra dove l'hai lasciata: da chiamare alla fine della preparazione, quando la dimensione è quella giusta.
+- (void)restorePosition;
 /// Colori del mese (nil = classica, i colori di macOS).
 - (void)applySkin:(nullable RTSkin *)skin;
 /// Aspetto "Radio d'epoca": @"radio" (chiara o scura come il Mac), @"radio-light", @"radio-dark"; nil = la finestra normale.

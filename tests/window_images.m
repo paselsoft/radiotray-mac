@@ -223,6 +223,52 @@ int main(int argc, const char *argv[])
         [f reloadWithTracks:synced];
         EXPECT(count(), @"3");
 
+        // la posizione: si ricorda dove la metti tu, non dove la sposta RadioTray
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        NSString *key = @"now-playing-origin";
+        NSRect area = NSScreen.mainScreen.visibleFrame;
+        void (^wait)(NSTimeInterval) = ^(NSTimeInterval s) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; };
+        NSString *mine = NSStringFromPoint(NSMakePoint(NSMinX(area) + 50, NSMinY(area) + 60));
+        RTNowPlayingWindowController *(^launch)(NSString *) = ^(NSString *origin) {   // come all'avvio dell'app
+            [defaults setObject:origin forKey:key];
+            RTNowPlayingWindowController *n = [[RTNowPlayingWindowController alloc] initFloating:NO];
+            [n setRadioStyle:@"radio-dark"];
+            [n setHidesTitleBar:YES];
+            [n restorePosition];
+            return n;
+        };
+        RTNowPlayingWindowController *p = launch(mine);
+        EXPECT(NSStringFromPoint(p.window.frame.origin), mine);
+        wait(0.8);
+        EXPECT([defaults stringForKey:key], mine);
+        NSString *moved = NSStringFromPoint(NSMakePoint(NSMinX(area) + 90, NSMinY(area) + 100));
+        [p.window setFrameOrigin:NSPointFromString(moved)];
+        wait(0.8);
+        EXPECT([defaults stringForKey:key], moved);
+        [p setRadioStyle:nil];            // cambiare aspetto o barra del titolo non la sposta
+        [p setHidesTitleBar:NO];
+        [p setRadioStyle:@"radio-light"];
+        wait(0.8);
+        EXPECT(NSStringFromPoint(p.window.frame.origin), moved);
+        EXPECT([defaults stringForKey:key], moved);
+        // spostata da macOS perché cambiano gli schermi: torna al suo posto
+        [p.window setFrameOrigin:NSPointFromString(mine)];
+        [[NSNotificationCenter defaultCenter] postNotificationName:NSApplicationDidChangeScreenParametersNotification object:nil];
+        wait(1.4);
+        EXPECT(NSStringFromPoint(p.window.frame.origin), moved);
+        EXPECT([defaults stringForKey:key], moved);
+        // spostata e subito chiusa l'app: si ricorda lo stesso
+        [p.window setFrameOrigin:NSPointFromString(mine)];
+        [[NSNotificationCenter defaultCenter] postNotificationName:NSApplicationWillTerminateNotification object:nil];
+        EXPECT([defaults stringForKey:key], mine);
+        // ricordata sotto il Dock: si vede intera, e il punto ricordato resta quello
+        NSString *low = NSStringFromPoint(NSMakePoint(NSMinX(area) + 50, NSMinY(area) - 40));
+        p = launch(low);
+        EXPECT(NSStringFromPoint(p.window.frame.origin), NSStringFromPoint(NSMakePoint(NSMinX(area) + 50, NSMinY(area))));
+        wait(0.8);
+        EXPECT([defaults stringForKey:key], low);
+        [defaults removeObjectForKey:key];
+
         printf(failures ? "%d errori\n" : "finestra: tutto bene\n", failures);
     }
     return failures ? 1 : 0;

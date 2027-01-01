@@ -32,6 +32,10 @@
 @property (nonatomic, strong, nullable) NSTrackingArea *topArea;
 @property (nonatomic, strong) NSMenuItem *hideTitleItem, *floatingItem, *atLaunchItem;
 @property (nonatomic) NSInteger followState;
+// la posizione si ricorda solo quando la finestra la sposti tu, non quando la sposta RadioTray o macOS
+@property (nonatomic) BOOL settled;                        // preparazione finita: da qui gli spostamenti sono tuoi
+@property (nonatomic) NSInteger quiet;                     // più di 0: spostamento fatto da RadioTray
+@property (nonatomic) BOOL movedByUser, savePending;
 @property (nonatomic, copy, nullable) NSString *radioStyle;   // nil = finestra normale
 @property (nonatomic, strong, nullable) RTRadioView *radio;    // radio d'epoca: copre tutti gli altri comandi
 @end
@@ -58,6 +62,9 @@ static NSColor *RTColor(NSString *hex);
         // "radio": chiara o scura come il Mac (macOS 10.14 e successivi; prima il tema scuro riguarda solo barra dei menu e Dock)
         [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(themeChanged:)
                                                                 name:@"AppleInterfaceThemeChangedNotification" object:nil];
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        [center addObserver:self selector:@selector(screensChanged:) name:NSApplicationDidChangeScreenParametersNotification object:nil];
+        [center addObserver:self selector:@selector(flushPosition) name:NSApplicationWillTerminateNotification object:nil];
         [panel registerForDraggedTypes:@[NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString]];
         [self buildContent];
         [self setFloating:floating];
@@ -98,8 +105,19 @@ static NSString *const kSizeKey = @"now-playing-size";
 - (void)resetSize:(id)sender
 {
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:[self sizeKey]];
-    [self.window setContentSize:[self savedContentSize]];
+    [self resizeContent:[self savedContentSize]];
     [self layoutContent];
+}
+
+/// Cambia dimensione tenendo fermo l'angolo in basso a sinistra (certi macOS tengono fermo quello in alto).
+- (void)resizeContent:(NSSize)size
+{
+    NSWindow *w = self.window;
+    NSPoint origin = w.frame.origin;
+    self.quiet++;
+    [w setContentSize:size];
+    [w setFrameOrigin:origin];
+    self.quiet--;
 }
 
 /// Copertina quadrata a sinistra, alta quanto la finestra (al massimo metà della larghezza); a destra i testi in alto e
@@ -226,7 +244,43 @@ static NSString *const kSizeKey = @"now-playing-size";
 
 - (void)windowDidMove:(NSNotification *)notification
 {
+    if (!self.settled || self.quiet > 0) return;
+    self.movedByUser = YES;
+    // tra un attimo: se si stacca uno schermo macOS sposta le finestre da solo, e quel punto non va ricordato
+    self.savePending = YES;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushPosition) object:nil];
+    [self performSelector:@selector(flushPosition) withObject:nil afterDelay:0.5];
+}
+
+- (void)flushPosition
+{
+    if (!self.savePending) return;
+    self.savePending = NO;
     [[NSUserDefaults standardUserDefaults] setObject:NSStringFromPoint(self.window.frame.origin) forKey:kOriginKey];
+}
+
+- (void)restorePosition
+{
+    self.quiet++;
+    [self placeWindow];
+    [self keepOnScreen];
+    self.quiet--;
+    if (self.settled) return;
+    self.settled = YES;
+    // all'accesso il Dock può comparire dopo RadioTray: si ricontrolla, se intanto non l'hai spostata
+    for (NSNumber *delay in @[@3, @10, @25]) [self performSelector:@selector(restoreUnlessMoved) withObject:nil afterDelay:delay.doubleValue];
+}
+
+- (void)restoreUnlessMoved { if (!self.movedByUser) [self restorePosition]; }
+
+/// Schermo collegato o staccato, risoluzione o Dock cambiati: la finestra torna al suo posto.
+- (void)screensChanged:(NSNotification *)notification
+{
+    if (!self.settled) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushPosition) object:nil];
+    self.savePending = NO;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(restorePosition) object:nil];
+    [self performSelector:@selector(restorePosition) withObject:nil afterDelay:1];
 }
 
 - (NSTextField *)label:(NSFont *)font frame:(NSRect)frame color:(NSColor *)color
@@ -376,11 +430,15 @@ static NSString *const kSizeKey = @"now-playing-size";
     self.hideTitleItem.state = hide ? NSControlStateValueOn : NSControlStateValueOff;
     NSWindow *w = self.window;
     NSSize size = [self savedContentSize];
+    self.quiet++;
+    NSPoint origin = w.frame.origin;
     if (hide) w.styleMask |= NSWindowStyleMaskFullSizeContentView;
     else w.styleMask &= ~NSWindowStyleMaskFullSizeContentView;
     w.titlebarAppearsTransparent = hide || self.skin != nil || self.radioStyle != nil;
     w.movableByWindowBackground = hide;
-    [w setContentSize:size];   // l'angolo in basso resta dov'era (la posizione salvata non si sposta a ogni avvio)
+    [w setFrameOrigin:origin];
+    self.quiet--;
+    [self resizeContent:size];   // l'angolo in basso resta dov'era
     NSView *content = w.contentView;
     [self layoutContent];
     NSPoint mouse = [w mouseLocationOutsideOfEventStream];
@@ -510,22 +568,29 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
         }
         self.radio.hidden = style == nil;
         w.contentMinSize = [self leastSize];
-        [w setContentSize:[self savedContentSize]];
+        [self resizeContent:[self savedContentSize]];
         [self keepOnScreen];
     }
     [self layoutContent];
     [self.radio reload];
 }
 
-/// La radio è più grande della finestra normale: se esce dallo schermo si sposta quanto basta.
+/// Se esce dallo schermo, o finisce sotto il Dock, si sposta quanto basta (senza cambiare la posizione ricordata).
 - (void)keepOnScreen
 {
     NSWindow *w = self.window;
     NSRect screen = (w.screen ?: NSScreen.mainScreen).visibleFrame, f = w.frame;
+    CGFloat most = 0;   // lo schermo su cui sta di più: prima di essere mostrata, la finestra non lo sa
+    for (NSScreen *s in [NSScreen screens]) {
+        NSRect common = NSIntersectionRect(s.frame, f);
+        if (NSWidth(common) * NSHeight(common) > most) { most = NSWidth(common) * NSHeight(common); screen = s.visibleFrame; }
+    }
     if (NSIsEmptyRect(screen) || NSContainsRect(screen, f)) return;
     f.origin.x = MAX(NSMinX(screen), MIN(NSMinX(f), NSMaxX(screen) - NSWidth(f)));
     f.origin.y = MAX(NSMinY(screen), MIN(NSMinY(f), NSMaxY(screen) - NSHeight(f)));
+    self.quiet++;
     [w setFrameOrigin:f.origin];
+    self.quiet--;
 }
 
 - (void)setStations:(NSArray<NSString *> *)names current:(NSUInteger)index
@@ -713,6 +778,7 @@ static void RTSetTitleColor(NSButton *button, NSColor *color)
 
 - (void)windowWillClose:(NSNotification *)notification
 {
+    [self flushPosition];
     [self.delegate nowPlayingClosed];
 }
 
